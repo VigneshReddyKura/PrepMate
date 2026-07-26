@@ -8,7 +8,8 @@ function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [selectedFile, setSelectedFile] = useState(null)
   const [parsedResume, setParsedResume] = useState(null)
-
+  const [targetRole, setTargetRole] = useState('')
+  const [roadmap, setRoadmap] = useState(null)
   useEffect(() => {
     const token = localStorage.getItem('access_token')
     if (token) {
@@ -110,10 +111,45 @@ function App() {
     }
   }
 }
+const handleGenerateRoadmap = async () => {
+  if (!targetRole) {
+    setMessage('Please enter a target role first')
+    return
+  }
+
+  const token = localStorage.getItem('access_token')
+
+  try {
+    setMessage('Generating your roadmap...')
+    const response = await fetch('http://localhost:8000/generate-roadmap', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ target_role: targetRole }),
+    })
+
+    if (response.status === 401) {
+      setMessage('Session expired. Please log out and log in again.')
+      return
+    }
+
+    const data = await response.json()
+    if (data.success) {
+      setMessage('Roadmap generated!')
+      setRoadmap(data.roadmap_data)
+    } else {
+      setMessage('Failed: ' + data.error)
+    }
+  } catch (err) {
+    setMessage('Could not reach backend')
+  }
+}
 
   return (
     <div style={{ padding: '2rem', fontFamily: 'sans-serif' }}>
-      <h1>PrepMate</h1>
+      <h1 className="text-4xl font-bold text-blue-600">PrepMate</h1>
 
       {isLoggedIn ? (
         <div>
@@ -147,6 +183,32 @@ function App() {
               </ul>
             </div>
           )}
+          <div style={{ marginTop: '2rem' }}>
+  <h2>Generate Roadmap</h2>
+  <input
+    type="text"
+    placeholder="Target role (e.g. Backend Developer)"
+    value={targetRole}
+    onChange={(e) => setTargetRole(e.target.value)}
+  />
+  <button onClick={handleGenerateRoadmap} style={{ marginLeft: '1rem' }}>
+    Generate Roadmap
+  </button>
+</div>
+
+{roadmap && (
+  <div style={{ marginTop: '2rem', textAlign: 'left', maxWidth: '600px' }}>
+    <h3>Your Roadmap: {roadmap.target_role}</h3>
+    <p><strong>Identified gaps:</strong> {roadmap.identified_gaps.join(', ')}</p>
+    {roadmap.weeks.map((week) => (
+      <div key={week.week_number} style={{ marginBottom: '1rem' }}>
+        <h4>Week {week.week_number}: {week.focus_area}</h4>
+        <p>Topics: {week.topics.join(', ')}</p>
+        <p>Goal: {week.goal}</p>
+      </div>
+    ))}
+  </div>
+)}
         </div>
       ) : (
         <>
