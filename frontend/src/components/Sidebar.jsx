@@ -25,6 +25,7 @@ function Sidebar() {
         <NavLink to="/dashboard" className={linkClass}>Dashboard</NavLink>
         <NavLink to="/resume" className={linkClass}>Resume</NavLink>
         <NavLink to="/roadmap" className={linkClass}>Roadmap</NavLink>
+        <NavLink to="/explore-roles" className={linkClass}>Explore Roles</NavLink>
       </nav>
 
       <div className="px-3 py-4 border-t border-gray-200">

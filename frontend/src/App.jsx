@@ -4,6 +4,7 @@ import Dashboard from './pages/Dashboard'
 import ResumePage from './pages/ResumePage'
 import RoadmapPage from './pages/RoadmapPage'
 import ProtectedRoute from './components/ProtectedRoute'
+import ExploreRolesPage from './pages/ExploreRolesPage'
 
 function App() {
   return (
@@ -33,6 +34,14 @@ function App() {
             <RoadmapPage />
           </ProtectedRoute>
         }
+      />
+      <Route
+      path="/explore-roles"
+      element={
+        <ProtectedRoute>
+          <ExploreRolesPage />
+        </ProtectedRoute>
+      }
       />
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />

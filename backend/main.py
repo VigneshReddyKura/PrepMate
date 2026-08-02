@@ -103,8 +103,14 @@ async def upload_resume(file: UploadFile = File(...)):
         return {"success": False, "error": str(e)}
 
 
+from fastapi import Form
+
 @app.post("/parse-resume")
-async def parse_resume(file: UploadFile = File(...), authorization: str = Header(None)):
+async def parse_resume(
+    file: UploadFile = File(...),
+    target_role: str = Form(None),
+    authorization: str = Header(None)
+):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing or invalid token")
 
@@ -123,7 +129,12 @@ async def parse_resume(file: UploadFile = File(...), authorization: str = Header
         for page in pdf_reader.pages:
             raw_text += page.extract_text()
 
-        prompt = f"""Extract structured information from this resume text.
+        role_context = target_role if target_role else "a relevant software/tech role based on the candidate's background"
+
+        prompt = f"""You are analyzing a resume, acting as both a resume parser and an experienced technical interviewer.
+
+Extract structured information AND provide honest, constructive feedback, as if evaluating this candidate for {role_context}.
+
 Return ONLY valid JSON, no other text, no markdown code fences, in exactly this format:
 {{
   "name": "string or null",
@@ -131,8 +142,29 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
   "skills": ["list", "of", "skills"],
   "projects": [{{"title": "string", "description": "string"}}],
   "experience": [{{"role": "string", "organization": "string", "description": "string"}}],
-  "education": [{{"degree": "string", "institution": "string"}}]
+  "education": [{{"degree": "string", "institution": "string"}}],
+  "analysis": {{
+    "overall_impression": "2-3 sentence honest summary of resume quality",
+    "strengths": ["list", "of", "specific strengths"],
+    "weaknesses": ["list", "of", "specific weaknesses or gaps"],
+    "ats_tips": ["list", "of", "concrete formatting or wording improvements"],
+    "recommended_roles": [
+      {{
+        "role": "string",
+        "reason": "1-2 sentence reason this role fits their skills/experience",
+        "what_it_involves": "2-3 sentence plain-language explanation of what someone in this role actually does day-to-day, written for a student who may not know this role exists"
+      }}
+    ],
+    "interviewer_verdict": {{
+      "would_shortlist": "Yes, No, or Maybe",
+      "reason": "2-3 sentence honest explanation from an interviewer's perspective, specific to the role context given"
+    }}
+  }}
 }}
+
+For recommended_roles, suggest 2-4 specific job roles (e.g. "Backend Developer", "ML Engineer", "Data Analyst") that genuinely fit the skills and experience shown, based on real signal in the resume, not generic guesses.
+
+Be honest and specific, not generic. Base the verdict on real gaps or strengths visible in the resume, not vague encouragement.
 
 Resume text:
 {raw_text}
@@ -141,7 +173,7 @@ Resume text:
         response = gemini_client.models.generate_content(
             model="gemini-flash-latest",
             contents=prompt
-            )
+        )
         response_text = response.text.strip()
 
         if response_text.startswith("```"):
@@ -165,7 +197,6 @@ Resume text:
         }
     except Exception as e:
         return {"success": False, "error": str(e)}
-
 
 class RoadmapRequest(BaseModel):
     target_role: str
