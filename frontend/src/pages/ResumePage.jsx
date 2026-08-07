@@ -139,6 +139,39 @@ function ResumePage() {
 
               <p className="text-sm text-gray-700 mb-4">{parsedResume.analysis.overall_impression}</p>
 
+              {parsedResume.analysis.scores && (
+                <div className="mb-6">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="text-3xl font-bold text-gray-900">
+                      {parsedResume.analysis.scores.overall}
+                    </div>
+                    <div className="text-sm text-gray-500">/ 100 overall</div>
+                  </div>
+
+                  <div className="space-y-2">
+                    {[
+                      { label: 'Clarity', value: parsedResume.analysis.scores.clarity },
+                      { label: 'Technical Depth', value: parsedResume.analysis.scores.technical_depth },
+                      { label: 'ATS-Friendliness', value: parsedResume.analysis.scores.ats_friendliness },
+                      { label: 'Impact', value: parsedResume.analysis.scores.impact },
+                    ].map((item, i) => (
+                      <div key={i}>
+                        <div className="flex justify-between text-xs text-gray-600 mb-1">
+                          <span>{item.label}</span>
+                          <span>{item.value}/10</span>
+                        </div>
+                        <div className="w-full bg-gray-100 rounded-full h-1.5">
+                          <div
+                            className="bg-gray-900 h-1.5 rounded-full"
+                            style={{ width: `${item.value * 10}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <h3 className="text-sm font-medium text-gray-700 mb-2">Strengths</h3>
               <ul className="list-disc list-inside text-sm text-gray-600 mb-4 space-y-1">
                 {parsedResume.analysis.strengths.map((s, i) => <li key={i}>{s}</li>)}
@@ -155,15 +188,15 @@ function ResumePage() {
               </ul>
 
               <h3 className="text-sm font-medium text-gray-700 mb-2">Recommended Roles</h3>
-<div className="space-y-3 mb-4">
-  {parsedResume.analysis.recommended_roles.map((r, i) => (
-    <div key={i} className="bg-gray-50 border border-gray-100 rounded-md p-3">
-      <p className="text-sm font-medium text-gray-800">{r.role}</p>
-      <p className="text-sm text-gray-600 mt-1">{r.what_it_involves}</p>
-      <p className="text-sm text-gray-500 mt-1 italic">Why it fits you: {r.reason}</p>
-    </div>
-  ))}
-</div>
+              <div className="space-y-3 mb-4">
+                {parsedResume.analysis.recommended_roles.map((r, i) => (
+                  <div key={i} className="bg-gray-50 border border-gray-100 rounded-md p-3">
+                    <p className="text-sm font-medium text-gray-800">{r.role}</p>
+                    <p className="text-sm text-gray-600 mt-1">{r.what_it_involves}</p>
+                    <p className="text-sm text-gray-500 mt-1 italic">Why it fits you: {r.reason}</p>
+                  </div>
+                ))}
+              </div>
 
               <div className="border-t border-gray-100 pt-4 mt-4">
                 <h3 className="text-sm font-medium text-gray-700 mb-1">

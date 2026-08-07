@@ -5,6 +5,8 @@ import ResumePage from './pages/ResumePage'
 import RoadmapPage from './pages/RoadmapPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import ExploreRolesPage from './pages/ExploreRolesPage'
+import PitchPage from './pages/PitchPage'
+import JDMatchPage from './pages/JDMatchPage'
 
 function App() {
   return (
@@ -43,6 +45,22 @@ function App() {
         </ProtectedRoute>
       }
       />
+      <Route
+      path="/pitch"
+      element={
+      <ProtectedRoute>
+        <PitchPage />
+      </ProtectedRoute>
+    }
+    />
+    <Route
+    path="/jd-match"
+    element={
+    <ProtectedRoute>
+      <JDMatchPage />
+    </ProtectedRoute>
+  }
+  />
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>

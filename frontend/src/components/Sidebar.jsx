@@ -26,6 +26,8 @@ function Sidebar() {
         <NavLink to="/resume" className={linkClass}>Resume</NavLink>
         <NavLink to="/roadmap" className={linkClass}>Roadmap</NavLink>
         <NavLink to="/explore-roles" className={linkClass}>Explore Roles</NavLink>
+        <NavLink to="/pitch" className={linkClass}>Elevator Pitch</NavLink>
+        <NavLink to="/jd-match" className={linkClass}>JD Matcher</NavLink>
       </nav>
 
       <div className="px-3 py-4 border-t border-gray-200">

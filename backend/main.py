@@ -15,7 +15,7 @@ from google import genai
 
 gemini_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
 
-from fastapi import FastAPI, Header, HTTPException, UploadFile, File
+from fastapi import FastAPI, Header, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from pypdf import PdfReader
 import io
@@ -103,8 +103,6 @@ async def upload_resume(file: UploadFile = File(...)):
         return {"success": False, "error": str(e)}
 
 
-from fastapi import Form
-
 @app.post("/parse-resume")
 async def parse_resume(
     file: UploadFile = File(...),
@@ -145,6 +143,13 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
   "education": [{{"degree": "string", "institution": "string"}}],
   "analysis": {{
     "overall_impression": "2-3 sentence honest summary of resume quality",
+    "scores": {{
+      "overall": "number 0-100",
+      "clarity": "number 0-10, how clear and well-organized the resume is",
+      "technical_depth": "number 0-10, how well technical skills/projects are demonstrated",
+      "ats_friendliness": "number 0-10, how well it would parse through automated screening",
+      "impact": "number 0-10, how well achievements are quantified with metrics/results"
+    }},
     "strengths": ["list", "of", "specific strengths"],
     "weaknesses": ["list", "of", "specific weaknesses or gaps"],
     "ats_tips": ["list", "of", "concrete formatting or wording improvements"],
@@ -163,6 +168,8 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
 }}
 
 For recommended_roles, suggest 2-4 specific job roles (e.g. "Backend Developer", "ML Engineer", "Data Analyst") that genuinely fit the skills and experience shown, based on real signal in the resume, not generic guesses.
+
+Be strict and realistic with scores — most real resumes score 50-75, not 90+. Reserve high scores only for genuinely excellent, well-quantified resumes.
 
 Be honest and specific, not generic. Base the verdict on real gaps or strengths visible in the resume, not vague encouragement.
 
@@ -197,6 +204,7 @@ Resume text:
         }
     except Exception as e:
         return {"success": False, "error": str(e)}
+
 
 class RoadmapRequest(BaseModel):
     target_role: str
@@ -254,7 +262,7 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
         response = gemini_client.models.generate_content(
             model="gemini-flash-latest",
             contents=prompt
-            )
+        )
         response_text = response.text.strip()
 
         if response_text.startswith("```"):
@@ -275,5 +283,137 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
             "roadmap_data": roadmap_data,
             "roadmap_id": insert_response.data[0]["id"]
         }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+class PitchRequest(BaseModel):
+    target_role: str = None
+
+
+@app.post("/generate-pitch")
+async def generate_pitch(request: PitchRequest, authorization: str = Header(None)):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or invalid token")
+
+    token = authorization.replace("Bearer ", "")
+
+    try:
+        user_response = supabase.auth.get_user(token)
+        user_id = user_response.user.id
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    try:
+        resume_result = supabase.table("resumes") \
+            .select("*") \
+            .eq("user_id", user_id) \
+            .order("uploaded_at", desc=True) \
+            .limit(1) \
+            .execute()
+
+        if not resume_result.data:
+            return {"success": False, "error": "No resume found. Please upload one first."}
+
+        parsed_data = resume_result.data[0]["parsed_data"]
+        role_context = request.target_role if request.target_role else "a relevant tech role based on their background"
+
+        prompt = f"""Based on this candidate's resume, write a natural-sounding 30-second "tell me about yourself" elevator pitch for a job interview, tailored for {role_context}.
+
+Resume data:
+{json.dumps(parsed_data)}
+
+Return ONLY valid JSON, no other text, no markdown code fences, in exactly this format:
+{{
+  "pitch": "the full elevator pitch script, written in first person, natural spoken tone, roughly 80-120 words",
+  "tips": ["2-3 short tips", "on how to deliver it well", "e.g. pacing, emphasis, eye contact"]
+}}
+
+Make it sound like natural spoken language, not a written bio. Avoid generic phrases like "I am a passionate individual." Be specific to their actual projects and skills.
+"""
+
+        response = gemini_client.models.generate_content(
+            model="gemini-flash-latest",
+            contents=prompt
+        )
+        response_text = response.text.strip()
+
+        if response_text.startswith("```"):
+            response_text = response_text.split("```")[1]
+            if response_text.startswith("json"):
+                response_text = response_text[4:]
+
+        pitch_data = json.loads(response_text.strip())
+
+        return {"success": True, "pitch_data": pitch_data}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+class JDMatchRequest(BaseModel):
+    job_description: str
+
+
+@app.post("/match-jd")
+async def match_jd(request: JDMatchRequest, authorization: str = Header(None)):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or invalid token")
+
+    token = authorization.replace("Bearer ", "")
+
+    try:
+        user_response = supabase.auth.get_user(token)
+        user_id = user_response.user.id
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    try:
+        resume_result = supabase.table("resumes") \
+            .select("*") \
+            .eq("user_id", user_id) \
+            .order("uploaded_at", desc=True) \
+            .limit(1) \
+            .execute()
+
+        if not resume_result.data:
+            return {"success": False, "error": "No resume found. Please upload one first."}
+
+        parsed_data = resume_result.data[0]["parsed_data"]
+
+        prompt = f"""Compare this candidate's resume against the job description below. Act as a strict, honest technical recruiter.
+
+Resume data:
+{json.dumps(parsed_data)}
+
+Job description:
+{request.job_description}
+
+Return ONLY valid JSON, no other text, no markdown code fences, in exactly this format:
+{{
+  "match_score": "number 0-100, how well this candidate matches this specific job",
+  "summary": "2-3 sentence honest summary of the overall fit",
+  "matched_requirements": ["list of specific requirements from the JD that the candidate clearly meets"],
+  "missing_requirements": ["list of specific requirements from the JD that the candidate does not meet or show evidence of"],
+  "suggestions": ["list of concrete, specific suggestions to improve fit for this exact job, e.g. reframing a project or highlighting a specific skill"]
+}}
+
+Be strict and specific — reference actual requirements from the job description and actual details from the resume, not generic statements. Most genuine candidates will have some gaps; do not inflate the score to be encouraging.
+
+Resume text and job description above.
+"""
+
+        response = gemini_client.models.generate_content(
+            model="gemini-flash-latest",
+            contents=prompt
+        )
+        response_text = response.text.strip()
+
+        if response_text.startswith("```"):
+            response_text = response_text.split("```")[1]
+            if response_text.startswith("json"):
+                response_text = response_text[4:]
+
+        match_data = json.loads(response_text.strip())
+
+        return {"success": True, "match_data": match_data}
     except Exception as e:
         return {"success": False, "error": str(e)}
