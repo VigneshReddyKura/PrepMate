@@ -7,6 +7,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import ExploreRolesPage from './pages/ExploreRolesPage'
 import PitchPage from './pages/PitchPage'
 import JDMatchPage from './pages/JDMatchPage'
+import InterviewPage from './pages/InterviewPage'
 
 function App() {
   return (
@@ -61,6 +62,13 @@ function App() {
     </ProtectedRoute>
   }
   />
+  <Route
+  path="/interview"
+  element={
+    <ProtectedRoute>
+      <InterviewPage />
+    </ProtectedRoute>
+  }/>
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>

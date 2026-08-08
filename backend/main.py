@@ -417,3 +417,245 @@ Resume text and job description above.
         return {"success": True, "match_data": match_data}
     except Exception as e:
         return {"success": False, "error": str(e)}
+class StartInterviewRequest(BaseModel):
+    target_role: str
+    interview_type: str
+
+
+@app.post("/start-interview")
+async def start_interview(request: StartInterviewRequest, authorization: str = Header(None)):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or invalid token")
+
+    token = authorization.replace("Bearer ", "")
+
+    try:
+        user_response = supabase.auth.get_user(token)
+        user_id = user_response.user.id
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    try:
+        resume_result = supabase.table("resumes") \
+            .select("*") \
+            .eq("user_id", user_id) \
+            .order("uploaded_at", desc=True) \
+            .limit(1) \
+            .execute()
+
+        if not resume_result.data:
+            return {"success": False, "error": "No resume found. Please upload one first."}
+
+        parsed_data = resume_result.data[0]["parsed_data"]
+
+        prompt = f"""You are an experienced technical interviewer conducting a {request.interview_type} interview for the role of {request.target_role}.
+
+Candidate's resume data:
+{json.dumps(parsed_data)}
+
+Ask your opening question. It should be natural, relevant to their background, and appropriate for a {request.interview_type} interview.
+
+Return ONLY valid JSON, no other text, no markdown code fences, in this format:
+{{
+  "message": "your opening question, written conversationally as if speaking to the candidate"
+}}
+"""
+
+        response = gemini_client.models.generate_content(
+            model="gemini-flash-latest",
+            contents=prompt
+        )
+        response_text = response.text.strip()
+        if response_text.startswith("```"):
+            response_text = response_text.split("```")[1]
+            if response_text.startswith("json"):
+                response_text = response_text[4:]
+
+        opening = json.loads(response_text.strip())
+
+        transcript = [{"role": "interviewer", "content": opening["message"]}]
+
+        insert_response = supabase.table("interview_sessions").insert({
+            "user_id": user_id,
+            "transcript": transcript,
+            "feedback": None,
+            "score": None
+        }).execute()
+
+        session_id = insert_response.data[0]["id"]
+
+        return {
+            "success": True,
+            "session_id": session_id,
+            "transcript": transcript,
+            "is_complete": False
+        }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+class InterviewMessageRequest(BaseModel):
+    session_id: str
+    answer: str
+
+
+MAX_EXCHANGES = 8
+
+
+@app.post("/interview-message")
+async def interview_message(request: InterviewMessageRequest, authorization: str = Header(None)):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or invalid token")
+
+    token = authorization.replace("Bearer ", "")
+
+    try:
+        user_response = supabase.auth.get_user(token)
+        user_id = user_response.user.id
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    try:
+        session_result = supabase.table("interview_sessions") \
+            .select("*") \
+            .eq("id", request.session_id) \
+            .eq("user_id", user_id) \
+            .execute()
+
+        if not session_result.data:
+            return {"success": False, "error": "Interview session not found"}
+
+        session = session_result.data[0]
+        transcript = session["transcript"]
+
+        transcript.append({"role": "candidate", "content": request.answer})
+
+        interviewer_turns = len([m for m in transcript if m["role"] == "interviewer"])
+        force_end = interviewer_turns >= MAX_EXCHANGES
+
+        history_text = "\n".join(
+            f"{m['role'].capitalize()}: {m['content']}" for m in transcript
+        )
+
+        if force_end:
+            next_prompt = f"""This is a mock interview conversation so far:
+
+{history_text}
+
+The interview has reached its question limit. Return ONLY valid JSON, no markdown:
+{{
+  "message": "a brief, natural closing remark thanking the candidate",
+  "should_end": true
+}}
+"""
+        else:
+            next_prompt = f"""This is a mock interview conversation so far:
+
+{history_text}
+
+As the interviewer, respond with either a natural follow-up question based on their last answer, or move to a new relevant question. Decide if the interview has covered enough ground to wrap up naturally (typically after 4-8 exchanges).
+
+Return ONLY valid JSON, no other text, no markdown code fences, in this format:
+{{
+  "message": "your next question or closing remark",
+  "should_end": "true or false, whether the interview should end after this message"
+}}
+"""
+
+        response = gemini_client.models.generate_content(
+            model="gemini-flash-latest",
+            contents=next_prompt
+        )
+        response_text = response.text.strip()
+        if response_text.startswith("```"):
+            response_text = response_text.split("```")[1]
+            if response_text.startswith("json"):
+                response_text = response_text[4:]
+
+        next_turn = json.loads(response_text.strip())
+
+        transcript.append({"role": "interviewer", "content": next_turn["message"]})
+
+        supabase.table("interview_sessions").update({
+            "transcript": transcript
+        }).eq("id", request.session_id).execute()
+
+        is_complete = bool(next_turn.get("should_end", False))
+
+        return {
+            "success": True,
+            "transcript": transcript,
+            "is_complete": is_complete
+        }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+class EndInterviewRequest(BaseModel):
+    session_id: str
+
+
+@app.post("/end-interview")
+async def end_interview(request: EndInterviewRequest, authorization: str = Header(None)):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or invalid token")
+
+    token = authorization.replace("Bearer ", "")
+
+    try:
+        user_response = supabase.auth.get_user(token)
+        user_id = user_response.user.id
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    try:
+        session_result = supabase.table("interview_sessions") \
+            .select("*") \
+            .eq("id", request.session_id) \
+            .eq("user_id", user_id) \
+            .execute()
+
+        if not session_result.data:
+            return {"success": False, "error": "Interview session not found"}
+
+        transcript = session_result.data[0]["transcript"]
+        history_text = "\n".join(
+            f"{m['role'].capitalize()}: {m['content']}" for m in transcript
+        )
+
+        eval_prompt = f"""Review this complete mock interview transcript and provide honest, constructive final feedback.
+
+Transcript:
+{history_text}
+
+Return ONLY valid JSON, no other text, no markdown code fences, in exactly this format:
+{{
+  "score": "number 0-100, overall interview performance",
+  "overall_feedback": "3-4 sentence honest summary of how they did",
+  "strengths": ["list", "of", "specific strengths shown in their answers"],
+  "areas_to_improve": ["list", "of", "specific, actionable areas to improve"]
+}}
+
+Be honest and specific, referencing actual answers given, not generic encouragement.
+"""
+
+        response = gemini_client.models.generate_content(
+            model="gemini-flash-latest",
+            contents=eval_prompt
+        )
+        response_text = response.text.strip()
+        if response_text.startswith("```"):
+            response_text = response_text.split("```")[1]
+            if response_text.startswith("json"):
+                response_text = response_text[4:]
+
+        feedback_data = json.loads(response_text.strip())
+
+        supabase.table("interview_sessions").update({
+            "feedback": feedback_data,
+            "score": feedback_data.get("score")
+        }).eq("id", request.session_id).execute()
+
+        return {"success": True, "feedback": feedback_data}
+    except Exception as e:
+        return {"success": False, "error": str(e)}

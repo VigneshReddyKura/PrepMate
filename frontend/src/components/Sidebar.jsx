@@ -28,6 +28,7 @@ function Sidebar() {
         <NavLink to="/explore-roles" className={linkClass}>Explore Roles</NavLink>
         <NavLink to="/pitch" className={linkClass}>Elevator Pitch</NavLink>
         <NavLink to="/jd-match" className={linkClass}>JD Matcher</NavLink>
+        <NavLink to="/interview" className={linkClass}>Mock Interview</NavLink>
       </nav>
 
       <div className="px-3 py-4 border-t border-gray-200">
