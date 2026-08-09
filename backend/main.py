@@ -553,12 +553,14 @@ The interview has reached its question limit. Return ONLY valid JSON, no markdow
 
 {history_text}
 
-As the interviewer, respond with either a natural follow-up question based on their last answer, or move to a new relevant question. Decide if the interview has covered enough ground to wrap up naturally (typically after 4-8 exchanges).
+This interview has had {interviewer_turns} interviewer question(s) so far. As the interviewer, respond with either a natural follow-up question based on their last answer, or move to a new relevant question.
+
+IMPORTANT: Only set should_end to true if there have been at least 4 interviewer questions already. Otherwise always set should_end to false and continue asking a substantive question.
 
 Return ONLY valid JSON, no other text, no markdown code fences, in this format:
 {{
   "message": "your next question or closing remark",
-  "should_end": "true or false, whether the interview should end after this message"
+  "should_end": true
 }}
 """
 
@@ -580,7 +582,11 @@ Return ONLY valid JSON, no other text, no markdown code fences, in this format:
             "transcript": transcript
         }).eq("id", request.session_id).execute()
 
-        is_complete = bool(next_turn.get("should_end", False))
+        raw_should_end = next_turn.get("should_end", False)
+        if isinstance(raw_should_end, str):
+            is_complete = raw_should_end.strip().lower() == "true"
+        else:
+            is_complete = bool(raw_should_end)
 
         return {
             "success": True,
