@@ -2,14 +2,14 @@ import os
 import json
 import time
 import logging
-from datetime import datetime, timezone
 from uuid import UUID
 from dotenv import load_dotenv
-from supabase import create_client
+from supabase import create_client, ClientOptions
+from supabase_auth.errors import AuthApiError
 from pydantic import BaseModel
-from pydantic import Field, StrictBool
+from pydantic import Field
 from schemas import (ParsedResume, BuiltResume, Roadmap, Pitch, Match, Opening,
-                     InterviewTurn, Feedback, BuilderTurn, CoverLetter, roadmap_tasks)
+                     InterviewTurn, Feedback, BuilderTurn, CoverLetter)
 from typing import Optional
 
 
@@ -20,7 +20,8 @@ SUPABASE_KEY = os.environ.get("SUPABASE_SECRET_KEY")
 
 def new_supabase_client():
     # Auth operations mutate client state. Never sign in on the database client.
-    return create_client(SUPABASE_URL, SUPABASE_KEY)
+    return create_client(SUPABASE_URL, SUPABASE_KEY, options=ClientOptions(
+        auto_refresh_token=False, persist_session=False, postgrest_client_timeout=30))
 
 
 supabase = new_supabase_client()
@@ -28,14 +29,17 @@ logger = logging.getLogger(__name__)
 
 
 def operation_error(error):
-    logger.exception("PrepMate operation failed")
     if isinstance(error, HTTPException):
         raise error
+    if isinstance(error, AuthApiError):
+        raise HTTPException(400, "Sign-in or signup failed. Check your details and email confirmation.")
+    # Validation errors can contain resume text; do not put model payloads in logs.
+    logger.error("PrepMate operation failed (%s)", type(error).__name__)
     raise HTTPException(status_code=502, detail="The operation could not be completed. Please try again.")
 
 from google import genai
 
-gemini_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
+gemini_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"), http_options={"timeout": 60000})
 
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
@@ -46,7 +50,8 @@ def generate_with_retry(prompt, max_retries=3):
         try:
             response = gemini_client.models.generate_content(
                 model=GEMINI_MODEL,
-                contents=prompt
+                contents=prompt,
+                config={"response_mime_type": "application/json"},
             )
             return response
         except Exception as e:
@@ -69,16 +74,39 @@ def parse_json_response(response, schema):
 from fastapi import FastAPI, Header, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
 from pypdf import PdfReader
 import io
 
 app = FastAPI()
 
 
+@app.middleware("http")
+async def safe_server_errors(request, call_next):
+    # Registered before CORS so even unexpected storage failures retain CORS headers.
+    try:
+        return await call_next(request)
+    except Exception as exc:
+        return await unexpected_error_handler(request, exc)
+
+
 @app.exception_handler(HTTPException)
 async def http_error_handler(request, exc):
     return JSONResponse(status_code=exc.status_code,
                         content={"success": False, "error": exc.detail}, headers=exc.headers)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request, exc):
+    return JSONResponse(status_code=422, content={"success": False,
+                        "error": "Please check the supplied fields and try again."})
+
+
+@app.exception_handler(Exception)
+async def unexpected_error_handler(request, exc):
+    logger.error("Unhandled request error (%s)", type(exc).__name__)
+    return JSONResponse(status_code=500, content={"success": False,
+                        "error": "Could not load or save your preparation. Please try again."})
 
 
 def extract_resume_text(file):
@@ -104,7 +132,7 @@ def extract_resume_text(file):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "https://prepmate-ruddy.vercel.app"],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "https://prepmate-ruddy.vercel.app"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -163,8 +191,10 @@ def refresh_session(request: RefreshRequest):
         return {"success": True, "access_token": result.session.access_token,
                 "refresh_token": result.session.refresh_token,
                 "expires_at": result.session.expires_at}
-    except Exception:
+    except AuthApiError:
         raise HTTPException(401, "Session expired. Please sign in again.")
+    except Exception:
+        raise HTTPException(503, "Could not refresh your session. Please try again.")
 
 
 @app.post("/login")
@@ -442,7 +472,7 @@ Be strict and specific — reference actual requirements from the job descriptio
 
 class StartInterviewRequest(BaseModel):
     target_role: str = Field(min_length=1, max_length=200)
-    interview_type: str = Field(pattern="^(technical|behavioral|hr)$")
+    interview_type: str = Field(pattern="^(technical|behavioral|mixed)$")
 
 
 @app.post("/start-interview")
@@ -525,7 +555,7 @@ def interview_message(request: InterviewMessageRequest, authorization: str = Hea
         if session.get("feedback"):
             raise HTTPException(status_code=409, detail="This interview has already been evaluated.")
         transcript = session["transcript"]
-        if sum(m["role"] == "candidate" for m in transcript) >= MAX_EXCHANGES:
+        if session.get("completed") or sum(m["role"] == "candidate" for m in transcript) >= MAX_EXCHANGES:
             return {"success": True, "transcript": transcript, "is_complete": True}
 
         transcript.append({"role": "candidate", "content": request.answer})
@@ -571,20 +601,18 @@ should_end must be a JSON boolean (true or false, no quotes around it), not a st
 
         transcript.append({"role": "interviewer", "content": next_turn["message"]})
 
-        supabase.table("interview_sessions").update({
-            "transcript": transcript
-        }).eq("id", str(request.session_id)).eq("user_id", user_id).execute()
-
-        raw_should_end = next_turn.get("should_end", False)
-        if isinstance(raw_should_end, str):
-            is_complete = raw_should_end.strip().lower() == "true"
-        else:
-            is_complete = bool(raw_should_end)
+        is_complete = force_end or (interviewer_turns >= 4 and next_turn["should_end"])
+        saved = supabase.table("interview_sessions").update({
+            "transcript": transcript, "completed": is_complete,
+            "version": session["version"] + 1,
+        }).eq("id", str(request.session_id)).eq("user_id", user_id).eq("version", session["version"]).execute()
+        if not saved.data:
+            raise HTTPException(409, "This interview changed in another request. Reopen it before continuing.")
 
         return {
             "success": True,
             "transcript": transcript,
-            "is_complete": force_end or (interviewer_turns >= 4 and is_complete)
+            "is_complete": is_complete
         }
     except Exception as e:
         return operation_error(e)
@@ -636,10 +664,14 @@ Be honest and specific, referencing actual answers given, not generic encouragem
         response = generate_with_retry(eval_prompt)
         feedback_data = parse_json_response(response, Feedback)
 
-        supabase.table("interview_sessions").update({
+        session = session_result.data[0]
+        saved = supabase.table("interview_sessions").update({
             "feedback": feedback_data,
-            "score": feedback_data.get("score")
-        }).eq("id", str(request.session_id)).eq("user_id", user_id).execute()
+            "score": feedback_data["score"], "completed": True,
+            "version": session["version"] + 1,
+        }).eq("id", str(request.session_id)).eq("user_id", user_id).eq("version", session["version"]).execute()
+        if not saved.data:
+            raise HTTPException(409, "This interview changed in another request. Reopen it to review the latest state.")
 
         return {"success": True, "feedback": feedback_data}
     except Exception as e:

@@ -1,0 +1,108 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { Buffer } from 'node:buffer'
+
+const source = (await readFile(new URL('../src/api.js', import.meta.url), 'utf8'))
+  .replaceAll('import.meta.env', '({ DEV: true })')
+let moduleNumber = 0
+
+async function setup() {
+  const values = new Map()
+  globalThis.localStorage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: key => values.delete(key),
+  }
+  const redirects = []
+  globalThis.window = { location: { assign: path => redirects.push(path) } }
+  const api = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}#${moduleNumber++}`)
+  api.saveSession({ access_token: 'old', refresh_token: 'refresh' })
+  return { api, redirects }
+}
+
+const response = (status, body = {}) => new Response(JSON.stringify(body), { status })
+
+test('parallel rejected requests share one refresh and retry with rotated credentials', async () => {
+  const { api } = await setup()
+  let refreshes = 0
+  let retries = 0
+  globalThis.fetch = async (url, options) => {
+    if (url.endsWith('/refresh-session')) {
+      refreshes++
+      await new Promise(resolve => setTimeout(resolve, 10))
+      return response(200, { access_token: 'new', refresh_token: 'rotated' })
+    }
+    if (options.headers.get('Authorization') === 'Bearer old') return response(401)
+    assert.equal(options.headers.get('Authorization'), 'Bearer new')
+    retries++
+    return response(200, { success: true })
+  }
+  const results = await Promise.all([api.apiFetch('/a'), api.apiFetch('/b')])
+  assert.ok(results.every(r => r.ok))
+  assert.equal(refreshes, 1)
+  assert.equal(retries, 2)
+  assert.equal(localStorage.getItem('refresh_token'), 'rotated')
+})
+
+test('invalid refresh clears both tokens and redirects to login', async () => {
+  const { api, redirects } = await setup()
+  globalThis.fetch = async () => response(401)
+  assert.equal((await api.apiFetch('/a')).status, 401)
+  assert.equal(localStorage.getItem('access_token'), null)
+  assert.equal(localStorage.getItem('refresh_token'), null)
+  assert.deepEqual(redirects, ['/login'])
+})
+
+test('a temporary refresh outage preserves the session', async () => {
+  const { api, redirects } = await setup()
+  globalThis.fetch = async url => response(url.endsWith('/refresh-session') ? 503 : 401)
+  await assert.rejects(api.apiFetch('/a'), /Could not refresh/)
+  assert.equal(localStorage.getItem('refresh_token'), 'refresh')
+  assert.deepEqual(redirects, [])
+})
+
+test('server errors never automatically replay a mutation', async () => {
+  const { api } = await setup()
+  let calls = 0
+  globalThis.fetch = async () => { calls++; return response(503) }
+  assert.equal((await api.apiFetch('/generate', { method: 'POST' })).status, 503)
+  assert.equal(calls, 1)
+})
+
+test('logging out during refresh cannot restore the old session', async () => {
+  const { api } = await setup()
+  let release
+  let started
+  const refreshing = new Promise(resolve => { started = resolve })
+  globalThis.fetch = async url => {
+    if (!url.endsWith('/refresh-session')) return response(401)
+    started()
+    return new Promise(resolve => { release = resolve })
+  }
+  const request = api.apiFetch('/a')
+  await refreshing
+  api.clearSession()
+  release(response(200, { access_token: 'new', refresh_token: 'rotated' }))
+  await assert.rejects(request, /session changed/)
+  assert.equal(localStorage.getItem('access_token'), null)
+})
+
+test('changing accounts during refresh preserves the new account', async () => {
+  const { api, redirects } = await setup()
+  let release
+  let started
+  const refreshing = new Promise(resolve => { started = resolve })
+  globalThis.fetch = async url => {
+    if (!url.endsWith('/refresh-session')) return response(401)
+    started()
+    return new Promise(resolve => { release = resolve })
+  }
+  const request = api.apiFetch('/a')
+  await refreshing
+  api.saveSession({ access_token: 'other-account', refresh_token: 'other-refresh' })
+  release(response(401))
+  await assert.rejects(request, /session changed/)
+  assert.equal(localStorage.getItem('access_token'), 'other-account')
+  assert.deepEqual(redirects, [])
+})

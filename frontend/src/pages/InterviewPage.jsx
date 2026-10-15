@@ -1,9 +1,12 @@
 import { useState, useRef, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
-import { API_URL, apiFetch } from '../api'
+import { API_URL, apiFetch, requestJSON } from '../api'
 
 function InterviewPage() {
-  const [stage, setStage] = useState('setup')
+  const [params, setParams] = useSearchParams()
+  const savedSession = params.get('session')
+  const [stage, setStage] = useState(savedSession ? 'loading' : 'setup')
   const [targetRole, setTargetRole] = useState('')
   const [interviewType, setInterviewType] = useState('technical')
   const [sessionId, setSessionId] = useState(null)
@@ -13,6 +16,19 @@ function InterviewPage() {
   const [message, setMessage] = useState('')
   const [feedback, setFeedback] = useState(null)
   const bottomRef = useRef(null)
+
+  useEffect(() => {
+    if (!savedSession) return
+    let active = true
+    requestJSON(`/interviews/${savedSession}`).then(data => {
+      if (!active) return
+      const session = data.interview
+      setSessionId(session.id); setTranscript(session.transcript); setFeedback(session.feedback)
+      setStage(session.feedback ? 'feedback' : session.completed ? 'ending' : 'interview')
+      setMessage('')
+    }).catch(err => { if (active) { setMessage(err.message); setStage('load-error') } })
+    return () => { active = false }
+  }, [savedSession])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -29,7 +45,7 @@ function InterviewPage() {
         body: JSON.stringify({ target_role: targetRole, interview_type: interviewType }),
       })
       const data = await response.json()
-      if (data.success) { setSessionId(data.session_id); setTranscript(data.transcript); setStage('interview') }
+      if (data.success) { setSessionId(data.session_id); setTranscript(data.transcript); setStage('interview'); setParams({ session: data.session_id }) }
       else { setMessage('Failed: ' + data.error) }
     } catch { setMessage('Could not reach backend') }
     setLoading(false)
@@ -69,7 +85,14 @@ function InterviewPage() {
   }
 
   const resetInterview = () => {
+    setParams({})
     setStage('setup'); setSessionId(null); setTranscript([]); setFeedback(null); setAnswer(''); setTargetRole('')
+  }
+
+  if (stage === 'loading' || stage === 'load-error') {
+    return <Layout><p role={stage === 'load-error' ? 'alert' : 'status'}>{stage === 'load-error' ? message : 'Loading your interview…'}</p>
+      {stage === 'load-error' && <button onClick={resetInterview} className="mt-4 text-indigo-700 underline">Start another interview</button>}
+    </Layout>
   }
 
   if (stage === 'setup') {
@@ -267,7 +290,14 @@ function InterviewPage() {
             </div>
           </div>
 
-          <button 
+          <details className="mb-6 rounded-xl border border-gray-200 p-4">
+            <summary className="cursor-pointer text-sm font-semibold">Review interview transcript</summary>
+            <div className="mt-4 space-y-3">{transcript.map((turn, index) => <div key={index}>
+              <p className="text-xs font-semibold text-indigo-600">{turn.role === 'candidate' ? 'You' : 'Interviewer'}</p>
+              <p className="text-sm text-gray-700 whitespace-pre-wrap mt-1">{turn.content}</p>
+            </div>)}</div>
+          </details>
+          <button
             onClick={resetInterview} 
             className="border border-gray-200 text-gray-700 text-sm font-medium px-4 py-2.5 rounded-xl hover:bg-gray-50 active:scale-[0.99] transition-all duration-200"
           >

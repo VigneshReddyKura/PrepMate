@@ -1,8 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Layout from '../components/Layout'
-import { API_URL, apiFetch } from '../api'
+import { API_URL, apiFetch, requestJSON } from '../api'
 
 function ResumePage() {
+  const [history, setHistory] = useState([])
+  const [selectedResume, setSelectedResume] = useState('')
+  const [historyError, setHistoryError] = useState('')
+  const [historyLoading, setHistoryLoading] = useState(true)
+  const [historyRevision, setHistoryRevision] = useState(0)
+
+
   const [selectedFile, setSelectedFile] = useState(null)
   const [targetRole, setTargetRole] = useState('')
   const [parsedResume, setParsedResume] = useState(null)
@@ -15,6 +22,18 @@ function ResumePage() {
   const [buildReady, setBuildReady] = useState(false)
   const [buildLoading, setBuildLoading] = useState(false)
   const [builtResume, setBuiltResume] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    requestJSON('/resumes').then(data => {
+      if (!active) return
+      setHistory(data.resumes)
+      setSelectedResume(data.resumes[0]?.id || '')
+      setParsedResume(data.resumes[0]?.parsed_data || null)
+      setHistoryError(''); setHistoryLoading(false)
+    }).catch(err => { if (active) { setHistoryError(err.message); setHistoryLoading(false) } })
+    return () => { active = false }
+  }, [historyRevision])
 
   const handleResumeUpload = async () => {
     if (!selectedFile) {
@@ -29,49 +48,20 @@ function ResumePage() {
       formData.append('target_role', targetRole)
     }
 
-    const maxRetries = 3
     setLoading(true)
-
-    for (let attempt = 1; attempt <= maxRetries; attempt++) {
-      try {
-        setMessage(`Parsing resume... (attempt ${attempt}/${maxRetries})`)
-        const response = await apiFetch(`${API_URL}/parse-resume`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: formData,
-        })
-
-        if (response.status === 401) {
-          setMessage('Session expired. Please log out and log in again.')
-          setLoading(false)
-          return
-        }
-
-        const data = await response.json()
-
-        if (data.success) {
-          setMessage('Resume parsed and saved!')
-          setParsedResume(data.parsed_data)
-          setLoading(false)
-          return
-        }
-
-        const isOverloaded = data.error && data.error.includes('503')
-        if (isOverloaded && attempt < maxRetries) {
-          await new Promise((resolve) => setTimeout(resolve, 2000))
-          continue
-        }
-
-        setMessage('Failed: ' + data.error)
-        setLoading(false)
-        return
-      } catch {
-        setMessage('Could not reach backend')
-        setLoading(false)
-        return
-      }
-    }
-    setLoading(false)
+    setMessage('Analysing your resume…')
+    try {
+      const response = await apiFetch(`${API_URL}/parse-resume`, {
+        method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: formData,
+      })
+      const data = await response.json()
+      if (data.success) {
+        setMessage('Resume analysed and saved!')
+        setParsedResume(data.parsed_data)
+        setHistoryRevision(r => r + 1)
+      } else { setMessage(data.error || 'Could not analyse this resume.') }
+    } catch { setMessage('Could not reach backend. Check saved history before trying the upload again.') }
+    finally { setLoading(false) }
   }
 
   const startBuildMode = async () => {
@@ -147,6 +137,7 @@ function ResumePage() {
       const data = await response.json()
       if (data.success) {
         setBuiltResume(data.built_data)
+        setHistoryRevision(r => r + 1)
       } else {
         setMessage('Failed: ' + data.error)
       }
@@ -179,6 +170,22 @@ function ResumePage() {
         <h1 className="text-2xl font-bold text-gray-900">Resume Analyzer</h1>
         <p className="text-sm text-gray-500 mt-1">Upload your resume and get instant AI feedback and score breakdown</p>
       </div>
+
+      <section className="mb-6 max-w-3xl rounded-xl border border-gray-200 bg-white p-5">
+        <label htmlFor="resume-history" className="text-sm font-semibold block mb-2">Saved resumes (latest 50)</label>
+        {historyLoading ? <p role="status" className="text-sm text-gray-500">Loading resume history…</p> : historyError ?
+          <p role="alert" className="text-sm text-red-600">{historyError} <button className="underline" onClick={() => setHistoryRevision(r => r + 1)}>Retry</button></p> : history.length ?
+          <select id="resume-history" value={selectedResume} disabled={loading || buildLoading} onChange={e => {
+            setSelectedResume(e.target.value)
+            setParsedResume(history.find(r => r.id === e.target.value)?.parsed_data || null)
+            setMode('upload'); setMessage('')
+          }} className="w-full border border-gray-200 rounded-lg p-3 text-sm">
+            {history.map(resume => <option key={resume.id} value={resume.id}>
+              {new Date(resume.uploaded_at).toLocaleString()} · {resume.parsed_data.name || 'Resume'} · {resume.parsed_data.analysis?.scores?.overall != null ? `${resume.parsed_data.analysis.scores.overall}/100` : 'Built resume'} · {resume.id.slice(0, 8)}
+            </option>)}
+          </select> : <p className="text-sm text-gray-500">No saved resume yet. Upload a PDF or build your first resume below.</p>}
+        <p className="text-xs text-gray-400 mt-2">History changes the preview below. New preparation uses your most recently saved resume.</p>
+      </section>
 
       {mode === 'upload' && (
         <div className="bg-white border border-gray-200/80 shadow-sm rounded-xl p-6 max-w-3xl">

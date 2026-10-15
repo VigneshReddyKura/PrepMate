@@ -2,6 +2,9 @@
 begin;
 alter table public.roadmaps add column if not exists created_at timestamptz not null default now();
 alter table public.interview_sessions add column if not exists created_at timestamptz not null default now();
+alter table public.interview_sessions add column if not exists completed boolean not null default false;
+alter table public.interview_sessions add column if not exists version integer not null default 0;
+update public.interview_sessions set completed = true where feedback is not null;
 
 create table if not exists public.roadmap_task_progress (
     roadmap_id uuid not null references public.roadmaps(id) on delete cascade,

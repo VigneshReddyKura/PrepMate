@@ -1,0 +1,282 @@
+"""Offline regression tests. Never load real credentials or call external services."""
+import copy
+import io
+import json
+import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+from fastapi.testclient import TestClient
+from fastapi import HTTPException, UploadFile
+from pydantic import ValidationError
+from schemas import Feedback, InterviewTurn, Roadmap, roadmap_tasks
+from supabase_auth.errors import AuthApiError
+
+
+USER = "11111111-1111-4111-8111-111111111111"
+OTHER = "22222222-2222-4222-8222-222222222222"
+PLAN = "33333333-3333-4333-8333-333333333333"
+SESSION = "44444444-4444-4444-8444-444444444444"
+AUTH = {"Authorization": "Bearer alice"}
+
+
+class Query:
+    def __init__(self, db, table):
+        self.db, self.table = db, table
+        self.filters, self.maximum, self.ordering = [], None, None
+        self.action, self.payload = "select", None
+
+    def select(self, fields):
+        return self
+
+    def eq(self, key, value):
+        self.filters.append((key, value))
+        return self
+
+    def order(self, key, desc=False):
+        self.ordering = (key, desc)
+        return self
+
+    def limit(self, value):
+        self.maximum = value
+        return self
+
+    def upsert(self, payload, **kwargs):
+        self.action, self.payload = "upsert", payload
+        return self
+
+    def update(self, payload):
+        self.action, self.payload = "update", payload
+        return self
+
+    def insert(self, payload):
+        self.action, self.payload = "insert", payload
+        return self
+
+    def execute(self):
+        rows = self.db.rows.setdefault(self.table, [])
+        selected = [r for r in rows if all(r.get(k) == v for k, v in self.filters)]
+        if self.action == "upsert":
+            target = next((r for r in rows if r["roadmap_id"] == self.payload["roadmap_id"]
+                           and r["task_key"] == self.payload["task_key"]), None)
+            if target is None:
+                rows.append(copy.deepcopy(self.payload))
+            else:
+                target.update(self.payload)
+            selected = [self.payload]
+        elif self.action == "update":
+            if self.db.conflict:
+                selected = []
+            for row in selected:
+                row.update(copy.deepcopy(self.payload))
+        elif self.action == "insert":
+            selected = [{"id": SESSION, **self.payload}]
+            rows.extend(copy.deepcopy(selected))
+        if self.ordering:
+            key, desc = self.ordering
+            selected.sort(key=lambda row: row.get(key, ""), reverse=desc)
+        if self.maximum:
+            selected = selected[:self.maximum]
+        return SimpleNamespace(data=copy.deepcopy(selected))
+
+
+class Database:
+    def __init__(self):
+        self.rows, self.conflict = {}, False
+        self.auth = Mock()
+
+    def table(self, table):
+        return Query(self, table)
+
+
+# Patch constructors before import: even module initialisation stays offline.
+with patch("dotenv.load_dotenv"), patch("supabase.create_client", return_value=Database()), \
+        patch("google.genai.Client"):
+    import main
+
+
+def plan_data():
+    return {"target_role": "Backend Developer", "identified_gaps": ["SQL"], "weeks": [
+        {"week_number": n, "focus_area": "Databases", "topics": [f"Topic {n}", "Practice"],
+         "goal": "Explain your solution"} for n in range(1, 5)]}
+
+
+class MilestoneTests(unittest.TestCase):
+    def setUp(self):
+        self.db = main.supabase
+        self.db.rows, self.db.conflict = {}, False
+        self.auth = Mock()
+        self.auth.auth.get_user.side_effect = lambda token: SimpleNamespace(
+            user=SimpleNamespace(id=USER if token == "alice" else OTHER))
+        self.auth_patch = patch.object(main, "new_supabase_client", return_value=self.auth)
+        self.auth_patch.start()
+        self.addCleanup(self.auth_patch.stop)
+        self.client = TestClient(main.app, raise_server_exceptions=False)
+
+    def seed_plan(self, user=USER):
+        self.db.rows["roadmaps"] = [{"id": PLAN, "user_id": user, "created_at": "2026-10-15",
+                                    "roadmap_data": plan_data()}]
+
+    def seed_interview(self, answers=1, **overrides):
+        transcript = [{"role": "interviewer", "content": "Explain SQL"}]
+        for _ in range(answers):
+            transcript.extend([{"role": "candidate", "content": "My answer"},
+                               {"role": "interviewer", "content": "And indexes?"}])
+        self.db.rows["interview_sessions"] = [{"id": SESSION, "user_id": USER,
+            "transcript": transcript, "feedback": None, "completed": False, "version": 0,
+            "created_at": "2026-10-15", **overrides}]
+
+    def test_new_endpoints_require_authentication(self):
+        for path in ["/dashboard-summary", "/resumes", "/roadmaps", f"/roadmaps/{PLAN}", f"/interviews/{SESSION}"]:
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 401)
+
+    def test_empty_dashboard_has_honest_empty_state(self):
+        data = self.client.get("/dashboard-summary", headers=AUTH).json()
+        self.assertIsNone(data["resume"])
+        self.assertEqual(data["progress"], {"total": 0, "completed": 0})
+        self.assertEqual(data["next_action"]["to"], "/resume")
+
+    def test_storage_failure_keeps_cors_and_a_readable_error(self):
+        with patch.object(self.db, "table", side_effect=RuntimeError("private storage detail")):
+            result = self.client.get("/dashboard-summary", headers={**AUTH, "Origin": "http://localhost:5173"})
+        self.assertEqual(result.status_code, 500)
+        self.assertEqual(result.headers["access-control-allow-origin"], "http://localhost:5173")
+        self.assertFalse(result.json()["success"])
+        self.assertNotIn("private storage", result.text)
+
+    def test_cross_user_plan_read_and_update_are_denied(self):
+        self.seed_plan(OTHER)
+        self.assertEqual(self.client.get(f"/roadmaps/{PLAN}", headers=AUTH).status_code, 404)
+        result = self.client.patch(f"/roadmaps/{PLAN}/tasks", headers=AUTH,
+                                   json={"task_key": "0:0", "completed": True})
+        self.assertEqual(result.status_code, 404)
+        self.assertNotIn("roadmap_task_progress", self.db.rows)
+
+    def test_cross_user_history_and_interview_are_hidden(self):
+        self.seed_interview(user_id=OTHER)
+        self.db.rows["resumes"] = [{"id": PLAN, "user_id": OTHER, "uploaded_at": "2026-10-15"}]
+        self.assertEqual(self.client.get("/resumes", headers=AUTH).json()["resumes"], [])
+        self.assertEqual(self.client.get(f"/interviews/{SESSION}", headers=AUTH).status_code, 404)
+
+    def test_legacy_roadmap_can_be_opened_without_progress_rows(self):
+        self.seed_plan()
+        data = self.client.get(f"/roadmaps/{PLAN}", headers=AUTH).json()["roadmap"]
+        self.assertEqual(len(data["tasks"]), 8)
+        self.assertFalse(any(t["completed"] for t in data["tasks"]))
+
+    def test_task_completion_is_persisted_idempotent_and_reversible(self):
+        self.seed_plan()
+        self.db.rows["resumes"] = [{"id": PLAN, "user_id": USER, "uploaded_at": "2026-10-15", "parsed_data": {}}]
+        path = f"/roadmaps/{PLAN}/tasks"
+        for key in ["0:0", "0:0", "0:1"]:
+            self.assertEqual(self.client.patch(path, headers=AUTH,
+                json={"task_key": key, "completed": True}).status_code, 200)
+        self.assertEqual(len(self.db.rows["roadmap_task_progress"]), 2)
+        summary = self.client.get("/dashboard-summary", headers=AUTH).json()
+        self.assertEqual(summary["progress"]["completed"], 2)
+        self.assertEqual(summary["next_action"]["title"], "Topic 2")
+        self.client.patch(path, headers=AUTH, json={"task_key": "0:0", "completed": False})
+        self.assertFalse(self.client.get(f"/roadmaps/{PLAN}", headers=AUTH).json()["roadmap"]["tasks"][0]["completed"])
+
+    def test_invalid_task_and_non_boolean_update_rejected(self):
+        self.seed_plan()
+        for body, status in [({"task_key": "8:9", "completed": True}, 404),
+                             ({"task_key": "0:0", "completed": "false"}, 422)]:
+            self.assertEqual(self.client.patch(f"/roadmaps/{PLAN}/tasks", headers=AUTH, json=body).status_code, status)
+
+    def test_completed_plan_recommends_interview(self):
+        self.seed_plan()
+        self.db.rows["resumes"] = [{"id": PLAN, "user_id": USER, "uploaded_at": "2026-10-15", "parsed_data": {}}]
+        self.db.rows["roadmap_task_progress"] = [{"roadmap_id": PLAN, "user_id": USER,
+            "task_key": t["key"], "completed": True} for t in roadmap_tasks(plan_data())]
+        self.assertEqual(self.client.get("/dashboard-summary", headers=AUTH).json()["next_action"]["to"], "/interview")
+
+    def test_model_contract_rejects_string_boolean_and_invalid_score(self):
+        for data, schema in [({"message": "Next", "should_end": "false"}, InterviewTurn),
+            ({"score": 101, "overall_feedback": "Feedback", "strengths": [], "areas_to_improve": []}, Feedback)]:
+            with self.assertRaises(ValidationError):
+                main.parse_json_response(SimpleNamespace(text=json.dumps(data)), schema)
+
+    def test_roadmap_requires_four_unique_weeks(self):
+        data = plan_data()
+        data["weeks"][1]["week_number"] = 1
+        with self.assertRaises(ValidationError):
+            Roadmap.model_validate(data)
+
+    def test_fenced_model_output_is_validated(self):
+        result = main.parse_json_response(SimpleNamespace(text='```json\n{"message":"Next?","should_end":false}\n```'), InterviewTurn)
+        self.assertIs(result["should_end"], False)
+
+    def test_removed_public_upload_and_auth_on_parse(self):
+        self.assertEqual(self.client.post("/upload-resume").status_code, 404)
+        self.assertEqual(self.client.post("/parse-resume", files={"file": ("resume.pdf", b"%PDF-test")}).status_code, 401)
+
+    def test_pdf_size_signature_and_empty_text_rejected(self):
+        for contents, status in [(b"x" * (5 * 1024 * 1024 + 1), 413), (b"not pdf", 400), (b"%PDF-broken", 400)]:
+            with self.subTest(status=status), self.assertRaises(HTTPException) as caught:
+                main.extract_resume_text(UploadFile(file=io.BytesIO(contents)))
+            self.assertEqual(caught.exception.status_code, status)
+        with patch.object(main, "PdfReader", return_value=SimpleNamespace(is_encrypted=False, pages=[SimpleNamespace(extract_text=lambda: None)])):
+            with self.assertRaises(HTTPException) as caught:
+                main.extract_resume_text(UploadFile(file=io.BytesIO(b"%PDF-test")))
+            self.assertEqual(caught.exception.status_code, 400)
+
+    def test_refresh_returns_rotated_session_without_mutating_database_auth(self):
+        self.auth.auth.refresh_session.return_value = SimpleNamespace(session=SimpleNamespace(
+            access_token="new", refresh_token="rotated", expires_at=123))
+        data = self.client.post("/refresh-session", json={"refresh_token": "old"}).json()
+        self.assertEqual(data["refresh_token"], "rotated")
+        self.db.auth.refresh_session.assert_not_called()
+
+    def test_refresh_failure_returns_401(self):
+        self.auth.auth.refresh_session.side_effect = AuthApiError("private provider detail", 400, None)
+        result = self.client.post("/refresh-session", json={"refresh_token": "expired"})
+        self.assertEqual(result.status_code, 401)
+        self.assertNotIn("private", result.text)
+
+    def test_transient_refresh_failure_does_not_invalidate_session(self):
+        self.auth.auth.refresh_session.side_effect = TimeoutError()
+        self.assertEqual(self.client.post("/refresh-session", json={"refresh_token": "old"}).status_code, 503)
+
+    def test_mixed_interview_type_is_supported(self):
+        self.assertEqual(main.StartInterviewRequest(target_role="Backend", interview_type="mixed").interview_type, "mixed")
+
+    def test_interview_cap_and_saved_completion_do_not_call_model(self):
+        self.seed_interview(answers=8)
+        with patch.object(main, "generate_with_retry") as generate:
+            data = self.client.post("/interview-message", headers=AUTH, json={"session_id": SESSION, "answer": "Extra"}).json()
+            self.assertTrue(data["is_complete"])
+            generate.assert_not_called()
+
+    def test_interview_cannot_finish_before_four_questions(self):
+        self.seed_interview(answers=1)
+        with patch.object(main, "generate_with_retry", return_value=SimpleNamespace(text='{"message":"Next?","should_end":true}')):
+            data = self.client.post("/interview-message", headers=AUTH, json={"session_id": SESSION, "answer": "Answer"}).json()
+        self.assertFalse(data["is_complete"])
+        self.assertEqual(self.db.rows["interview_sessions"][0]["version"], 1)
+
+    def test_concurrent_interview_update_returns_conflict(self):
+        self.seed_interview()
+        self.db.conflict = True
+        with patch.object(main, "generate_with_retry", return_value=SimpleNamespace(text='{"message":"Next?","should_end":false}')):
+            result = self.client.post("/interview-message", headers=AUTH, json={"session_id": SESSION, "answer": "Answer"})
+        self.assertEqual(result.status_code, 409)
+
+    def test_existing_feedback_is_returned_without_regeneration(self):
+        self.seed_interview(feedback={"score": 65})
+        with patch.object(main, "generate_with_retry") as generate:
+            data = self.client.post("/end-interview", headers=AUTH, json={"session_id": SESSION}).json()
+            self.assertEqual(data["feedback"]["score"], 65)
+            generate.assert_not_called()
+
+    def test_invalid_model_feedback_is_never_saved(self):
+        self.seed_interview()
+        with patch.object(main, "generate_with_retry", return_value=SimpleNamespace(text='{"score":999}')):
+            result = self.client.post("/end-interview", headers=AUTH, json={"session_id": SESSION})
+        self.assertEqual(result.status_code, 502)
+        self.assertIsNone(self.db.rows["interview_sessions"][0]["feedback"])
+
+
+if __name__ == "__main__":
+    unittest.main()
