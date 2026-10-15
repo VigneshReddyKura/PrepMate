@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { API_URL } from '../api'
+import { API_URL, saveSession } from '../api'
 
 function Login() {
   const [email, setEmail] = useState('')
@@ -19,11 +19,11 @@ function Login() {
       })
       const data = await response.json()
       if (data.success) {
-        setMessage('Signup successful! You can now log in.')
+        setMessage('Signup successful! Check your email if confirmation is required, then log in.')
       } else {
         setMessage('Signup failed: ' + data.error)
       }
-    } catch (err) {
+    } catch {
       setMessage('Could not reach backend')
     }
     setLoading(false)
@@ -39,12 +39,12 @@ function Login() {
       })
       const data = await response.json()
       if (data.success) {
-        localStorage.setItem('access_token', data.access_token)
+        saveSession(data)
         navigate('/dashboard')
       } else {
         setMessage('Login failed: ' + data.error)
       }
-    } catch (err) {
+    } catch {
       setMessage('Could not reach backend')
     }
     setLoading(false)

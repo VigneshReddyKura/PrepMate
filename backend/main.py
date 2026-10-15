@@ -1,30 +1,110 @@
 import os
 import json
+import time
+import logging
+from datetime import datetime, timezone
+from uuid import UUID
 from dotenv import load_dotenv
 from supabase import create_client
 from pydantic import BaseModel
+from pydantic import Field, StrictBool
+from schemas import (ParsedResume, BuiltResume, Roadmap, Pitch, Match, Opening,
+                     InterviewTurn, Feedback, BuilderTurn, CoverLetter, roadmap_tasks)
+from typing import Optional
+
 
 load_dotenv()
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_SECRET_KEY")
 
-supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+def new_supabase_client():
+    # Auth operations mutate client state. Never sign in on the database client.
+    return create_client(SUPABASE_URL, SUPABASE_KEY)
+
+
+supabase = new_supabase_client()
+logger = logging.getLogger(__name__)
+
+
+def operation_error(error):
+    logger.exception("PrepMate operation failed")
+    if isinstance(error, HTTPException):
+        raise error
+    raise HTTPException(status_code=502, detail="The operation could not be completed. Please try again.")
 
 from google import genai
 
 gemini_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
 
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+
+
+def generate_with_retry(prompt, max_retries=3):
+    """Calls Gemini with automatic retry on transient 503 (server overload) errors."""
+    for attempt in range(max_retries):
+        try:
+            response = gemini_client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=prompt
+            )
+            return response
+        except Exception as e:
+            if "503" in str(e) and attempt < max_retries - 1:
+                time.sleep(2)
+                continue
+            raise
+
+
+def parse_json_response(response, schema):
+    """Strips markdown code fences if present, then parses the JSON."""
+    response_text = response.text.strip()
+    if response_text.startswith("```"):
+        response_text = response_text.split("```")[1]
+        if response_text.startswith("json"):
+            response_text = response_text[4:]
+    return schema.model_validate(json.loads(response_text.strip())).model_dump()
+
+
 from fastapi import FastAPI, Header, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pypdf import PdfReader
 import io
 
 app = FastAPI()
 
+
+@app.exception_handler(HTTPException)
+async def http_error_handler(request, exc):
+    return JSONResponse(status_code=exc.status_code,
+                        content={"success": False, "error": exc.detail}, headers=exc.headers)
+
+
+def extract_resume_text(file):
+    contents = file.file.read(5 * 1024 * 1024 + 1)
+    if len(contents) > 5 * 1024 * 1024:
+        raise HTTPException(413, "Resume must be smaller than 5 MB.")
+    if not contents.startswith(b"%PDF-"):
+        raise HTTPException(400, "Please upload a valid PDF.")
+    try:
+        reader = PdfReader(io.BytesIO(contents))
+        if reader.is_encrypted or len(reader.pages) > 10:
+            raise HTTPException(400, "Use an unencrypted PDF with at most 10 pages.")
+        text = "\n".join(page.extract_text() or "" for page in reader.pages).strip()
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(400, "This PDF could not be read. Please export it again.")
+    if not text:
+        raise HTTPException(400, "No readable text found. Please upload a text-based PDF.")
+    if len(text) > 50000:
+        raise HTTPException(400, "Resume text is too long. Please use a shorter PDF.")
+    return text
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173","https://prepmate-ruddy.vercel.app"],
+    allow_origins=["http://localhost:5173", "https://prepmate-ruddy.vercel.app"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -49,7 +129,7 @@ class SignupRequest(BaseModel):
 @app.post("/signup")
 def signup(request: SignupRequest):
     try:
-        response = supabase.auth.sign_up({
+        response = new_supabase_client().auth.sign_up({
             "email": request.email,
             "password": request.password
         })
@@ -64,7 +144,7 @@ def signup(request: SignupRequest):
 
         return {"success": True, "user_id": user_id}
     except Exception as e:
-        return {"success": False, "error": str(e)}
+        return operation_error(e)
 
 
 class LoginRequest(BaseModel):
@@ -72,60 +152,60 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class RefreshRequest(BaseModel):
+    refresh_token: str = Field(min_length=1, max_length=10000)
+
+
+@app.post("/refresh-session")
+def refresh_session(request: RefreshRequest):
+    try:
+        result = new_supabase_client().auth.refresh_session(request.refresh_token)
+        return {"success": True, "access_token": result.session.access_token,
+                "refresh_token": result.session.refresh_token,
+                "expires_at": result.session.expires_at}
+    except Exception:
+        raise HTTPException(401, "Session expired. Please sign in again.")
+
+
 @app.post("/login")
 def login(request: LoginRequest):
     try:
-        response = supabase.auth.sign_in_with_password({
+        response = new_supabase_client().auth.sign_in_with_password({
             "email": request.email,
             "password": request.password
         })
         return {
             "success": True,
             "access_token": response.session.access_token,
+            "refresh_token": response.session.refresh_token,
+            "expires_at": response.session.expires_at,
             "user_id": response.user.id
         }
     except Exception as e:
-        return {"success": False, "error": str(e)}
+        return operation_error(e)
 
 
-@app.post("/upload-resume")
-async def upload_resume(file: UploadFile = File(...)):
+def get_current_user_id(authorization):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or invalid token")
+    token = authorization.replace("Bearer ", "")
     try:
-        contents = await file.read()
-        pdf_reader = PdfReader(io.BytesIO(contents))
-
-        raw_text = ""
-        for page in pdf_reader.pages:
-            raw_text += page.extract_text()
-
-        return {"success": True, "raw_text": raw_text}
-    except Exception as e:
-        return {"success": False, "error": str(e)}
+        user_response = new_supabase_client().auth.get_user(token)
+        return user_response.user.id
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
 
 
 @app.post("/parse-resume")
-async def parse_resume(
+def parse_resume(
     file: UploadFile = File(...),
     target_role: str = Form(None),
     authorization: str = Header(None)
 ):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Missing or invalid token")
-
-    token = authorization.replace("Bearer ", "")
+    user_id = get_current_user_id(authorization)
 
     try:
-        user_response = supabase.auth.get_user(token)
-        user_id = user_response.user.id
-    except Exception:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
-
-    try:
-        contents = await file.read()
-        pdf_reader = PdfReader(io.BytesIO(contents))
-        raw_text = ""
-        for page in pdf_reader.pages:
-            raw_text += page.extract_text()
+        raw_text = extract_resume_text(file)
 
         role_context = target_role if target_role else "a relevant software/tech role based on the candidate's background"
 
@@ -177,18 +257,8 @@ Resume text:
 {raw_text}
 """
 
-        response = gemini_client.models.generate_content(
-            model="gemini-flash-latest",
-            contents=prompt
-        )
-        response_text = response.text.strip()
-
-        if response_text.startswith("```"):
-            response_text = response_text.split("```")[1]
-            if response_text.startswith("json"):
-                response_text = response_text[4:]
-
-        parsed_data = json.loads(response_text.strip())
+        response = generate_with_retry(prompt)
+        parsed_data = parse_json_response(response, ParsedResume)
 
         insert_response = supabase.table("resumes").insert({
             "user_id": user_id,
@@ -203,25 +273,16 @@ Resume text:
             "resume_id": insert_response.data[0]["id"]
         }
     except Exception as e:
-        return {"success": False, "error": str(e)}
+        return operation_error(e)
 
 
 class RoadmapRequest(BaseModel):
-    target_role: str
+    target_role: str = Field(min_length=1, max_length=200)
 
 
 @app.post("/generate-roadmap")
-async def generate_roadmap(request: RoadmapRequest, authorization: str = Header(None)):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Missing or invalid token")
-
-    token = authorization.replace("Bearer ", "")
-
-    try:
-        user_response = supabase.auth.get_user(token)
-        user_id = user_response.user.id
-    except Exception:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
+def generate_roadmap(request: RoadmapRequest, authorization: str = Header(None)):
+    user_id = get_current_user_id(authorization)
 
     try:
         resume_result = supabase.table("resumes") \
@@ -259,18 +320,8 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
 }}
 """
 
-        response = gemini_client.models.generate_content(
-            model="gemini-flash-latest",
-            contents=prompt
-        )
-        response_text = response.text.strip()
-
-        if response_text.startswith("```"):
-            response_text = response_text.split("```")[1]
-            if response_text.startswith("json"):
-                response_text = response_text[4:]
-
-        roadmap_data = json.loads(response_text.strip())
+        response = generate_with_retry(prompt)
+        roadmap_data = parse_json_response(response, Roadmap)
 
         insert_response = supabase.table("roadmaps").insert({
             "user_id": user_id,
@@ -284,7 +335,7 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
             "roadmap_id": insert_response.data[0]["id"]
         }
     except Exception as e:
-        return {"success": False, "error": str(e)}
+        return operation_error(e)
 
 
 class PitchRequest(BaseModel):
@@ -292,17 +343,8 @@ class PitchRequest(BaseModel):
 
 
 @app.post("/generate-pitch")
-async def generate_pitch(request: PitchRequest, authorization: str = Header(None)):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Missing or invalid token")
-
-    token = authorization.replace("Bearer ", "")
-
-    try:
-        user_response = supabase.auth.get_user(token)
-        user_id = user_response.user.id
-    except Exception:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
+def generate_pitch(request: PitchRequest, authorization: str = Header(None)):
+    user_id = get_current_user_id(authorization)
 
     try:
         resume_result = supabase.table("resumes") \
@@ -332,39 +374,21 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
 Make it sound like natural spoken language, not a written bio. Avoid generic phrases like "I am a passionate individual." Be specific to their actual projects and skills.
 """
 
-        response = gemini_client.models.generate_content(
-            model="gemini-flash-latest",
-            contents=prompt
-        )
-        response_text = response.text.strip()
-
-        if response_text.startswith("```"):
-            response_text = response_text.split("```")[1]
-            if response_text.startswith("json"):
-                response_text = response_text[4:]
-
-        pitch_data = json.loads(response_text.strip())
+        response = generate_with_retry(prompt)
+        pitch_data = parse_json_response(response, Pitch)
 
         return {"success": True, "pitch_data": pitch_data}
     except Exception as e:
-        return {"success": False, "error": str(e)}
+        return operation_error(e)
+
 
 class JDMatchRequest(BaseModel):
-    job_description: str
+    job_description: str = Field(min_length=1, max_length=30000)
 
 
 @app.post("/match-jd")
-async def match_jd(request: JDMatchRequest, authorization: str = Header(None)):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Missing or invalid token")
-
-    token = authorization.replace("Bearer ", "")
-
-    try:
-        user_response = supabase.auth.get_user(token)
-        user_id = user_response.user.id
-    except Exception:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
+def match_jd(request: JDMatchRequest, authorization: str = Header(None)):
+    user_id = get_current_user_id(authorization)
 
     try:
         resume_result = supabase.table("resumes") \
@@ -379,7 +403,7 @@ async def match_jd(request: JDMatchRequest, authorization: str = Header(None)):
 
         parsed_data = resume_result.data[0]["parsed_data"]
 
-        prompt = f"""Compare this candidate's resume against the job description below. Act as a strict, honest technical recruiter.
+        prompt = f"""Compare this candidate's resume against the job description below. Act as a strict, honest technical recruiter and resume editor.
 
 Resume data:
 {json.dumps(parsed_data)}
@@ -393,47 +417,37 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
   "summary": "2-3 sentence honest summary of the overall fit",
   "matched_requirements": ["list of specific requirements from the JD that the candidate clearly meets"],
   "missing_requirements": ["list of specific requirements from the JD that the candidate does not meet or show evidence of"],
-  "suggestions": ["list of concrete, specific suggestions to improve fit for this exact job, e.g. reframing a project or highlighting a specific skill"]
+  "suggestions": ["list of concrete, specific suggestions to improve fit for this exact job, e.g. reframing a project or highlighting a specific skill"],
+  "tailored_bullets": [
+    {{
+      "original": "the exact original project or experience description text",
+      "tailored": "a rewritten version that naturally incorporates relevant JD keywords/phrasing the candidate can honestly claim",
+      "reason": "1 short sentence on what changed and why"
+    }}
+  ]
 }}
 
-Be strict and specific — reference actual requirements from the job description and actual details from the resume, not generic statements. Most genuine candidates will have some gaps; do not inflate the score to be encouraging.
+For tailored_bullets, only rewrite 2-4 of the candidate's EXISTING project/experience descriptions. Only reword using skills, tools, or outcomes the candidate actually demonstrated — never invent experience, tools, or achievements they don't have. If a bullet genuinely can't be honestly improved for this JD, don't include it.
 
-Resume text and job description above.
+Be strict and specific — reference actual requirements from the job description and actual details from the resume, not generic statements. Most genuine candidates will have some gaps; do not inflate the score to be encouraging.
 """
 
-        response = gemini_client.models.generate_content(
-            model="gemini-flash-latest",
-            contents=prompt
-        )
-        response_text = response.text.strip()
-
-        if response_text.startswith("```"):
-            response_text = response_text.split("```")[1]
-            if response_text.startswith("json"):
-                response_text = response_text[4:]
-
-        match_data = json.loads(response_text.strip())
+        response = generate_with_retry(prompt)
+        match_data = parse_json_response(response, Match)
 
         return {"success": True, "match_data": match_data}
     except Exception as e:
-        return {"success": False, "error": str(e)}
+        return operation_error(e)
+
+
 class StartInterviewRequest(BaseModel):
-    target_role: str
-    interview_type: str
+    target_role: str = Field(min_length=1, max_length=200)
+    interview_type: str = Field(pattern="^(technical|behavioral|hr)$")
 
 
 @app.post("/start-interview")
-async def start_interview(request: StartInterviewRequest, authorization: str = Header(None)):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Missing or invalid token")
-
-    token = authorization.replace("Bearer ", "")
-
-    try:
-        user_response = supabase.auth.get_user(token)
-        user_id = user_response.user.id
-    except Exception:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
+def start_interview(request: StartInterviewRequest, authorization: str = Header(None)):
+    user_id = get_current_user_id(authorization)
 
     try:
         resume_result = supabase.table("resumes") \
@@ -461,17 +475,8 @@ Return ONLY valid JSON, no other text, no markdown code fences, in this format:
 }}
 """
 
-        response = gemini_client.models.generate_content(
-            model="gemini-flash-latest",
-            contents=prompt
-        )
-        response_text = response.text.strip()
-        if response_text.startswith("```"):
-            response_text = response_text.split("```")[1]
-            if response_text.startswith("json"):
-                response_text = response_text[4:]
-
-        opening = json.loads(response_text.strip())
+        response = generate_with_retry(prompt)
+        opening = parse_json_response(response, Opening)
 
         transcript = [{"role": "interviewer", "content": opening["message"]}]
 
@@ -491,34 +496,25 @@ Return ONLY valid JSON, no other text, no markdown code fences, in this format:
             "is_complete": False
         }
     except Exception as e:
-        return {"success": False, "error": str(e)}
+        return operation_error(e)
 
 
 class InterviewMessageRequest(BaseModel):
-    session_id: str
-    answer: str
+    session_id: UUID
+    answer: str = Field(min_length=1, max_length=15000)
 
 
 MAX_EXCHANGES = 8
 
 
 @app.post("/interview-message")
-async def interview_message(request: InterviewMessageRequest, authorization: str = Header(None)):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Missing or invalid token")
-
-    token = authorization.replace("Bearer ", "")
-
-    try:
-        user_response = supabase.auth.get_user(token)
-        user_id = user_response.user.id
-    except Exception:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
+def interview_message(request: InterviewMessageRequest, authorization: str = Header(None)):
+    user_id = get_current_user_id(authorization)
 
     try:
         session_result = supabase.table("interview_sessions") \
             .select("*") \
-            .eq("id", request.session_id) \
+            .eq("id", str(request.session_id)) \
             .eq("user_id", user_id) \
             .execute()
 
@@ -526,7 +522,11 @@ async def interview_message(request: InterviewMessageRequest, authorization: str
             return {"success": False, "error": "Interview session not found"}
 
         session = session_result.data[0]
+        if session.get("feedback"):
+            raise HTTPException(status_code=409, detail="This interview has already been evaluated.")
         transcript = session["transcript"]
+        if sum(m["role"] == "candidate" for m in transcript) >= MAX_EXCHANGES:
+            return {"success": True, "transcript": transcript, "is_complete": True}
 
         transcript.append({"role": "candidate", "content": request.answer})
 
@@ -562,25 +562,18 @@ Return ONLY valid JSON, no other text, no markdown code fences, in this format:
   "message": "your next question or closing remark",
   "should_end": true
 }}
+
+should_end must be a JSON boolean (true or false, no quotes around it), not a string.
 """
 
-        response = gemini_client.models.generate_content(
-            model="gemini-flash-latest",
-            contents=next_prompt
-        )
-        response_text = response.text.strip()
-        if response_text.startswith("```"):
-            response_text = response_text.split("```")[1]
-            if response_text.startswith("json"):
-                response_text = response_text[4:]
-
-        next_turn = json.loads(response_text.strip())
+        response = generate_with_retry(next_prompt)
+        next_turn = parse_json_response(response, InterviewTurn)
 
         transcript.append({"role": "interviewer", "content": next_turn["message"]})
 
         supabase.table("interview_sessions").update({
             "transcript": transcript
-        }).eq("id", request.session_id).execute()
+        }).eq("id", str(request.session_id)).eq("user_id", user_id).execute()
 
         raw_should_end = next_turn.get("should_end", False)
         if isinstance(raw_should_end, str):
@@ -591,40 +584,35 @@ Return ONLY valid JSON, no other text, no markdown code fences, in this format:
         return {
             "success": True,
             "transcript": transcript,
-            "is_complete": is_complete
+            "is_complete": force_end or (interviewer_turns >= 4 and is_complete)
         }
     except Exception as e:
-        return {"success": False, "error": str(e)}
+        return operation_error(e)
 
 
 class EndInterviewRequest(BaseModel):
-    session_id: str
+    session_id: UUID
 
 
 @app.post("/end-interview")
-async def end_interview(request: EndInterviewRequest, authorization: str = Header(None)):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Missing or invalid token")
-
-    token = authorization.replace("Bearer ", "")
-
-    try:
-        user_response = supabase.auth.get_user(token)
-        user_id = user_response.user.id
-    except Exception:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
+def end_interview(request: EndInterviewRequest, authorization: str = Header(None)):
+    user_id = get_current_user_id(authorization)
 
     try:
         session_result = supabase.table("interview_sessions") \
             .select("*") \
-            .eq("id", request.session_id) \
+            .eq("id", str(request.session_id)) \
             .eq("user_id", user_id) \
             .execute()
 
         if not session_result.data:
             return {"success": False, "error": "Interview session not found"}
 
+        if session_result.data[0].get("feedback"):
+            return {"success": True, "feedback": session_result.data[0]["feedback"]}
         transcript = session_result.data[0]["transcript"]
+        if not any(m["role"] == "candidate" for m in transcript):
+            raise HTTPException(status_code=409, detail="Answer at least one question before requesting feedback.")
         history_text = "\n".join(
             f"{m['role'].capitalize()}: {m['content']}" for m in transcript
         )
@@ -645,23 +633,176 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
 Be honest and specific, referencing actual answers given, not generic encouragement.
 """
 
-        response = gemini_client.models.generate_content(
-            model="gemini-flash-latest",
-            contents=eval_prompt
-        )
-        response_text = response.text.strip()
-        if response_text.startswith("```"):
-            response_text = response_text.split("```")[1]
-            if response_text.startswith("json"):
-                response_text = response_text[4:]
-
-        feedback_data = json.loads(response_text.strip())
+        response = generate_with_retry(eval_prompt)
+        feedback_data = parse_json_response(response, Feedback)
 
         supabase.table("interview_sessions").update({
             "feedback": feedback_data,
             "score": feedback_data.get("score")
-        }).eq("id", request.session_id).execute()
+        }).eq("id", str(request.session_id)).eq("user_id", user_id).execute()
 
         return {"success": True, "feedback": feedback_data}
     except Exception as e:
-        return {"success": False, "error": str(e)}
+        return operation_error(e)
+
+
+class BuildResumeChatRequest(BaseModel):
+    transcript: list
+
+
+@app.post("/build-resume-chat")
+def build_resume_chat(request: BuildResumeChatRequest, authorization: str = Header(None)):
+    get_current_user_id(authorization)
+
+    try:
+        transcript = request.transcript
+        history_text = "\n".join(
+            f"{m['role'].capitalize()}: {m['content']}" for m in transcript
+        )
+
+        assistant_turns = len([m for m in transcript if m["role"] == "assistant"])
+
+        prompt = f"""You are helping a student who has no resume yet build one from scratch, by asking about their background one question at a time.
+
+Conversation so far:
+{history_text}
+
+You need to gather: their education, their skills, at least 1-2 projects (what they built, what tech they used, what the outcome was), and any work/research experience (if they have any).
+
+This conversation has had {assistant_turns} of your questions so far. Ask ONE natural, specific follow-up or new question to gather the next piece of missing information. Be conversational and encouraging, not robotic.
+
+Only set ready_to_generate to true once you have enough information across education, skills, and at least one project. Do not set it true before at least 5 of your questions have been asked.
+
+Return ONLY valid JSON, no other text, no markdown code fences, in this format:
+{{
+  "message": "your next question, or a closing remark if ready",
+  "ready_to_generate": true
+}}
+
+ready_to_generate must be a JSON boolean (true or false, no quotes), not a string.
+"""
+
+        response = generate_with_retry(prompt)
+        next_turn = parse_json_response(response, BuilderTurn)
+
+        raw_ready = next_turn.get("ready_to_generate", False)
+        if isinstance(raw_ready, str):
+            ready = raw_ready.strip().lower() == "true"
+        else:
+            ready = bool(raw_ready)
+
+        return {
+            "success": True,
+            "message": next_turn["message"],
+            "ready_to_generate": assistant_turns >= 5 and ready
+        }
+    except Exception as e:
+        return operation_error(e)
+
+
+class GenerateBuiltResumeRequest(BaseModel):
+    transcript: list
+
+
+@app.post("/generate-built-resume")
+def generate_built_resume(request: GenerateBuiltResumeRequest, authorization: str = Header(None)):
+    user_id = get_current_user_id(authorization)
+
+    try:
+        transcript = request.transcript
+        history_text = "\n".join(
+            f"{m['role'].capitalize()}: {m['content']}" for m in transcript
+        )
+
+        prompt = f"""Based on this conversation with a student about their background, write polished, professional resume content for them.
+
+Conversation:
+{history_text}
+
+Return ONLY valid JSON, no other text, no markdown code fences, in exactly this format:
+{{
+  "name": null,
+  "email": null,
+  "skills": ["list", "of", "skills", "mentioned"],
+  "projects": [{{"title": "string", "description": "a polished 2-3 sentence description using strong action verbs and quantified impact where possible"}}],
+  "experience": [{{"role": "string", "organization": "string", "description": "polished description"}}],
+  "education": [{{"degree": "string", "institution": "string"}}],
+  "summary": "a 2-sentence professional summary suitable for the top of a resume"
+}}
+
+Write in professional resume language: strong action verbs (Built, Designed, Implemented, Led, Optimized), quantify impact wherever the conversation gives you a number or scale, and keep descriptions concise and achievement-focused, not just task lists. If experience wasn't mentioned, return an empty list for it.
+"""
+
+        response = generate_with_retry(prompt)
+        built_data = parse_json_response(response, BuiltResume)
+
+        raw_text_parts = [built_data.get("summary", "")]
+        for proj in built_data.get("projects", []):
+            raw_text_parts.append(f"{proj['title']}: {proj['description']}")
+        raw_text = "\n\n".join(raw_text_parts)
+
+        insert_response = supabase.table("resumes").insert({
+            "user_id": user_id,
+            "raw_text": raw_text,
+            "parsed_data": built_data
+        }).execute()
+
+        return {
+            "success": True,
+            "built_data": built_data,
+            "resume_id": insert_response.data[0]["id"]
+        }
+    except Exception as e:
+        return operation_error(e)
+
+
+class CoverLetterRequest(BaseModel):
+  target_role: Optional[str] = None
+  job_description: Optional[str] = None
+  company_name: Optional[str] = None
+
+
+@app.post("/generate-cover-letter")
+def generate_cover_letter(request: CoverLetterRequest, authorization: str = Header(None)):
+    user_id = get_current_user_id(authorization)
+
+    try:
+        resume_result = supabase.table("resumes") \
+            .select("*") \
+            .eq("user_id", user_id) \
+            .order("uploaded_at", desc=True) \
+            .limit(1) \
+            .execute()
+
+        if not resume_result.data:
+            return {"success": False, "error": "No resume found. Please upload one first."}
+
+        parsed_data = resume_result.data[0]["parsed_data"]
+
+        role_context = request.target_role if request.target_role else "the role they are applying for"
+        company_context = f" at {request.company_name}" if request.company_name else ""
+        jd_context = f"\n\nJob description:\n{request.job_description}" if request.job_description else ""
+
+        prompt = f"""Write a professional, genuine-sounding cover letter for this candidate, applying for {role_context}{company_context}.
+
+Resume data:
+{json.dumps(parsed_data)}{jd_context}
+
+Return ONLY valid JSON, no other text, no markdown code fences, in exactly this format:
+{{
+  "cover_letter": "the full cover letter text, 3-4 paragraphs, professional but not stiff, referencing specific real projects/skills from the resume"
+}}
+
+Avoid generic filler phrases ("I am writing to express my interest"). Open with something specific and genuine. Reference 1-2 real, specific things from their resume, not vague summaries. Keep it concise — around 250-300 words. Do not invent experience or skills not present in the resume data.
+"""
+
+        response = generate_with_retry(prompt)
+        letter_data = parse_json_response(response, CoverLetter)
+
+        return {"success": True, "cover_letter": letter_data["cover_letter"]}
+    except Exception as e:
+        return operation_error(e)
+
+
+from progress_routes import register_progress_routes
+register_progress_routes(app, supabase, get_current_user_id)

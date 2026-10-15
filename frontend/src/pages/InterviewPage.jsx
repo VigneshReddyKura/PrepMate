@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import Layout from '../components/Layout'
-import { API_URL } from '../api'
+import { API_URL, apiFetch } from '../api'
 
 function InterviewPage() {
   const [stage, setStage] = useState('setup')
@@ -23,7 +23,7 @@ function InterviewPage() {
     const token = localStorage.getItem('access_token')
     setLoading(true); setMessage('')
     try {
-      const response = await fetch(`${API_URL}/start-interview`, {
+      const response = await apiFetch(`${API_URL}/start-interview`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ target_role: targetRole, interview_type: interviewType }),
@@ -31,7 +31,7 @@ function InterviewPage() {
       const data = await response.json()
       if (data.success) { setSessionId(data.session_id); setTranscript(data.transcript); setStage('interview') }
       else { setMessage('Failed: ' + data.error) }
-    } catch (err) { setMessage('Could not reach backend') }
+    } catch { setMessage('Could not reach backend') }
     setLoading(false)
   }
 
@@ -40,7 +40,7 @@ function InterviewPage() {
     const token = localStorage.getItem('access_token')
     setLoading(true)
     try {
-      const response = await fetch(`${API_URL}/interview-message`, {
+      const response = await apiFetch(`${API_URL}/interview-message`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ session_id: sessionId, answer }),
@@ -48,7 +48,7 @@ function InterviewPage() {
       const data = await response.json()
       if (data.success) { setTranscript(data.transcript); setAnswer(''); if (data.is_complete) { setStage('ending') } }
       else { setMessage('Failed: ' + data.error) }
-    } catch (err) { setMessage('Could not reach backend') }
+    } catch { setMessage('Could not reach backend') }
     setLoading(false)
   }
 
@@ -56,7 +56,7 @@ function InterviewPage() {
     const token = localStorage.getItem('access_token')
     setLoading(true)
     try {
-      const response = await fetch(`${API_URL}/end-interview`, {
+      const response = await apiFetch(`${API_URL}/end-interview`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ session_id: sessionId }),
@@ -64,7 +64,7 @@ function InterviewPage() {
       const data = await response.json()
       if (data.success) { setFeedback(data.feedback); setStage('feedback') }
       else { setMessage('Failed: ' + data.error) }
-    } catch (err) { setMessage('Could not reach backend') }
+    } catch { setMessage('Could not reach backend') }
     setLoading(false)
   }
 

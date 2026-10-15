@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Layout from '../components/Layout'
-import { API_URL } from '../api'
+import { API_URL, apiFetch } from '../api'
 
 function PitchPage() {
   const [targetRole, setTargetRole] = useState('')
@@ -15,7 +15,7 @@ function PitchPage() {
     setMessage('')
     setCopied(false)
     try {
-      const response = await fetch(`${API_URL}/generate-pitch`, {
+      const response = await apiFetch(`${API_URL}/generate-pitch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ target_role: targetRole || null }),
@@ -23,7 +23,7 @@ function PitchPage() {
       if (response.status === 401) { setMessage('Session expired. Please log out and log in again.'); setLoading(false); return }
       const data = await response.json()
       if (data.success) { setPitchData(data.pitch_data) } else { setMessage('Failed: ' + data.error) }
-    } catch (err) { setMessage('Could not reach backend') }
+    } catch { setMessage('Could not reach backend') }
     setLoading(false)
   }
 

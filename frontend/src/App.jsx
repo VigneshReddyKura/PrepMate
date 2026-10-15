@@ -8,6 +8,7 @@ import ExploreRolesPage from './pages/ExploreRolesPage'
 import PitchPage from './pages/PitchPage'
 import JDMatchPage from './pages/JDMatchPage'
 import InterviewPage from './pages/InterviewPage'
+import CoverLetterPage from './pages/CoverLetterPage'
 
 function App() {
   return (
@@ -19,6 +20,14 @@ function App() {
         element={
           <ProtectedRoute>
             <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/cover-letter"
+        element={
+          <ProtectedRoute>
+            <CoverLetterPage />
           </ProtectedRoute>
         }
       />

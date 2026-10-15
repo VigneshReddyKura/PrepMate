@@ -1,125 +1,97 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
-import { API_URL } from '../api'
+import { requestJSON } from '../api'
 
-function RoadmapPage() {
+export default function RoadmapPage() {
+  const [params, setParams] = useSearchParams()
+  const selected = params.get('plan') || ''
+  const [plans, setPlans] = useState([])
+  const [plan, setPlan] = useState(null)
   const [targetRole, setTargetRole] = useState('')
-  const [roadmap, setRoadmap] = useState(null)
-  const [message, setMessage] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [generating, setGenerating] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [reload, setReload] = useState(0)
 
-  const handleGenerateRoadmap = async () => {
-    if (!targetRole) {
-      setMessage('Please enter a target role first')
-      return
+  useEffect(() => {
+    let active = true
+    async function load() {
+      try {
+        const result = await requestJSON('/roadmaps')
+        const id = selected || result.roadmaps[0]?.id
+        const detail = id ? await requestJSON(`/roadmaps/${id}`) : null
+        if (active) {
+          setPlans(result.roadmaps); setPlan(detail?.roadmap || null); setError(''); setLoading(false)
+        }
+      } catch (err) { if (active) { setError(err.message); setLoading(false) } }
     }
-    const token = localStorage.getItem('access_token')
-    setLoading(true)
-    setMessage('')
+    load()
+    return () => { active = false }
+  }, [selected, reload])
+
+  async function generate(event) {
+    event.preventDefault()
+    if (!targetRole.trim() || generating) return
+    setGenerating(true); setError('')
     try {
-      setMessage('Generating your roadmap...')
-      const response = await fetch(`${API_URL}/generate-roadmap`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ target_role: targetRole }),
+      const result = await requestJSON('/generate-roadmap', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target_role: targetRole.trim() }),
       })
-      if (response.status === 401) {
-        setMessage('Session expired. Please log out and log in again.')
-        setLoading(false)
-        return
-      }
-      const data = await response.json()
-      if (data.success) {
-        setMessage('Roadmap generated!')
-        setRoadmap(data.roadmap_data)
-      } else {
-        setMessage('Failed: ' + data.error)
-      }
-    } catch (err) {
-      setMessage('Could not reach backend')
-    }
-    setLoading(false)
+      setLoading(true)
+      setParams({ plan: result.roadmap_id })
+    } catch (err) { setError(err.message) }
+    finally { setGenerating(false) }
   }
 
-  return (
-    <Layout>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Career Roadmap</h1>
-        <p className="text-sm text-gray-500 mt-1">Generate a personalized step-by-step prep plan for your target role</p>
+  async function toggle(task) {
+    if (saving) return
+    setSaving(true); setError('')
+    try {
+      const result = await requestJSON(`/roadmaps/${plan.id}/tasks`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task_key: task.key, completed: !task.completed }),
+      })
+      setPlan(result.roadmap)
+    } catch (err) { setError(err.message) }
+    finally { setSaving(false) }
+  }
+  const completed = plan?.tasks.filter(t => t.completed).length || 0
+
+  return <Layout>
+    <h1 className="text-2xl font-bold">Your preparation plan</h1>
+    <p className="text-sm text-gray-500 mt-2 mb-6">Turn your resume gaps into weekly practice. Your completed tasks stay saved.</p>
+    <form onSubmit={generate} className="rounded-xl bg-white border border-gray-200 p-5 mb-6 max-w-3xl">
+      <label htmlFor="target-role" className="block text-sm font-medium mb-2">Create a plan for a target role</label>
+      <div className="flex flex-col sm:flex-row gap-3">
+        <input id="target-role" required maxLength={200} value={targetRole} onChange={e => setTargetRole(e.target.value)} placeholder="e.g. Backend Developer" className="border border-gray-200 rounded-lg px-3 py-2 flex-1 min-w-0" />
+        <button disabled={generating || loading || saving} className="bg-indigo-600 text-white px-4 py-2 rounded-lg disabled:opacity-50">{generating ? 'Generating…' : 'Generate new plan'}</button>
       </div>
-
-      <div className="bg-white border border-gray-200/80 rounded-xl shadow-sm p-6 max-w-2xl">
-        <div className="flex items-center gap-3">
-          <input 
-            type="text" 
-            placeholder="Target role (e.g. Backend Developer)" 
-            value={targetRole} 
-            onChange={(e) => setTargetRole(e.target.value)} 
-            onKeyDown={(e) => e.key === 'Enter' && !loading && handleGenerateRoadmap()}
-            className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all duration-200" 
-          />
-          <button 
-            onClick={handleGenerateRoadmap} 
-            disabled={loading}
-            className="bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm font-medium px-5 py-2.5 rounded-xl transition-all duration-200 whitespace-nowrap disabled:opacity-60 flex items-center gap-2"
-          >
-            {loading ? <span className="spinner"></span> : 'Generate Roadmap'}
-          </button>
+      <p className="text-xs text-gray-500 mt-3">Generating a new plan keeps your previous plans and progress.</p>
+    </form>
+    {error && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl mb-4">{error} <button className="underline ml-2" onClick={() => { setLoading(true); setReload(r => r + 1) }}>Retry loading</button></div>}
+    {loading ? <p role="status" className="text-gray-500">Loading saved plans…</p> : <>
+      {plans.length > 0 && <div className="max-w-3xl mb-6"><label htmlFor="saved-plan" className="text-sm font-medium block mb-2">Saved plans (latest 50)</label>
+        <select id="saved-plan" value={plan?.id || ''} disabled={saving || generating} onChange={e => { setLoading(true); setParams({ plan: e.target.value }) }} className="w-full rounded-lg border border-gray-200 bg-white p-3">
+          {plans.map(p => <option value={p.id} key={p.id}>{p.roadmap_data.target_role} · {new Date(p.created_at).toLocaleDateString()} · {p.id.slice(0, 8)}</option>)}
+        </select></div>}
+      {!plan ? <div className="border border-dashed border-gray-300 p-8 rounded-xl text-gray-500 max-w-3xl">Upload or build a resume, then create your first preparation plan.</div> : <div className="max-w-3xl">
+        <div className="mb-6"><h2 className="text-xl font-semibold">{plan.roadmap_data.target_role}</h2>
+          <p className="text-sm text-gray-500 mt-2">{completed} of {plan.tasks.length} tasks completed{saving ? ' · Saving…' : ''}</p>
+          <progress aria-label="Plan completion" className="w-full mt-2 accent-indigo-600" value={completed} max={plan.tasks.length || 1} />
+          <div className="flex flex-wrap gap-2 mt-3">{plan.roadmap_data.identified_gaps.map((gap, i) => <span key={i} className="text-xs bg-amber-50 text-amber-800 px-3 py-1 rounded-full">{gap}</span>)}</div>
         </div>
-        {message && <p className="text-sm text-gray-500 mt-3 font-medium">{message}</p>}
-      </div>
-
-      {roadmap && (
-        <div className="bg-white border border-gray-200/80 rounded-xl shadow-sm p-6 max-w-2xl mt-6 animate-fade-in">
-          <h2 className="text-lg font-bold text-gray-900 mb-2">Roadmap: {roadmap.target_role}</h2>
-          
-          <div className="mb-8">
-            <span className="text-xs font-semibold uppercase tracking-wider text-gray-400 block mb-2">Identified skill gaps</span>
-            <div className="flex flex-wrap gap-2">
-              {roadmap.identified_gaps.map((gap, index) => (
-                <span key={index} className="bg-amber-50 text-amber-700 border border-amber-100 text-xs px-3 py-1 rounded-full font-medium">
-                  {gap}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="relative border-l-2 border-indigo-100 ml-4 space-y-8 pl-8">
-            {roadmap.weeks.map((week) => (
-              <div key={week.week_number} className="relative group">
-                {/* Step indicator */}
-                <div className="absolute -left-[41px] top-0 w-8 h-8 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shadow-xs">
-                  {week.week_number}
-                </div>
-                
-                <h3 className="text-base font-semibold text-gray-900 mb-2">
-                  Week {week.week_number}: {week.focus_area}
-                </h3>
-                
-                <div className="mb-3">
-                  <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide block mb-1.5">Topics to cover</span>
-                  <div className="flex flex-wrap gap-2">
-                    {week.topics.map((topic, i) => (
-                      <span key={i} className="bg-gray-100 text-gray-700 text-xs px-2.5 py-1 rounded-md font-medium">
-                        {topic}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                
-                <div className="bg-indigo-50/70 border-l-4 border-indigo-500 text-sm text-indigo-900 px-4 py-3 rounded-r-xl">
-                  <span className="font-semibold">Goal:</span> {week.goal}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </Layout>
-  )
+        <div className="space-y-4">{plan.roadmap_data.weeks.map((week, wi) => <section key={wi} className="rounded-xl border border-gray-200 bg-white p-5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Week {week.week_number}</p>
+          <h3 className="font-semibold mt-1">{week.focus_area}</h3><p className="text-sm text-gray-500 mt-2 mb-4">{week.goal}</p>
+          <div className="space-y-2">{plan.tasks.filter(t => t.key.startsWith(`${wi}:`)).map(task => <label key={task.key} className="flex items-start gap-3 p-3 rounded-lg hover:bg-gray-50 cursor-pointer">
+            <input type="checkbox" checked={task.completed} disabled={saving} onChange={() => toggle(task)} className="mt-1 accent-indigo-600 w-4 h-4" />
+            <span className={task.completed ? 'text-sm line-through text-gray-400' : 'text-sm text-gray-700'}>{task.title}</span>
+          </label>)}</div>
+        </section>)}</div>
+      </div>}
+    </>}
+  </Layout>
 }
-
-export default RoadmapPage
