@@ -1,0 +1,105 @@
+# PrepMate
+
+A resume-centred placement preparation platform built with React, FastAPI, Supabase/PostgreSQL, and Gemini. Students can analyse or build a resume, generate a preparation plan, track its tasks, practise interviews, and return to saved work.
+
+## Connected preparation
+
+- Dashboard: latest resume assessment, latest plan completion, ten recent interviews, and a deterministic next action.
+- Roadmaps: four-week plans with per-topic completion stored independently. Old plans remain accessible when a new plan is generated.
+- Resume history: reopen up to 50 saved resumes and their analysis. Selecting a historical resume changes the preview; new generation still uses the latest saved resume.
+- Interviews: reopen sessions from the dashboard, continue unfinished sessions, or review saved feedback and transcripts. Server-enforced question limits and optimistic concurrency prevent conflicting writes from silently overwriting answers.
+- Existing tools: role exploration, job-description matching and bullet tailoring, elevator pitches, resume building, and cover letters.
+
+Scores are AI rubric estimates, not predictions of hiring outcomes. Task completion records self-reported practice; it does not prove mastery. Interview feedback does not yet automatically revise a roadmap.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI[React + Vite] -->|Bearer token| API[FastAPI]
+    API -->|Verify token with isolated auth client| Auth[Supabase Auth]
+    API -->|Explicit user ownership filters| DB[(PostgreSQL)]
+    API -->|Generate JSON| AI[Gemini]
+    AI --> Validation[Pydantic output validation]
+    Validation --> API
+    DB --> Progress[Saved plans and task progress]
+    Progress --> API
+```
+
+Synchronous provider and database work runs in FastAPI's worker threads. Model outputs are validated before use or persistence. Auth sign-in and refresh use separate clients with automatic session persistence disabled, so user sessions cannot mutate the shared privileged database client.
+
+## Database update required before running this release
+
+This repository assumes the existing Supabase tables `profiles`, `resumes`, `roadmaps`, and `interview_sessions` already exist, with UUID primary keys and the fields used in `backend/main.py`. It is an upgrade to the original project, not a complete initial database schema.
+
+1. Open your project's Supabase SQL editor.
+2. Run [`backend/migrations/001_progress.sql`](backend/migrations/001_progress.sql) in full before deploying the updated backend.
+3. Restart the backend and reload the frontend.
+
+The migration adds a `roadmap_task_progress` table with ownership-based RLS, interview completion/version fields, indexes, and creation timestamps if absent. It does not remove existing resumes or plans. It is transactional and can be rerun. If historical records did not have creation timestamps, the added timestamps represent migration time; their original ordering cannot be reconstructed.
+
+**Existing-table RLS still needs a real project audit.** The server's privileged key can bypass RLS, so API ownership filters are essential. Verify that public/anonymous roles cannot read private resume or interview data and authenticated users cannot access another user's rows. Offline tests verify API filtering, not deployed PostgreSQL policies.
+
+## Local setup (PowerShell)
+
+Backend:
+
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+# Create backend/.env with the variables below.
+.\venv\Scripts\python.exe -m uvicorn main:app --reload
+```
+
+Backend environment variables:
+
+```dotenv
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SECRET_KEY=your-server-only-key
+GEMINI_API_KEY=your-api-key
+# Optional: override the default model to a model enabled for your account.
+GEMINI_MODEL=your-enabled-model
+```
+
+Keep the Supabase secret key on the backend. Do not prefix it with `VITE_` or commit credentials. Model availability must be verified with your provider account.
+
+Frontend, in another terminal:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+The frontend defaults to `http://localhost:8000` in development and the existing Render URL in production. Set `VITE_API_URL` at build/start time to override it. Allowed browser origins currently include local port 5173 and the existing Vercel domain; update the backend CORS list when changing the frontend deployment domain.
+
+Existing sessions created before this release have no stored refresh token. Sign in once after the upgrade to enable automatic refresh. Invalid refresh tokens return users to login; transient refresh failures preserve the session. Refresh is deduplicated within a browser tab. Multiple simultaneous tabs are not coordinated. Credentials remain in localStorage as in the original application; a hardened cookie-based deployment is a future improvement.
+
+Re-enable email confirmation in the Supabase dashboard before opening registration to real users. This account setting is not changed by repository code.
+
+## Checks
+
+```powershell
+cd backend
+.\venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+```powershell
+cd frontend
+npm run lint
+npm test
+npm run build
+```
+
+Tests use synthetic data and mock all external clients before application import. No test requires credentials, calls Gemini, or connects to a real database. Coverage includes API ownership, task persistence, output contracts, PDF restrictions, interview limits/concurrency, refresh rotation, logout races, and error responses. GitHub Actions runs the same checks on pushes and pull requests; its first remote run remains to be verified.
+
+PDF uploads require authentication, a PDF signature, a size no greater than 5 MiB, at most ten pages, no encryption, and readable text. The old public `/upload-resume` route has been removed. Public launch still needs deployment-specific rate limiting and a data retention/deletion policy.
+
+## Manual acceptance check
+
+After the migration, sign in, reopen an existing resume, generate a plan, check a task, reload, and confirm dashboard progress updates. Start an interview, reopen its URL, complete it, then reopen the saved feedback and transcript. Use two test accounts to verify isolation directly in Supabase as well as through the API.
+
+## Next milestone
+
+Link job requirements to resume evidence, then use skill-level interview assessments to create targeted practice tasks. Retrieval over an attributed question bank follows once these assessments can be evaluated reliably.

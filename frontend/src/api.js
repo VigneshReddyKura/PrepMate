@@ -68,8 +68,16 @@ export async function apiFetch(url, options = {}) {
 }
 
 export async function requestJSON(path, options = {}) {
-  const response = await apiFetch(`${API_URL}${path}`, options)
-  const data = await response.json()
+  let response
+  try {
+    response = await apiFetch(`${API_URL}${path}`, options)
+  } catch (error) {
+    if (error instanceof TypeError) throw new Error('Could not reach PrepMate. Check your connection and try again.', { cause: error })
+    throw error
+  }
+  let data
+  try { data = await response.json() }
+  catch { throw new Error('PrepMate is temporarily unavailable. Please try again.') }
   if (!response.ok || data.success === false) {
     throw new Error(data.error || 'Something went wrong. Please try again.')
   }

@@ -270,6 +270,10 @@ class MilestoneTests(unittest.TestCase):
             self.assertEqual(data["feedback"]["score"], 65)
             generate.assert_not_called()
 
+    def test_dashboard_uses_feedback_score_for_legacy_null_score(self):
+        self.seed_interview(feedback={"score": 68}, score=None)
+        self.assertEqual(self.client.get("/dashboard-summary", headers=AUTH).json()["interviews"][0]["score"], 68)
+
     def test_invalid_model_feedback_is_never_saved(self):
         self.seed_interview()
         with patch.object(main, "generate_with_retry", return_value=SimpleNamespace(text='{"score":999}')):

@@ -74,7 +74,7 @@ export default function Dashboard() {
           <div className="rounded-xl border border-gray-200 bg-white divide-y divide-gray-100">{data.interviews.map(item =>
             <Link to={`/interview?session=${item.id}`} key={item.id} className="flex justify-between gap-4 p-4 hover:bg-indigo-50 rounded-xl">
               <div><p className="text-sm font-medium">{date(item.created_at)}</p><p className="text-xs text-gray-500 mt-1">{item.feedback ? 'Review feedback and transcript' : 'Continue saved session'}</p></div>
-              <span className="text-sm text-indigo-700">{item.score != null ? `${item.score}/100` : 'In progress'} →</span>
+              <span className="text-sm text-indigo-700">{item.score != null ? `${item.score}/100` : item.feedback ? 'Reviewed' : item.completed ? 'Awaiting feedback' : 'In progress'} →</span>
             </Link>)}</div>}
       </section>
     </>}

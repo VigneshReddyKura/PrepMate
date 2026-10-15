@@ -68,8 +68,10 @@ def register_progress_routes(app, db, current_user):
             "user_id", user).order("uploaded_at", desc=True).limit(1).execute().data
         plans = db.table("roadmaps").select("*").eq("user_id", user).order(
             "created_at", desc=True).limit(1).execute().data
-        interviews = db.table("interview_sessions").select("id,created_at,score,feedback").eq(
+        interviews = db.table("interview_sessions").select("id,created_at,score,feedback,completed").eq(
             "user_id", user).order("created_at", desc=True).limit(10).execute().data
+        interviews = [{**session, "score": session.get("score") if session.get("score") is not None
+                       else (session.get("feedback") or {}).get("score")} for session in interviews]
         plan = plan_with_tasks(plans[0], user) if plans else None
         tasks = plan["tasks"] if plan else []
         next_task = next((t for t in tasks if not t["completed"]), None)
