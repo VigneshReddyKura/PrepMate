@@ -77,7 +77,7 @@ export default function RoadmapPage() {
         <select id="saved-plan" value={plan?.id || ''} disabled={saving || generating} onChange={e => { setLoading(true); setParams({ plan: e.target.value }) }} className="w-full rounded-lg border border-gray-200 bg-white p-3">
           {plans.map(p => <option value={p.id} key={p.id}>{p.roadmap_data.target_role} · {new Date(p.created_at).toLocaleDateString()} · {p.id.slice(0, 8)}</option>)}
         </select></div>}
-      {!plan ? <div className="border border-dashed border-gray-300 p-8 rounded-xl text-gray-500 max-w-3xl">Upload or build a resume, then create your first preparation plan.</div> : <div className="max-w-3xl">
+      {!plan ? (!error && <div className="border border-dashed border-gray-300 p-8 rounded-xl text-gray-500 max-w-3xl">Upload or build a resume, then create your first preparation plan.</div>) : <div className="max-w-3xl">
         <div className="mb-6"><h2 className="text-xl font-semibold">{plan.roadmap_data.target_role}</h2>
           <p className="text-sm text-gray-500 mt-2">{completed} of {plan.tasks.length} tasks completed{saving ? ' · Saving…' : ''}</p>
           <progress aria-label="Plan completion" className="w-full mt-2 accent-indigo-600" value={completed} max={plan.tasks.length || 1} />
