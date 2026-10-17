@@ -1,0 +1,80 @@
+{
+  "mode": "rollback-only; permanent application still pending",
+  "total": 18,
+  "checks": [
+    {
+      "name": "Cross-owner resume reference blocks deletion atomically",
+      "passed": true
+    },
+    {
+      "name": "Deleted account has no remaining interview_sessions",
+      "passed": true
+    },
+    {
+      "name": "Deleted account has no remaining profiles",
+      "passed": true
+    },
+    {
+      "name": "Deleted account has no remaining resumes",
+      "passed": true
+    },
+    {
+      "name": "Deleted account has no remaining roadmap_task_progress",
+      "passed": true
+    },
+    {
+      "name": "Deleted account has no remaining roadmaps",
+      "passed": true
+    },
+    {
+      "name": "Original rows unchanged: auth.users",
+      "passed": true
+    },
+    {
+      "name": "Original rows unchanged: public.interview_sessions",
+      "passed": true
+    },
+    {
+      "name": "Original rows unchanged: public.profiles",
+      "passed": true
+    },
+    {
+      "name": "Original rows unchanged: public.resumes",
+      "passed": true
+    },
+    {
+      "name": "Original rows unchanged: public.roadmap_task_progress",
+      "passed": true
+    },
+    {
+      "name": "Original rows unchanged: public.roadmaps",
+      "passed": true
+    },
+    {
+      "name": "Other account unchanged: interview_sessions",
+      "passed": true
+    },
+    {
+      "name": "Other account unchanged: profiles",
+      "passed": true
+    },
+    {
+      "name": "Other account unchanged: resumes",
+      "passed": true
+    },
+    {
+      "name": "Other account unchanged: roadmap_task_progress",
+      "passed": true
+    },
+    {
+      "name": "Other account unchanged: roadmaps",
+      "passed": true
+    },
+    {
+      "name": "Synthetic Auth user removed",
+      "passed": true
+    }
+  ],
+  "passed": 18,
+  "migration_applied_twice": true
+}

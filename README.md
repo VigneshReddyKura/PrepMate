@@ -40,6 +40,8 @@ The migration adds a `roadmap_task_progress` table with ownership-based RLS, int
 
 The configured project passed the 17 October live two-account/anonymous access checks and SQL policy review. The server's privileged key can bypass RLS, so API ownership filters remain essential. Repeat these checks when policies or grants change; offline tests alone do not verify deployed PostgreSQL behavior.
 
+Account deletion: [`003_account_deletion.sql`](backend/migrations/003_account_deletion.sql) is prepared but **not yet permanently applied**. It changes four ownership foreign keys to cascade when an Auth user is deleted. It removes no rows on application, preserves RLS/grants, and leaves the resume-to-roadmap reference as NO ACTION to block malformed cross-owner deletions. The rollback-only PostgreSQL verification passed 18/18 checks; [details and approval status](docs/account-deletion-2026-10-17.md).
+
 ## Local setup (PowerShell)
 
 Backend:
