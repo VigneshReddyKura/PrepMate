@@ -44,14 +44,14 @@ gemini_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"), http_opti
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 
-def generate_with_retry(prompt, max_retries=3):
+def generate_with_retry(prompt, max_retries=3, *, schema):
     """Calls Gemini with automatic retry on transient 503 (server overload) errors."""
     for attempt in range(max_retries):
         try:
             response = gemini_client.models.generate_content(
                 model=GEMINI_MODEL,
                 contents=prompt,
-                config={"response_mime_type": "application/json"},
+                config={"response_mime_type": "application/json", "response_schema": schema},
             )
             return response
         except Exception as e:
@@ -287,7 +287,7 @@ Resume text:
 {raw_text}
 """
 
-        response = generate_with_retry(prompt)
+        response = generate_with_retry(prompt, schema=ParsedResume)
         parsed_data = parse_json_response(response, ParsedResume)
 
         insert_response = supabase.table("resumes").insert({
@@ -350,7 +350,7 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
 }}
 """
 
-        response = generate_with_retry(prompt)
+        response = generate_with_retry(prompt, schema=Roadmap)
         roadmap_data = parse_json_response(response, Roadmap)
 
         insert_response = supabase.table("roadmaps").insert({
@@ -404,7 +404,7 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
 Make it sound like natural spoken language, not a written bio. Avoid generic phrases like "I am a passionate individual." Be specific to their actual projects and skills.
 """
 
-        response = generate_with_retry(prompt)
+        response = generate_with_retry(prompt, schema=Pitch)
         pitch_data = parse_json_response(response, Pitch)
 
         return {"success": True, "pitch_data": pitch_data}
@@ -462,7 +462,7 @@ For tailored_bullets, only rewrite 2-4 of the candidate's EXISTING project/exper
 Be strict and specific — reference actual requirements from the job description and actual details from the resume, not generic statements. Most genuine candidates will have some gaps; do not inflate the score to be encouraging.
 """
 
-        response = generate_with_retry(prompt)
+        response = generate_with_retry(prompt, schema=Match)
         match_data = parse_json_response(response, Match)
 
         return {"success": True, "match_data": match_data}
@@ -505,7 +505,7 @@ Return ONLY valid JSON, no other text, no markdown code fences, in this format:
 }}
 """
 
-        response = generate_with_retry(prompt)
+        response = generate_with_retry(prompt, schema=Opening)
         opening = parse_json_response(response, Opening)
 
         transcript = [{"role": "interviewer", "content": opening["message"]}]
@@ -596,7 +596,7 @@ Return ONLY valid JSON, no other text, no markdown code fences, in this format:
 should_end must be a JSON boolean (true or false, no quotes around it), not a string.
 """
 
-        response = generate_with_retry(next_prompt)
+        response = generate_with_retry(next_prompt, schema=InterviewTurn)
         next_turn = parse_json_response(response, InterviewTurn)
 
         transcript.append({"role": "interviewer", "content": next_turn["message"]})
@@ -661,7 +661,7 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
 Be honest and specific, referencing actual answers given, not generic encouragement.
 """
 
-        response = generate_with_retry(eval_prompt)
+        response = generate_with_retry(eval_prompt, schema=Feedback)
         feedback_data = parse_json_response(response, Feedback)
 
         session = session_result.data[0]
@@ -714,7 +714,7 @@ Return ONLY valid JSON, no other text, no markdown code fences, in this format:
 ready_to_generate must be a JSON boolean (true or false, no quotes), not a string.
 """
 
-        response = generate_with_retry(prompt)
+        response = generate_with_retry(prompt, schema=BuilderTurn)
         next_turn = parse_json_response(response, BuilderTurn)
 
         raw_ready = next_turn.get("ready_to_generate", False)
@@ -765,7 +765,7 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
 Write in professional resume language: strong action verbs (Built, Designed, Implemented, Led, Optimized), quantify impact wherever the conversation gives you a number or scale, and keep descriptions concise and achievement-focused, not just task lists. If experience wasn't mentioned, return an empty list for it.
 """
 
-        response = generate_with_retry(prompt)
+        response = generate_with_retry(prompt, schema=BuiltResume)
         built_data = parse_json_response(response, BuiltResume)
 
         raw_text_parts = [built_data.get("summary", "")]
@@ -828,7 +828,7 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
 Avoid generic filler phrases ("I am writing to express my interest"). Open with something specific and genuine. Reference 1-2 real, specific things from their resume, not vague summaries. Keep it concise — around 250-300 words. Do not invent experience or skills not present in the resume data.
 """
 
-        response = generate_with_retry(prompt)
+        response = generate_with_retry(prompt, schema=CoverLetter)
         letter_data = parse_json_response(response, CoverLetter)
 
         return {"success": True, "cover_letter": letter_data["cover_letter"]}

@@ -198,6 +198,13 @@ class MilestoneTests(unittest.TestCase):
             with self.assertRaises(ValidationError):
                 main.parse_json_response(SimpleNamespace(text=json.dumps(data)), schema)
 
+    def test_generator_requests_native_output_schema(self):
+        with patch.object(main.gemini_client.models, "generate_content", return_value=SimpleNamespace(text="{}")) as generate:
+            main.generate_with_retry("Synthetic interview evaluation", schema=Feedback)
+        config = generate.call_args.kwargs["config"]
+        self.assertEqual(config["response_mime_type"], "application/json")
+        self.assertIs(config["response_schema"], Feedback)
+
     def test_roadmap_requires_four_unique_weeks(self):
         data = plan_data()
         data["weeks"][1]["week_number"] = 1
