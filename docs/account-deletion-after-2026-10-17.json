@@ -1,0 +1,40 @@
+{
+  "foreign_keys": [
+    {
+      "table": "interview_sessions",
+      "constraint": "interview_sessions_user_id_fkey",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "profiles",
+      "constraint": "profiles_id_fkey",
+      "definition": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "resumes",
+      "constraint": "resumes_user_id_fkey",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "roadmap_task_progress",
+      "constraint": "roadmap_task_progress_roadmap_id_fkey",
+      "definition": "FOREIGN KEY (roadmap_id) REFERENCES roadmaps(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "roadmap_task_progress",
+      "constraint": "roadmap_task_progress_user_id_fkey",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "roadmaps",
+      "constraint": "roadmaps_resume_id_fkey",
+      "definition": "FOREIGN KEY (resume_id) REFERENCES resumes(id)"
+    },
+    {
+      "table": "roadmaps",
+      "constraint": "roadmaps_user_id_fkey",
+      "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    }
+  ],
+  "remaining_deletion_test_users": 0
+}

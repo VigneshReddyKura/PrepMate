@@ -33,14 +33,14 @@ Synchronous provider and database work runs in FastAPI's worker threads. Model o
 This repository assumes the existing Supabase tables `profiles`, `resumes`, `roadmaps`, and `interview_sessions` already exist, with UUID primary keys and the fields used in `backend/main.py`. It is an upgrade to the original project, not a complete initial database schema.
 
 1. Open your project's Supabase SQL editor.
-2. Run [`backend/migrations/001_progress.sql`](backend/migrations/001_progress.sql), then [`backend/migrations/002_limit_database_grants.sql`](backend/migrations/002_limit_database_grants.sql), in full before deploying this release to a new database. Both are already applied to the configured project.
+2. Run [`backend/migrations/001_progress.sql`](backend/migrations/001_progress.sql), [`002_limit_database_grants.sql`](backend/migrations/002_limit_database_grants.sql), then [`003_account_deletion.sql`](backend/migrations/003_account_deletion.sql), in full before deploying this release to a new database. All three are already applied to the configured project.
 3. Restart the backend and reload the frontend.
 
 The migration adds a `roadmap_task_progress` table with ownership-based RLS, interview completion/version fields, indexes, and creation timestamps if absent. It does not remove existing resumes or plans. It is transactional and can be rerun. If historical records did not have creation timestamps, the added timestamps represent migration time; their original ordering cannot be reconstructed.
 
 The configured project passed the 17 October live two-account/anonymous access checks and SQL policy review. The server's privileged key can bypass RLS, so API ownership filters remain essential. Repeat these checks when policies or grants change; offline tests alone do not verify deployed PostgreSQL behavior.
 
-Account deletion: [`003_account_deletion.sql`](backend/migrations/003_account_deletion.sql) is prepared but **not yet permanently applied**. It changes four ownership foreign keys to cascade when an Auth user is deleted. It removes no rows on application, preserves RLS/grants, and leaves the resume-to-roadmap reference as NO ACTION to block malformed cross-owner deletions. The rollback-only PostgreSQL verification passed 18/18 checks; [details and approval status](docs/account-deletion-2026-10-17.md).
+Account deletion: [`003_account_deletion.sql`](backend/migrations/003_account_deletion.sql) changes four ownership foreign keys to cascade when an Auth user is deleted. It removes no rows on application, preserves RLS/grants, and leaves the resume-to-roadmap reference as NO ACTION to block malformed cross-owner deletions. Verification passed 18/18 rollback-only PostgreSQL checks and 13/13 live Auth Admin checks; [details and results](docs/account-deletion-2026-10-17.md).
 
 ## Local setup (PowerShell)
 

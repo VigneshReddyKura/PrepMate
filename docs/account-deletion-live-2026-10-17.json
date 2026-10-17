@@ -1,0 +1,64 @@
+{
+  "checked_at": "2026-10-17T10:32:08.232663+00:00",
+  "cases": [
+    {
+      "name": "Both accounts have fixtures in every table",
+      "passed": true
+    },
+    {
+      "name": "Auth Admin removed the first account",
+      "passed": true
+    },
+    {
+      "name": "No orphan records: profiles",
+      "passed": true
+    },
+    {
+      "name": "Other account unchanged: profiles",
+      "passed": true
+    },
+    {
+      "name": "No orphan records: resumes",
+      "passed": true
+    },
+    {
+      "name": "Other account unchanged: resumes",
+      "passed": true
+    },
+    {
+      "name": "No orphan records: roadmaps",
+      "passed": true
+    },
+    {
+      "name": "Other account unchanged: roadmaps",
+      "passed": true
+    },
+    {
+      "name": "No orphan records: interview_sessions",
+      "passed": true
+    },
+    {
+      "name": "Other account unchanged: interview_sessions",
+      "passed": true
+    },
+    {
+      "name": "No orphan records: roadmap_task_progress",
+      "passed": true
+    },
+    {
+      "name": "Other account unchanged: roadmap_task_progress",
+      "passed": true
+    },
+    {
+      "name": "Second account also deletes through Auth Admin",
+      "passed": true
+    }
+  ],
+  "cleanup": [
+    true,
+    true
+  ],
+  "temporary_accounts_removed": true,
+  "passed": 13,
+  "failed": []
+}

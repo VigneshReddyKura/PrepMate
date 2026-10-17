@@ -1,6 +1,6 @@
 # Account deletion verification — 17 October 2026
 
-Status: migration 003 prepared and tested inside a rolled-back transaction. Permanent application requires approval. No existing account was deleted.
+Status: migration 003 tested inside a rolled-back transaction, then permanently applied under the user's instruction to carry out the account-deletion fix. The live Auth Admin API check passed afterward. No existing account was deleted.
 
 ## Cause and change
 
@@ -17,12 +17,16 @@ The separate `roadmaps.resume_id -> resumes.id` foreign key remains NO ACTION. T
 - Every row of the second account was unchanged, including saved task progress.
 - A deliberately malformed cross-owner resume link blocked deletion atomically; both identities survived the attempted deletion. The fixture link was repaired before the normal cascade check.
 - After deleting both fixtures, fingerprints of every original row in Auth users and the five app tables matched their transaction baselines. Fingerprints and original row contents were kept inside the database and were not exported.
-- The complete test ended with ROLLBACK, including the migration, generated identities, and temporary tables. A separate read-only query checks committed constraints remain unchanged and no deletion-test identities remain.
+- The complete preliminary test ended with ROLLBACK, including the migration, generated identities, and temporary tables. A separate [read-only metadata check](account-deletion-before-2026-10-17.json) confirmed the original constraints remained unchanged and no deletion-test identities remained before permanent application.
 - 25/25 existing backend unit tests passed. There are no frontend changes.
 
 [Machine-readable rollback results](account-deletion-rollback-2026-10-17.json).
 
-The SQL editor's database role cannot impersonate `supabase_auth_admin`; its attempted SET ROLE was rejected and that test transaction was rolled back. The completed rollback test therefore verifies PostgreSQL constraint behavior using the editor's postgres role. After approval and permanent application, run the prepared Auth Admin API check to verify the actual dashboard deletion path. That live check has not yet been executed.
+The SQL editor's database role cannot impersonate `supabase_auth_admin`; its attempted SET ROLE was rejected and that test transaction was rolled back. The completed rollback test therefore verifies PostgreSQL constraint behavior using the editor's postgres role. After permanent application, the separate live check verified the actual Auth Admin API path: **13/13 passed**, with both test users removed. [Live results](account-deletion-live-2026-10-17.json).
+
+The live test created two disposable users, each with records in all five application tables. It deleted the first through Auth Admin, confirmed the Auth identity was absent and all five record types were gone, compared the second account's complete rows against its baseline, and then deleted the second through Auth Admin. Fallback cleanup completed successfully; a separate SQL check found zero remaining deletion-test identities and [confirmed the committed cascades](account-deletion-after-2026-10-17.json). It did not delete the account from the user's screenshot.
+
+A fresh [security metadata comparison](account-deletion-security-2026-10-17.json) matched the previous audit in all seven sections: timezone, table RLS flags, policies, grants, application role flags, public views, and public functions. No security permissions were changed.
 
 An initial editor input attempt appended to an existing query and failed SQL parsing before execution. The complete query was then replaced using Monaco's select-all/paste and tested successfully. No partial migration was committed by these attempts.
 
@@ -36,7 +40,7 @@ From `backend`, generate the rollback-only query:
 
 Run the **entire** generated query together in Supabase SQL Editor, never a selected fragment. Temporary fixture tables are session-local and intentionally have no client-facing grants. The editor's generic destructive-operation warning is expected because the query replaces foreign-key constraints and deletes synthetic fixtures; the final ROLLBACK undoes everything.
 
-After approval, apply `backend/migrations/003_account_deletion.sql` in full. Then run:
+On a new database, apply `backend/migrations/003_account_deletion.sql` in full after the first two migrations, with authorization for the changed deletion behavior. The configured project already has it applied. To repeat the opt-in live check, run:
 
 ```powershell
 .\venv\Scripts\python.exe tests/live_account_deletion_check.py --run
