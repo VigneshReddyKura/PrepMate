@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { requestJSON } from '../api'
+import { formatSavedDateTime } from '../dates'
 
 const tools = [
   ['/resume', 'Resume', 'Review your evidence and improve your story.'],
@@ -12,7 +13,7 @@ const tools = [
   ['/cover-letter', 'Cover letter', 'Write an application grounded in your experience.'],
   ['/explore-roles', 'Explore roles', 'Find a direction that fits your interests.'],
 ]
-const date = value => value ? new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Saved interview'
+const date = value => formatSavedDateTime(value) || 'Saved interview'
 
 export default function Dashboard() {
   const [data, setData] = useState(null)

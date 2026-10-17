@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Layout from '../components/Layout'
 import { API_URL, apiFetch, requestJSON } from '../api'
+import { displayTimeZone, formatSavedDateTime } from '../dates'
 
 function ResumePage() {
   const [history, setHistory] = useState([])
@@ -16,12 +17,11 @@ function ResumePage() {
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const [mode, setMode] = useState('upload') // 'upload' or 'build'
+  const [mode, setMode] = useState('view') // 'view', 'upload', or 'build'
   const [buildTranscript, setBuildTranscript] = useState([])
   const [buildAnswer, setBuildAnswer] = useState('')
   const [buildReady, setBuildReady] = useState(false)
   const [buildLoading, setBuildLoading] = useState(false)
-  const [builtResume, setBuiltResume] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -30,6 +30,7 @@ function ResumePage() {
       setHistory(data.resumes)
       setSelectedResume(data.resumes[0]?.id || '')
       setParsedResume(data.resumes[0]?.parsed_data || null)
+      setMode(current => current === 'build' ? current : data.resumes.length ? 'view' : 'upload')
       setHistoryError(''); setHistoryLoading(false)
     }).catch(err => { if (active) { setHistoryError(err.message); setHistoryLoading(false) } })
     return () => { active = false }
@@ -58,6 +59,8 @@ function ResumePage() {
       if (data.success) {
         setMessage('Resume analysed and saved!')
         setParsedResume(data.parsed_data)
+        setSelectedResume(data.resume_id)
+        setMode('view'); setSelectedFile(null); setTargetRole('')
         setHistoryRevision(r => r + 1)
       } else { setMessage(data.error || 'Could not analyse this resume.') }
     } catch { setMessage('Could not reach backend. Check saved history before trying the upload again.') }
@@ -66,6 +69,7 @@ function ResumePage() {
 
   const startBuildMode = async () => {
     setMode('build')
+    setMessage(''); setBuildTranscript([]); setBuildAnswer(''); setBuildReady(false)
     setBuildLoading(true)
     const token = localStorage.getItem('access_token')
 
@@ -136,7 +140,9 @@ function ResumePage() {
       })
       const data = await response.json()
       if (data.success) {
-        setBuiltResume(data.built_data)
+        setParsedResume(data.built_data)
+        setSelectedResume(data.resume_id)
+        setMode('view'); setMessage('Resume built and saved!')
         setHistoryRevision(r => r + 1)
       } else {
         setMessage('Failed: ' + data.error)
@@ -152,7 +158,7 @@ function ResumePage() {
     setBuildTranscript([])
     setBuildAnswer('')
     setBuildReady(false)
-    setBuiltResume(null)
+    setMessage('')
   }
 
   const getScoreColor = (val) => val >= 8 ? 'bg-emerald-500' : val >= 5 ? 'bg-amber-500' : 'bg-red-500'
@@ -160,36 +166,54 @@ function ResumePage() {
   const getVerdictBgColor = (verdict) => verdict === 'Yes' ? 'bg-emerald-50 border-emerald-200' : verdict === 'No' ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200'
   const getVerdictTextColor = (verdict) => verdict === 'Yes' ? 'text-emerald-700' : verdict === 'No' ? 'text-red-700' : 'text-amber-700'
 
-  // The resume to display in the details/feedback card below —
-  // either the uploaded+analyzed one, or the freshly built one
-  const displayResume = mode === 'build' ? builtResume : parsedResume
+  const displayResume = mode === 'view' ? parsedResume : null
+  const selectedSavedResume = history.find(resume => resume.id === selectedResume)
+  const busy = loading || buildLoading
+  const resumeLabel = resume => {
+    const name = resume.parsed_data.name?.trim() || 'Untitled resume'
+    const saved = formatSavedDateTime(resume.uploaded_at)
+    return saved ? `${name} · ${saved}` : name
+  }
+  const viewSavedResume = () => {
+    setMode('view'); setMessage(''); setSelectedFile(null)
+  }
 
   return (
     <Layout>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">Resume Analyzer</h1>
-        <p className="text-sm text-gray-500 mt-1">Upload your resume and get instant AI feedback and score breakdown</p>
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 max-w-3xl">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Your resumes</h1>
+          <p className="text-sm text-gray-500 mt-1">Review a saved resume or add a new one.</p>
+        </div>
+        {mode === 'view' && history.length > 0 && <div className="flex gap-2 shrink-0">
+          <button disabled={busy || historyLoading} onClick={() => { setMode('upload'); setMessage('') }} className="border border-gray-200 bg-white text-gray-700 px-3 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 disabled:opacity-50">Upload new</button>
+          <button disabled={busy || historyLoading} onClick={startBuildMode} className="bg-indigo-600 text-white px-3 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50">Build resume</button>
+        </div>}
       </div>
 
       <section className="mb-6 max-w-3xl rounded-xl border border-gray-200 bg-white p-5">
-        <label htmlFor="resume-history" className="text-sm font-semibold block mb-2">Saved resumes (latest 50)</label>
+        <label htmlFor="resume-history" className="text-sm font-semibold block mb-2">Saved resumes</label>
         {historyLoading ? <p role="status" className="text-sm text-gray-500">Loading resume history…</p> : historyError ?
           <p role="alert" className="text-sm text-red-600">{historyError} <button className="underline" onClick={() => setHistoryRevision(r => r + 1)}>Retry</button></p> : history.length ?
           <select id="resume-history" value={selectedResume} disabled={loading || buildLoading} onChange={e => {
             setSelectedResume(e.target.value)
             setParsedResume(history.find(r => r.id === e.target.value)?.parsed_data || null)
-            setMode('upload'); setMessage('')
+            setMode('view'); setMessage(''); setSelectedFile(null)
           }} className="w-full border border-gray-200 rounded-lg p-3 text-sm">
             {history.map(resume => <option key={resume.id} value={resume.id}>
-              {new Date(resume.uploaded_at).toLocaleString()} · {resume.parsed_data.name || 'Resume'} · {resume.parsed_data.analysis?.scores?.overall != null ? `${resume.parsed_data.analysis.scores.overall}/100` : 'Built resume'} · {resume.id.slice(0, 8)}
+              {resumeLabel(resume)}
             </option>)}
           </select> : <p className="text-sm text-gray-500">No saved resume yet. Upload a PDF or build your first resume below.</p>}
-        <p className="text-xs text-gray-400 mt-2">History changes the preview below. New preparation uses your most recently saved resume.</p>
+        {selectedSavedResume && formatSavedDateTime(selectedSavedResume.uploaded_at) && <p className="sm:hidden text-xs text-gray-600 mt-2">{formatSavedDateTime(selectedSavedResume.uploaded_at)}</p>}
+        <p className="text-xs text-gray-400 mt-2">Times shown in {displayTimeZone}. New preparation uses your latest saved resume.</p>
       </section>
 
       {mode === 'upload' && (
         <div className="bg-white border border-gray-200/80 shadow-sm rounded-xl p-6 max-w-3xl">
-          <h2 className="text-base font-semibold text-gray-900 mb-4">Upload your resume (PDF)</h2>
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <h2 className="text-base font-semibold text-gray-900">Upload your resume (PDF)</h2>
+            {history.length > 0 && <button disabled={busy} onClick={viewSavedResume} className="text-sm text-indigo-600 hover:underline disabled:opacity-50">Back to saved resume</button>}
+          </div>
 
           <div className="space-y-4">
             <input
@@ -251,12 +275,12 @@ function ResumePage() {
         </div>
       )}
 
-      {mode === 'build' && !builtResume && (
+      {mode === 'build' && (
         <div className="bg-white border border-gray-200/80 shadow-sm rounded-xl max-w-3xl flex flex-col h-[520px] animate-fade-in">
           <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
             <h2 className="text-base font-semibold text-gray-900">Build Your Resume</h2>
-            <button onClick={backToUploadMode} className="text-xs text-gray-400 hover:text-gray-600">
-              ← Back to upload
+            <button disabled={busy} onClick={history.length ? viewSavedResume : backToUploadMode} className="text-sm text-indigo-600 hover:underline disabled:opacity-50">
+              {history.length ? 'Back to saved resume' : 'Back to upload'}
             </button>
           </div>
 
@@ -315,31 +339,23 @@ function ResumePage() {
         </div>
       )}
 
-      {mode === 'build' && builtResume && (
-        <div className="mb-6 max-w-3xl">
-          <button
-            onClick={backToUploadMode}
-            className="text-sm text-indigo-600 hover:text-indigo-700 font-medium hover:underline"
-          >
-            ← Build another / back to upload
-          </button>
-        </div>
-      )}
+      {mode === 'build' && message && <p role="status" className="text-sm text-gray-600 mt-3 max-w-3xl">{message}</p>}
+      {mode === 'view' && message && <p role="status" className="text-sm text-emerald-700 mb-4">{message}</p>}
 
       {displayResume && (
-        <div className="space-y-6 mt-8 animate-fade-in">
+        <div className="space-y-6 animate-fade-in">
           <div className="bg-white border border-gray-200/80 shadow-sm rounded-xl p-6 max-w-3xl">
             <h2 className="text-base font-semibold text-gray-900 mb-4 border-b border-gray-100 pb-2">
-              {mode === 'build' ? 'Your Built Resume' : 'Resume Details'}
+              Resume details
             </h2>
 
-            {mode === 'build' && displayResume.summary && (
+            {displayResume.summary && (
               <p className="text-sm text-gray-600 mb-6 bg-indigo-50/50 border border-indigo-100 p-4 rounded-xl leading-relaxed">
                 {displayResume.summary}
               </p>
             )}
 
-            {mode !== 'build' && (
+            {(
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                 <div>
                   <p className="text-xs text-gray-500 mb-1">Name</p>

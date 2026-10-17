@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { requestJSON } from '../api'
+import { formatSavedDateTime } from '../dates'
 
 export default function RoadmapPage() {
   const [params, setParams] = useSearchParams()
@@ -75,7 +76,7 @@ export default function RoadmapPage() {
     {loading ? <p role="status" className="text-gray-500">Loading saved plans…</p> : <>
       {plans.length > 0 && <div className="max-w-3xl mb-6"><label htmlFor="saved-plan" className="text-sm font-medium block mb-2">Saved plans (latest 50)</label>
         <select id="saved-plan" value={plan?.id || ''} disabled={saving || generating} onChange={e => { setLoading(true); setParams({ plan: e.target.value }) }} className="w-full rounded-lg border border-gray-200 bg-white p-3">
-          {plans.map(p => <option value={p.id} key={p.id}>{p.roadmap_data.target_role} · {new Date(p.created_at).toLocaleDateString()} · {p.id.slice(0, 8)}</option>)}
+          {plans.map(p => <option value={p.id} key={p.id}>{p.roadmap_data.target_role}{formatSavedDateTime(p.created_at) ? ` · ${formatSavedDateTime(p.created_at)}` : ''}</option>)}
         </select></div>}
       {!plan ? (!error && <div className="border border-dashed border-gray-300 p-8 rounded-xl text-gray-500 max-w-3xl">Upload or build a resume, then create your first preparation plan.</div>) : <div className="max-w-3xl">
         <div className="mb-6"><h2 className="text-xl font-semibold">{plan.roadmap_data.target_role}</h2>
