@@ -1,0 +1,518 @@
+{
+  "checked_at": "2026-10-17T09:14:45.632789+00:00",
+  "cases": [
+    {
+      "name": "email confirmation required",
+      "passed": false,
+      "detail": ""
+    },
+    {
+      "name": "email authentication enabled",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 sign-in",
+      "passed": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "account 2 sign-in",
+      "passed": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "account 1 own API dashboard-summary",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 own API resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 own API roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 own API roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 own API interviews",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 resumes list isolation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 roadmaps list isolation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 dashboard isolation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign API read roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign API read interviews",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 own task update",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign task update",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign interview-message",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign end-interview",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 own API dashboard-summary",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 own API resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 own API roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 own API roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 own API interviews",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 resumes list isolation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 roadmaps list isolation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 dashboard isolation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign API read roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign API read interviews",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 own task update",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign task update",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign interview-message",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign end-interview",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous foreign DB read profiles",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous foreign DB update profiles",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous foreign DB delete profiles",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous foreign DB read resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous foreign DB update resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous foreign DB delete resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous foreign DB read roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous foreign DB update roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous foreign DB delete roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous foreign DB read interview_sessions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous foreign DB update interview_sessions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous foreign DB delete interview_sessions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous foreign DB read roadmap_task_progress",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous foreign DB update roadmap_task_progress",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous foreign DB delete roadmap_task_progress",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous forged owner DB insert resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous forged owner DB insert roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous forged owner DB insert interview_sessions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "anonymous forged owner DB insert roadmap_task_progress",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign DB read profiles",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign DB update profiles",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign DB delete profiles",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 own DB read profiles",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign DB read resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign DB update resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign DB delete resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 own DB read resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign DB read roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign DB update roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign DB delete roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 own DB read roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign DB read interview_sessions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign DB update interview_sessions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign DB delete interview_sessions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 own DB read interview_sessions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign DB read roadmap_task_progress",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign DB update roadmap_task_progress",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 foreign DB delete roadmap_task_progress",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 own DB read roadmap_task_progress",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 forged owner DB insert resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 forged owner DB insert roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 forged owner DB insert interview_sessions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 1 forged owner DB insert roadmap_task_progress",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign DB read profiles",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign DB update profiles",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign DB delete profiles",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 own DB read profiles",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign DB read resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign DB update resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign DB delete resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 own DB read resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign DB read roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign DB update roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign DB delete roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 own DB read roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign DB read interview_sessions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign DB update interview_sessions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign DB delete interview_sessions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 own DB read interview_sessions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign DB read roadmap_task_progress",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign DB update roadmap_task_progress",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 foreign DB delete roadmap_task_progress",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 own DB read roadmap_task_progress",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 forged owner DB insert resumes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 forged owner DB insert roadmaps",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 forged owner DB insert interview_sessions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "account 2 forged owner DB insert roadmap_task_progress",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "cleanup": [
+    true,
+    true
+  ],
+  "setup_complete": true,
+  "email_autoconfirm": true,
+  "temporary_accounts_removed": true,
+  "passed": 98,
+  "failed": [
+    "email confirmation required"
+  ],
+  "independent_cleanup_check": {
+    "original_auth_user_count": 3,
+    "remaining_auth_user_count": 3,
+    "remaining_audit_users": 0,
+    "remaining_synthetic_profiles": 0,
+    "remaining_synthetic_resumes": 0
+  }
+}

@@ -19,6 +19,11 @@ Scope: current local application, configured Supabase project, and configured Ge
 | Mobile resume layout | PASS | At 390 px, document content did not overflow horizontally; selected timestamp is repeated below the narrow selector so it remains readable |
 | Saved interview interface | PASS | Existing feedback and transcript reopen; unfinished interview retrieval succeeds |
 | Live provider integration | PASS | 10/10 generation endpoint checks after fixing native schema enforcement; synthetic content and in-memory database only |
+| Live two-account isolation | PASS | Two disposable accounts exercised own reads and task updates, cross-account API reads/mutations, list/dashboard isolation, and direct database access |
+| Anonymous database access | PASS | Known synthetic rows in all five application tables could not be read, updated, or deleted; forged owner inserts into resumes, roadmaps, interviews and task progress were rejected |
+| Cross-account database writes | PASS | Foreign row reads, updates and deletes were blocked in both directions across all five tables; forged owner inserts into four tables were rejected |
+| Test fixture cleanup | PASS | Both temporary accounts removed; independent follow-up found three original accounts, no audit accounts, and no audit resume/profile fixtures |
+| Email confirmation | FAIL | Auth settings report `mailer_autoconfirm: true`; new email signups are implicitly confirmed |
 
 ## Defects found and corrected
 
@@ -36,8 +41,9 @@ The original timezone is not encoded in these historical columns. If a database 
 
 ## Limits of this verification
 
-- Authenticated direct database reads succeeded and returned only rows owned by the supplied account. No other-account roadmap/interview records were available for a meaningful live cross-user negative test. Automated tests cover two-user API isolation, but a live two-account test remains required before claiming it is fully verified.
-- Anonymous database policies, email-confirmation settings, and a complete PostgreSQL policy audit were not independently inspected.
+- The live security run completed 99 checks: 98 passed and email confirmation failed. [Machine-readable results](security-verification-2026-10-17.json) include every case. The first harness attempt stopped on a dashboard response-shape mismatch and cleaned up its fixtures; the corrected complete run is the recorded result.
+- The direct database checks use the publishable key and real anonymous/authenticated roles, not a privileged service role. The service key is used only for setting up and removing synthetic fixtures. These behavioral checks cover the five application's REST tables, but do not substitute for inspecting SQL policy definitions, grants, functions, views, storage, and every exposed schema.
+- Email confirmation must be enabled in Supabase's Email provider settings. The available backend keys can read the setting but do not grant dashboard configuration access. A dashboard sign-in is required to change it and inspect SQL policy definitions. [Supabase configuration documentation](https://supabase.com/docs/guides/auth/general-configuration).
 - Original target role and interview type are not stored in the current interview table. Reopened sessions retain their transcripts, but this metadata cannot be restored reliably; adding explicit metadata requires a later schema update.
 - Live provider checks prove the output contracts and request flows work for the synthetic examples tested. They do not establish feedback accuracy or scoring consistency across a larger evaluation set.
 - Provider checks persisted generated resumes/plans/interviews only to an in-memory fixture. Existing saved resumes were not replaced.
@@ -56,6 +62,14 @@ Optional live check, which uses configured Gemini credentials and consumes provi
 ```powershell
 .\venv\Scripts\python.exe tests/live_provider_smoke.py
 ```
+
+Optional live access check, which explicitly creates and then removes two test users and their synthetic records:
+
+```powershell
+.\venv\Scripts\python.exe tests/live_security_check.py --run
+```
+
+This needs `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, and the local API. It sends no emails, keeps random test credentials in memory, and limits cleanup to users created by that invocation. A nonzero exit code is expected while email auto-confirmation is enabled.
 
 From `frontend`:
 
