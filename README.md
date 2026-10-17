@@ -33,12 +33,12 @@ Synchronous provider and database work runs in FastAPI's worker threads. Model o
 This repository assumes the existing Supabase tables `profiles`, `resumes`, `roadmaps`, and `interview_sessions` already exist, with UUID primary keys and the fields used in `backend/main.py`. It is an upgrade to the original project, not a complete initial database schema.
 
 1. Open your project's Supabase SQL editor.
-2. Run [`backend/migrations/001_progress.sql`](backend/migrations/001_progress.sql) in full before deploying the updated backend.
+2. Run [`backend/migrations/001_progress.sql`](backend/migrations/001_progress.sql), then [`backend/migrations/002_limit_database_grants.sql`](backend/migrations/002_limit_database_grants.sql), in full before deploying this release to a new database. Both are already applied to the configured project.
 3. Restart the backend and reload the frontend.
 
 The migration adds a `roadmap_task_progress` table with ownership-based RLS, interview completion/version fields, indexes, and creation timestamps if absent. It does not remove existing resumes or plans. It is transactional and can be rerun. If historical records did not have creation timestamps, the added timestamps represent migration time; their original ordering cannot be reconstructed.
 
-**Existing-table RLS still needs a real project audit.** The server's privileged key can bypass RLS, so API ownership filters are essential. Verify that public/anonymous roles cannot read private resume or interview data and authenticated users cannot access another user's rows. Offline tests verify API filtering, not deployed PostgreSQL policies.
+The configured project passed the 17 October live two-account/anonymous access checks and SQL policy review. The server's privileged key can bypass RLS, so API ownership filters remain essential. Repeat these checks when policies or grants change; offline tests alone do not verify deployed PostgreSQL behavior.
 
 ## Local setup (PowerShell)
 
@@ -76,7 +76,7 @@ The frontend defaults to `http://localhost:8000` in development and the existing
 
 Existing sessions created before this release have no stored refresh token. Sign in once after the upgrade to enable automatic refresh. Invalid refresh tokens return users to login; transient refresh failures preserve the session. Refresh is deduplicated within a browser tab. Multiple simultaneous tabs are not coordinated. Credentials remain in localStorage as in the original application; a hardened cookie-based deployment is a future improvement.
 
-Re-enable email confirmation in the Supabase dashboard before opening registration to real users. This account setting is not changed by repository code.
+Email confirmation was enabled and independently verified in the configured Supabase project on 17 October 2026. This account setting is not changed by repository code; enable it separately for any new deployment and test the actual email-delivery/callback journey before opening public registration.
 
 ## Checks
 

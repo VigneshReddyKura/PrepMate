@@ -23,7 +23,9 @@ Scope: current local application, configured Supabase project, and configured Ge
 | Anonymous database access | PASS | Known synthetic rows in all five application tables could not be read, updated, or deleted; forged owner inserts into resumes, roadmaps, interviews and task progress were rejected |
 | Cross-account database writes | PASS | Foreign row reads, updates and deletes were blocked in both directions across all five tables; forged owner inserts into four tables were rejected |
 | Test fixture cleanup | PASS | Both temporary accounts removed; independent follow-up found three original accounts, no audit accounts, and no audit resume/profile fixtures |
-| Email confirmation | FAIL | Auth settings report `mailer_autoconfirm: true`; new email signups are implicitly confirmed |
+| Email confirmation | PASS | Enabled in the dashboard, independently verified `mailer_autoconfirm: false`; an unconfirmed disposable account was refused sign-in and removed |
+| SQL policy/grant inspection | PASS | All five public tables have RLS, 13 ownership policies, no RLS-bypassing app roles, no public views or functions; no storage buckets |
+| Least-privilege grants | PASS | Approved migration 002 applied; no anonymous table grants or authenticated TRUNCATE/REFERENCES/TRIGGER grants remain; authenticated CRUD and service-role access preserved |
 
 ## Defects found and corrected
 
@@ -35,15 +37,17 @@ Scope: current local application, configured Supabase project, and configured Ge
 
 ## Timestamp interpretation
 
-The UTC interpretation follows [Supabase's documented database default](https://supabase.com/docs/guides/database/postgres/configuration). For example, the stored value `2026-10-15T13:50:24.512818` displays as 15 Oct 2026, 7:20 pm in India. Stored timestamps were not rewritten or replaced with the current time.
+The database session timezone was independently inspected in SQL and is UTC, matching [Supabase's documented database default](https://supabase.com/docs/guides/database/postgres/configuration). For example, the stored value `2026-10-15T13:50:24.512818` displays as 15 Oct 2026, 7:20 pm in India. Stored timestamps were not rewritten or replaced with the current time.
 
 The original timezone is not encoded in these historical columns. If a database timezone was deliberately changed in the past or historical values were manually entered in another timezone, that cannot be reconstructed from these values alone. A future schema cleanup should use `timestamptz` after confirming the historical timezone convention.
 
 ## Limits of this verification
 
-- The live security run completed 99 checks: 98 passed and email confirmation failed. [Machine-readable results](security-verification-2026-10-17.json) include every case. The first harness attempt stopped on a dashboard response-shape mismatch and cleaned up its fixtures; the corrected complete run is the recorded result.
-- The direct database checks use the publishable key and real anonymous/authenticated roles, not a privileged service role. The service key is used only for setting up and removing synthetic fixtures. These behavioral checks cover the five application's REST tables, but do not substitute for inspecting SQL policy definitions, grants, functions, views, storage, and every exposed schema.
-- Email confirmation must be enabled in Supabase's Email provider settings. The available backend keys can read the setting but do not grant dashboard configuration access. A dashboard sign-in is required to change it and inspect SQL policy definitions. [Supabase configuration documentation](https://supabase.com/docs/guides/auth/general-configuration).
+- The initial complete security run passed 98/99 checks and found email confirmation disabled. This was enabled after dashboard sign-in; the approved permission migration was then applied. The final rerun passed **99/99** checks. [Final machine-readable results](security-verification-final-2026-10-17.json); [initial results](security-verification-2026-10-17.json) are retained as history.
+- [Read-only audit SQL](../backend/audits/read_security_metadata.sql) inspected all five public application tables, their 13 policies, grants, application role flags, and public views/functions. [Before metadata](database-policy-before-2026-10-17.json) and [after metadata](database-policy-after-2026-10-17.json) are retained. No application role bypasses RLS, no public views/functions exist, and no storage buckets exist. This is a scoped application access review, not a general penetration test of every Supabase service or infrastructure component.
+- The existing UPDATE policies have an ownership USING expression and no separate WITH CHECK. PostgreSQL reuses USING as WITH CHECK in that case; the null metadata field does not mean ownership checking is absent ([CREATE POLICY documentation](https://www.postgresql.org/docs/17/sql-createpolicy.html)).
+- The review found unused non-row privileges. `TRUNCATE` and `REFERENCES` are outside row-security checks ([PostgreSQL documentation](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)). With explicit user approval, [migration 002](../backend/migrations/002_limit_database_grants.sql) revoked anonymous table privileges and authenticated TRUNCATE/REFERENCES/TRIGGER privileges. It did not delete data or remove authenticated CRUD/service-role access. The transaction checked required access before committing; the live suite passed afterward.
+- Email confirmation is now enabled ([Supabase configuration documentation](https://supabase.com/docs/guides/auth/general-configuration)). An unconfirmed temporary account was denied sign-in. Actual confirmation-email delivery and a full inbox/callback journey were not exercised; no verification emails were sent during this audit.
 - Original target role and interview type are not stored in the current interview table. Reopened sessions retain their transcripts, but this metadata cannot be restored reliably; adding explicit metadata requires a later schema update.
 - Live provider checks prove the output contracts and request flows work for the synthetic examples tested. They do not establish feedback accuracy or scoring consistency across a larger evaluation set.
 - Provider checks persisted generated resumes/plans/interviews only to an in-memory fixture. Existing saved resumes were not replaced.
@@ -69,7 +73,7 @@ Optional live access check, which explicitly creates and then removes two test u
 .\venv\Scripts\python.exe tests/live_security_check.py --run
 ```
 
-This needs `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, and the local API. It sends no emails, keeps random test credentials in memory, and limits cleanup to users created by that invocation. A nonzero exit code is expected while email auto-confirmation is enabled.
+This needs `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, and the local API. It sends no emails, keeps random test credentials in memory, and limits cleanup to users created by that invocation. The final run returned zero with all 99 checks passing. A nonzero exit code flags a failed check or incomplete cleanup.
 
 From `frontend`:
 

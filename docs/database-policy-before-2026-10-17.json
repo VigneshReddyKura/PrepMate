@@ -1,0 +1,495 @@
+{
+  "timezone": {
+    "database_session_timezone": "UTC"
+  },
+  "tables": [
+    {
+      "table": "interview_sessions",
+      "force_rls": false,
+      "rls_enabled": true
+    },
+    {
+      "table": "profiles",
+      "force_rls": false,
+      "rls_enabled": true
+    },
+    {
+      "table": "resumes",
+      "force_rls": false,
+      "rls_enabled": true
+    },
+    {
+      "table": "roadmap_task_progress",
+      "force_rls": false,
+      "rls_enabled": true
+    },
+    {
+      "table": "roadmaps",
+      "force_rls": false,
+      "rls_enabled": true
+    }
+  ],
+  "policies": [
+    {
+      "name": "Users can insert their own interview sessions",
+      "roles": [
+        "public"
+      ],
+      "table": "interview_sessions",
+      "using": null,
+      "command": "INSERT",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "name": "Users can update their own interview sessions",
+      "roles": [
+        "public"
+      ],
+      "table": "interview_sessions",
+      "using": "(auth.uid() = user_id)",
+      "command": "UPDATE",
+      "with_check": null
+    },
+    {
+      "name": "Users can view their own interview sessions",
+      "roles": [
+        "public"
+      ],
+      "table": "interview_sessions",
+      "using": "(auth.uid() = user_id)",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "Users can insert their own profile",
+      "roles": [
+        "public"
+      ],
+      "table": "profiles",
+      "using": null,
+      "command": "INSERT",
+      "with_check": "(auth.uid() = id)"
+    },
+    {
+      "name": "Users can update their own profile",
+      "roles": [
+        "public"
+      ],
+      "table": "profiles",
+      "using": "(auth.uid() = id)",
+      "command": "UPDATE",
+      "with_check": null
+    },
+    {
+      "name": "Users can view their own profile",
+      "roles": [
+        "public"
+      ],
+      "table": "profiles",
+      "using": "(auth.uid() = id)",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "Users can insert their own resumes",
+      "roles": [
+        "public"
+      ],
+      "table": "resumes",
+      "using": null,
+      "command": "INSERT",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "name": "Users can update their own resumes",
+      "roles": [
+        "public"
+      ],
+      "table": "resumes",
+      "using": "(auth.uid() = user_id)",
+      "command": "UPDATE",
+      "with_check": null
+    },
+    {
+      "name": "Users can view their own resumes",
+      "roles": [
+        "public"
+      ],
+      "table": "resumes",
+      "using": "(auth.uid() = user_id)",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "own_task_progress",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "roadmap_task_progress",
+      "using": "((user_id = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM roadmaps r\n  WHERE ((r.id = roadmap_task_progress.roadmap_id) AND (r.user_id = auth.uid())))))",
+      "command": "ALL",
+      "with_check": "((user_id = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM roadmaps r\n  WHERE ((r.id = roadmap_task_progress.roadmap_id) AND (r.user_id = auth.uid())))))"
+    },
+    {
+      "name": "Users can insert their own roadmaps",
+      "roles": [
+        "public"
+      ],
+      "table": "roadmaps",
+      "using": null,
+      "command": "INSERT",
+      "with_check": "(auth.uid() = user_id)"
+    },
+    {
+      "name": "Users can update their own roadmaps",
+      "roles": [
+        "public"
+      ],
+      "table": "roadmaps",
+      "using": "(auth.uid() = user_id)",
+      "command": "UPDATE",
+      "with_check": null
+    },
+    {
+      "name": "Users can view their own roadmaps",
+      "roles": [
+        "public"
+      ],
+      "table": "roadmaps",
+      "using": "(auth.uid() = user_id)",
+      "command": "SELECT",
+      "with_check": null
+    }
+  ],
+  "grants": [
+    {
+      "role": "anon",
+      "table": "interview_sessions",
+      "privilege": "DELETE"
+    },
+    {
+      "role": "anon",
+      "table": "interview_sessions",
+      "privilege": "INSERT"
+    },
+    {
+      "role": "anon",
+      "table": "interview_sessions",
+      "privilege": "REFERENCES"
+    },
+    {
+      "role": "anon",
+      "table": "interview_sessions",
+      "privilege": "SELECT"
+    },
+    {
+      "role": "anon",
+      "table": "interview_sessions",
+      "privilege": "TRIGGER"
+    },
+    {
+      "role": "anon",
+      "table": "interview_sessions",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "role": "anon",
+      "table": "interview_sessions",
+      "privilege": "UPDATE"
+    },
+    {
+      "role": "authenticated",
+      "table": "interview_sessions",
+      "privilege": "DELETE"
+    },
+    {
+      "role": "authenticated",
+      "table": "interview_sessions",
+      "privilege": "INSERT"
+    },
+    {
+      "role": "authenticated",
+      "table": "interview_sessions",
+      "privilege": "REFERENCES"
+    },
+    {
+      "role": "authenticated",
+      "table": "interview_sessions",
+      "privilege": "SELECT"
+    },
+    {
+      "role": "authenticated",
+      "table": "interview_sessions",
+      "privilege": "TRIGGER"
+    },
+    {
+      "role": "authenticated",
+      "table": "interview_sessions",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "role": "authenticated",
+      "table": "interview_sessions",
+      "privilege": "UPDATE"
+    },
+    {
+      "role": "anon",
+      "table": "profiles",
+      "privilege": "DELETE"
+    },
+    {
+      "role": "anon",
+      "table": "profiles",
+      "privilege": "INSERT"
+    },
+    {
+      "role": "anon",
+      "table": "profiles",
+      "privilege": "REFERENCES"
+    },
+    {
+      "role": "anon",
+      "table": "profiles",
+      "privilege": "SELECT"
+    },
+    {
+      "role": "anon",
+      "table": "profiles",
+      "privilege": "TRIGGER"
+    },
+    {
+      "role": "anon",
+      "table": "profiles",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "role": "anon",
+      "table": "profiles",
+      "privilege": "UPDATE"
+    },
+    {
+      "role": "authenticated",
+      "table": "profiles",
+      "privilege": "DELETE"
+    },
+    {
+      "role": "authenticated",
+      "table": "profiles",
+      "privilege": "INSERT"
+    },
+    {
+      "role": "authenticated",
+      "table": "profiles",
+      "privilege": "REFERENCES"
+    },
+    {
+      "role": "authenticated",
+      "table": "profiles",
+      "privilege": "SELECT"
+    },
+    {
+      "role": "authenticated",
+      "table": "profiles",
+      "privilege": "TRIGGER"
+    },
+    {
+      "role": "authenticated",
+      "table": "profiles",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "role": "authenticated",
+      "table": "profiles",
+      "privilege": "UPDATE"
+    },
+    {
+      "role": "anon",
+      "table": "resumes",
+      "privilege": "DELETE"
+    },
+    {
+      "role": "anon",
+      "table": "resumes",
+      "privilege": "INSERT"
+    },
+    {
+      "role": "anon",
+      "table": "resumes",
+      "privilege": "REFERENCES"
+    },
+    {
+      "role": "anon",
+      "table": "resumes",
+      "privilege": "SELECT"
+    },
+    {
+      "role": "anon",
+      "table": "resumes",
+      "privilege": "TRIGGER"
+    },
+    {
+      "role": "anon",
+      "table": "resumes",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "role": "anon",
+      "table": "resumes",
+      "privilege": "UPDATE"
+    },
+    {
+      "role": "authenticated",
+      "table": "resumes",
+      "privilege": "DELETE"
+    },
+    {
+      "role": "authenticated",
+      "table": "resumes",
+      "privilege": "INSERT"
+    },
+    {
+      "role": "authenticated",
+      "table": "resumes",
+      "privilege": "REFERENCES"
+    },
+    {
+      "role": "authenticated",
+      "table": "resumes",
+      "privilege": "SELECT"
+    },
+    {
+      "role": "authenticated",
+      "table": "resumes",
+      "privilege": "TRIGGER"
+    },
+    {
+      "role": "authenticated",
+      "table": "resumes",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "role": "authenticated",
+      "table": "resumes",
+      "privilege": "UPDATE"
+    },
+    {
+      "role": "authenticated",
+      "table": "roadmap_task_progress",
+      "privilege": "DELETE"
+    },
+    {
+      "role": "authenticated",
+      "table": "roadmap_task_progress",
+      "privilege": "INSERT"
+    },
+    {
+      "role": "authenticated",
+      "table": "roadmap_task_progress",
+      "privilege": "REFERENCES"
+    },
+    {
+      "role": "authenticated",
+      "table": "roadmap_task_progress",
+      "privilege": "SELECT"
+    },
+    {
+      "role": "authenticated",
+      "table": "roadmap_task_progress",
+      "privilege": "TRIGGER"
+    },
+    {
+      "role": "authenticated",
+      "table": "roadmap_task_progress",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "role": "authenticated",
+      "table": "roadmap_task_progress",
+      "privilege": "UPDATE"
+    },
+    {
+      "role": "anon",
+      "table": "roadmaps",
+      "privilege": "DELETE"
+    },
+    {
+      "role": "anon",
+      "table": "roadmaps",
+      "privilege": "INSERT"
+    },
+    {
+      "role": "anon",
+      "table": "roadmaps",
+      "privilege": "REFERENCES"
+    },
+    {
+      "role": "anon",
+      "table": "roadmaps",
+      "privilege": "SELECT"
+    },
+    {
+      "role": "anon",
+      "table": "roadmaps",
+      "privilege": "TRIGGER"
+    },
+    {
+      "role": "anon",
+      "table": "roadmaps",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "role": "anon",
+      "table": "roadmaps",
+      "privilege": "UPDATE"
+    },
+    {
+      "role": "authenticated",
+      "table": "roadmaps",
+      "privilege": "DELETE"
+    },
+    {
+      "role": "authenticated",
+      "table": "roadmaps",
+      "privilege": "INSERT"
+    },
+    {
+      "role": "authenticated",
+      "table": "roadmaps",
+      "privilege": "REFERENCES"
+    },
+    {
+      "role": "authenticated",
+      "table": "roadmaps",
+      "privilege": "SELECT"
+    },
+    {
+      "role": "authenticated",
+      "table": "roadmaps",
+      "privilege": "TRIGGER"
+    },
+    {
+      "role": "authenticated",
+      "table": "roadmaps",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "role": "authenticated",
+      "table": "roadmaps",
+      "privilege": "UPDATE"
+    }
+  ],
+  "application_roles": [
+    {
+      "role": "anon",
+      "superuser": false,
+      "bypass_rls": false
+    },
+    {
+      "role": "authenticated",
+      "superuser": false,
+      "bypass_rls": false
+    }
+  ],
+  "public_views": [],
+  "public_functions": []
+}
