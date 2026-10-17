@@ -103,3 +103,7 @@ After the migration, sign in, reopen an existing resume, generate a plan, check 
 ## Next milestone
 
 Link job requirements to resume evidence, then use skill-level interview assessments to create targeted practice tasks. Retrieval over an attributed question bank follows once these assessments can be evaluated reliably.
+
+## Latest verification
+
+See [17 October 2026 verification](docs/verification-2026-10-17.md) for the current checks, fixes, and remaining verification limits. Optional live provider checks are separate from CI and use synthetic content with an in-memory database.

@@ -145,7 +145,7 @@ function InterviewPage() {
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Mock Interview</h1>
-            <p className="text-xs text-gray-400 mt-0.5">Role: {targetRole} ({interviewType})</p>
+            <p className="text-xs text-gray-400 mt-0.5">{targetRole ? `Role: ${targetRole} (${interviewType})` : 'Saved interview'}</p>
           </div>
           <button onClick={resetInterview} className="text-xs text-gray-400 hover:text-gray-600 underline">
             Cancel
