@@ -9,11 +9,13 @@ import PitchPage from './pages/PitchPage'
 import JDMatchPage from './pages/JDMatchPage'
 import InterviewPage from './pages/InterviewPage'
 import CoverLetterPage from './pages/CoverLetterPage'
+import CommunicationPage from './pages/CommunicationPage'
 
 function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/communication" element={<ProtectedRoute><CommunicationPage /></ProtectedRoute>} />
 
       <Route
         path="/dashboard"

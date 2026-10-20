@@ -8,6 +8,7 @@ const tools = [
   ['/resume', 'Resume', 'Review your evidence and improve your story.'],
   ['/roadmap', 'Preparation plan', 'Pick up your weekly practice tasks.'],
   ['/interview', 'Mock interview', 'Practise and get specific feedback.'],
+  ['/communication', 'Communication practice', 'Speak on a topic, listen back, and try again.'],
   ['/jd-match', 'Job match', 'Compare your resume with a target job.'],
   ['/pitch', 'Elevator pitch', 'Prepare your introduction.'],
   ['/cover-letter', 'Cover letter', 'Write an application grounded in your experience.'],

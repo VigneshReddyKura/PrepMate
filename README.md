@@ -9,6 +9,7 @@ A resume-centred placement preparation platform built with React, FastAPI, Supab
 - Resume history: reopen up to 50 saved resumes and their analysis. Selecting a historical resume changes the preview; new generation still uses the latest saved resume.
 - Interviews: reopen sessions from the dashboard, continue unfinished sessions, or review saved feedback and transcripts. Server-enforced question limits and optimistic concurrency prevent conflicting writes from silently overwriting answers.
 - Existing tools: role exploration, job-description matching and bullet tailoring, elevator pitches, resume building, and cover letters.
+- Communication practice (first milestone): choose an everyday/interview topic, get a random prompt, or write your own; practise for 60/90/120 seconds with optional 15-second preparation, then replay/download your recording or retry. Audio stays in the current tab. Automatic transcription, scoring and saved attempt history are planned for subsequent milestones.
 
 Scores are AI rubric estimates, not predictions of hiring outcomes. Task completion records self-reported practice; it does not prove mastery. Interview feedback does not yet automatically revise a roadmap.
 
