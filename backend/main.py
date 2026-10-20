@@ -846,11 +846,18 @@ def generate_communication(contents, schema, instructions):
     # Keep the complete strict 100-segment limit in local Pydantic validation.
     if schema.__name__ == "Transcription":
         provider_schema["properties"]["segments"].pop("maxItems", None)
-    response = gemini_client.models.generate_content(
-        model=os.environ.get("COMMUNICATION_MODEL", GEMINI_MODEL), contents=contents,
-        config={"response_mime_type": "application/json", "response_json_schema": provider_schema,
-                "system_instruction": instructions, "temperature": 0})
-    return parse_json_response(response, schema)
+    from google.genai.errors import APIError as GeminiAPIError
+    for attempt in range(3):
+        try:
+            response = gemini_client.models.generate_content(
+                model=os.environ.get("COMMUNICATION_MODEL", GEMINI_MODEL), contents=contents,
+                config={"response_mime_type": "application/json", "response_json_schema": provider_schema,
+                        "system_instruction": instructions, "temperature": 0})
+            return parse_json_response(response, schema)
+        except GeminiAPIError as error:
+            if error.code not in (500, 503) or attempt == 2:
+                raise
+            time.sleep(attempt + 1)
 
 
 from communication_routes import register_communication_routes

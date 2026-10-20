@@ -50,7 +50,7 @@ export function recordingSupport(environment = globalThis) {
   return ''
 }
 
-export const initialRecordingState = { phase: 'idle', elapsed: 0, remaining: 0, url: '', mimeType: '', error: '' }
+export const initialRecordingState = { phase: 'idle', elapsed: 0, remaining: 0, url: '', mimeType: '', blob: null, uploaded: false, error: '' }
 
 // Browser dependencies are injectable so permission races, timers and cleanup
 // can be exercised without accessing a person's microphone.
@@ -141,7 +141,7 @@ export function createPracticeRecorder(onChange, environment = globalThis) {
           return
         }
         url = environment.URL.createObjectURL(audio)
-        publish({ phase: 'review', url, mimeType: type })
+        publish({ phase: 'review', url, mimeType: type, blob: audio })
       }
       for (const track of stream.getAudioTracks()) {
         const listener = () => { if (run === generation) fail('Your microphone disconnected. Reconnect it and record again.') }
@@ -191,6 +191,13 @@ export function createPracticeRecorder(onChange, environment = globalThis) {
   }
   return {
     start, stop, reset,
+    load(blob) {
+      if (disposed) return
+      reset()
+      if (!blob.size || blob.size > 10 * 1024 * 1024) { publish({ error: 'Choose a recording smaller than 10 MB.' }); return }
+      url = environment.URL.createObjectURL(blob)
+      publish({ phase: 'review', url, mimeType: blob.type, blob, uploaded: true })
+    },
     dispose() { disposed = true; generation++; teardown(); releaseUrl() },
   }
 }

@@ -9,7 +9,7 @@ A resume-centred placement preparation platform built with React, FastAPI, Supab
 - Resume history: reopen up to 50 saved resumes and their analysis. Selecting a historical resume changes the preview; new generation still uses the latest saved resume.
 - Interviews: reopen sessions from the dashboard, continue unfinished sessions, or review saved feedback and transcripts. Server-enforced question limits and optimistic concurrency prevent conflicting writes from silently overwriting answers.
 - Existing tools: role exploration, job-description matching and bullet tailoring, elevator pitches, resume building, and cover letters.
-- Communication practice (first milestone): choose an everyday/interview topic, get a random prompt, or write your own; practise for 60/90/120 seconds with optional 15-second preparation, then replay/download your recording or retry. Audio stays in the current tab. Automatic transcription, scoring and saved attempt history are planned for subsequent milestones.
+- Communication practice: choose a suggested/random/custom topic, record for 60/90/120 seconds (optional preparation), or upload an existing recording. Assess an English answer to receive a transcript, an explained score out of 100, grounded quotations, pace/pause measurements, and a specific next step. Reopen saved attempts and compare retries on the same topic/settings. Audio is sent for processing only after Assess is pressed and is not retained by PrepMate.
 
 Scores are AI rubric estimates, not predictions of hiring outcomes. Task completion records self-reported practice; it does not prove mastery. Interview feedback does not yet automatically revise a roadmap.
 
@@ -34,7 +34,7 @@ Synchronous provider and database work runs in FastAPI's worker threads. Model o
 This repository assumes the existing Supabase tables `profiles`, `resumes`, `roadmaps`, and `interview_sessions` already exist, with UUID primary keys and the fields used in `backend/main.py`. It is an upgrade to the original project, not a complete initial database schema.
 
 1. Open your project's Supabase SQL editor.
-2. Run [`backend/migrations/001_progress.sql`](backend/migrations/001_progress.sql), [`002_limit_database_grants.sql`](backend/migrations/002_limit_database_grants.sql), then [`003_account_deletion.sql`](backend/migrations/003_account_deletion.sql), in full before deploying this release to a new database. All three are already applied to the configured project.
+2. Run [`backend/migrations/001_progress.sql`](backend/migrations/001_progress.sql), [`002_limit_database_grants.sql`](backend/migrations/002_limit_database_grants.sql), [`003_account_deletion.sql`](backend/migrations/003_account_deletion.sql), then [`004_communication_attempts.sql`](backend/migrations/004_communication_attempts.sql), in full before deploying this release to a new database. All four are already applied to the configured project; migration 004 was explicitly approved on 20 October 2026.
 3. Restart the backend and reload the frontend.
 
 The migration adds a `roadmap_task_progress` table with ownership-based RLS, interview completion/version fields, indexes, and creation timestamps if absent. It does not remove existing resumes or plans. It is transactional and can be rerun. If historical records did not have creation timestamps, the added timestamps represent migration time; their original ordering cannot be reconstructed.
@@ -42,6 +42,8 @@ The migration adds a `roadmap_task_progress` table with ownership-based RLS, int
 The configured project passed the 17 October live two-account/anonymous access checks and SQL policy review. The server's privileged key can bypass RLS, so API ownership filters remain essential. Repeat these checks when policies or grants change; offline tests alone do not verify deployed PostgreSQL behavior.
 
 Account deletion: [`003_account_deletion.sql`](backend/migrations/003_account_deletion.sql) changes four ownership foreign keys to cascade when an Auth user is deleted. It removes no rows on application, preserves RLS/grants, and leaves the resume-to-roadmap reference as NO ACTION to block malformed cross-owner deletions. Verification passed 18/18 rollback-only PostgreSQL checks and 13/13 live Auth Admin checks; [details and results](docs/account-deletion-2026-10-17.md).
+
+Communication feedback is saved in a separate owner-readable table. Authenticated clients have SELECT only; the server writes validated results, and Auth account deletion cascades into attempt history. [Implementation, rubric, limits and verification](docs/communication-verification-2026-10-20.md).
 
 ## Local setup (PowerShell)
 
@@ -63,9 +65,13 @@ SUPABASE_SECRET_KEY=your-server-only-key
 GEMINI_API_KEY=your-api-key
 # Optional: override the default model to a model enabled for your account.
 GEMINI_MODEL=your-enabled-model
+# Optional separate audio assessment model; otherwise GEMINI_MODEL is used.
+# COMMUNICATION_MODEL=your-enabled-audio-model
 ```
 
 Keep the Supabase secret key on the backend. Do not prefix it with `VITE_` or commit credentials. Model availability must be verified with your provider account.
+
+Install the updated backend requirements before running communication assessment. `imageio-ffmpeg` supplies the decoder on supported Windows/Linux/macOS wheel platforms. On other platforms set `IMAGEIO_FFMPEG_EXE` to a trusted installed FFmpeg executable. Audio requests are limited to 10 MB and 8–130 decoded seconds, with at least 15 understandable English words. Decoding is bounded and temporary; model output, citations and numeric bounds are validated before a score is saved.
 
 Frontend, in another terminal:
 

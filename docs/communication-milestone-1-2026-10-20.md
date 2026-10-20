@@ -1,5 +1,7 @@
 # Communication practice — recording milestone
 
+Historical recording-only checkpoint. The complete assessment/history/retry flow was subsequently implemented and verified: [current feature report](communication-verification-2026-10-20.md).
+
 The first milestone adds the protected `/communication` page, a sidebar link, and a dashboard toolkit card. It covers topic selection, recording, and playback. There are no backend or database changes, no provider calls, and no audio uploads.
 
 ## Behavior

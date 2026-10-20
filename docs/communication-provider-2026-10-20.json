@@ -1,0 +1,604 @@
+{
+  "checked_at": "2026-10-20T11:30:23.515101+00:00",
+  "audio_source": "Local Windows synthetic speech; no human recordings",
+  "samples": {
+    "first": {
+      "rubric_version": "communication-v1",
+      "score": 84,
+      "summary": "The speaker explains a college project involving a study planner for students, detailing its basic function, technical components, initial design challenges, and future improvement plans in an accessible manner.",
+      "strengths": [
+        "Successfully avoided complex technical jargon to keep the explanation accessible.",
+        "Maintained a logical chronological flow from project creation to troubleshooting.",
+        "Addressed the core topic accurately and concisely."
+      ],
+      "categories": [
+        {
+          "key": "relevance",
+          "label": "Relevance",
+          "maximum": 25,
+          "points": 22,
+          "explanation": "The attempt directly addresses the prompt by explaining a built project (a study planner) in non-technical terms, though it could expand slightly more on how the user interacts with it.",
+          "evidence": [
+            {
+              "segment_index": 0,
+              "quote": "I built a study planner as a college project",
+              "start_seconds": 0.0,
+              "end_seconds": 2.0
+            }
+          ],
+          "improvement": "Include a brief description of a specific feature to make the non-technical explanation even more vivid."
+        },
+        {
+          "key": "structure",
+          "label": "Structure",
+          "maximum": 25,
+          "points": 20,
+          "explanation": "The response follows a logical sequence from introduction of the project to its function, development experience, challenges, and future outlook, featuring a clear main point.",
+          "evidence": [
+            {
+              "segment_index": 1,
+              "quote": "It lets students write down their assignments and see what they need to do",
+              "start_seconds": 3.0,
+              "end_seconds": 7.0
+            }
+          ],
+          "improvement": "Add a concluding sentence that ties the future plans back to the main purpose of helping students."
+        },
+        {
+          "key": "clarity",
+          "label": "Clarity",
+          "maximum": 25,
+          "points": 23,
+          "explanation": "The explanations are generally clear, concise, and successfully avoid overly complex technical jargon, making it very easy for a non-technical audience to understand.",
+          "evidence": [
+            {
+              "segment_index": 1,
+              "quote": "It lets students write down their assignments and see what they need to do",
+              "start_seconds": 3.0,
+              "end_seconds": 7.0
+            }
+          ],
+          "improvement": "Avoid slightly vague phrases like 'different parts connect' by briefly naming the interface and storage in simple terms."
+        },
+        {
+          "key": "supporting_examples",
+          "label": "Supporting examples",
+          "maximum": 15,
+          "points": 9,
+          "explanation": "The speaker mentions general reasons and a challenge regarding design changes, but lacks deeper concrete details or examples about the project's specific workflow.",
+          "evidence": [
+            {
+              "segment_index": 5,
+              "quote": "We changed a few things and it worked better",
+              "start_seconds": 18.0,
+              "end_seconds": 21.0
+            }
+          ],
+          "improvement": "Provide a brief specific example of a design problem that was fixed, such as making buttons easier to find."
+        },
+        {
+          "key": "delivery",
+          "label": "Pace and pauses",
+          "maximum": 10,
+          "points": 10,
+          "explanation": "Pace: 173.8 words/minute (6/6). Long quiet intervals: 0 (4/4). Approximate coaching measures, not confidence or pronunciation scores.",
+          "improvement": "Keep this pace while practising a new topic.",
+          "evidence": [],
+          "pace_points": 6,
+          "pause_points": 4
+        }
+      ],
+      "next_action": "Provide a brief specific example of a design problem that was fixed, such as making buttons easier to find.",
+      "transcript": "I built a study planner as a college project. It lets students write down their assignments and see what they need to do. I worked on the pages and the database. It was a useful experience because I learned how the different parts connect. We had some problems with the design at first. We changed a few things and it worked better. I would like to improve it more in the future.",
+      "segments": [
+        {
+          "start_seconds": 0.0,
+          "end_seconds": 2.0,
+          "text": "I built a study planner as a college project."
+        },
+        {
+          "start_seconds": 3.0,
+          "end_seconds": 7.0,
+          "text": "It lets students write down their assignments and see what they need to do."
+        },
+        {
+          "start_seconds": 7.0,
+          "end_seconds": 9.0,
+          "text": "I worked on the pages and the database."
+        },
+        {
+          "start_seconds": 10.0,
+          "end_seconds": 14.0,
+          "text": "It was a useful experience because I learned how the different parts connect."
+        },
+        {
+          "start_seconds": 15.0,
+          "end_seconds": 17.0,
+          "text": "We had some problems with the design at first."
+        },
+        {
+          "start_seconds": 18.0,
+          "end_seconds": 21.0,
+          "text": "We changed a few things and it worked better."
+        },
+        {
+          "start_seconds": 21.0,
+          "end_seconds": 24.0,
+          "text": "I would like to improve it more in the future."
+        }
+      ],
+      "metrics": {
+        "duration_seconds": 24.85,
+        "long_pauses": [],
+        "pause_measurement": "Approximate quiet intervals of at least 1.5 seconds, excluding leading/trailing silence.",
+        "word_count": 72,
+        "words_per_minute": 173.8,
+        "transcribed_filler_count": 0,
+        "transcribed_fillers": []
+      },
+      "score_label": "AI practice estimate for this attempt",
+      "delivery_rules": "Pace /6: 110\u2013180 wpm = 6; 85\u2013109 or 181\u2013210 = 4; 60\u201384 or 211\u2013240 = 2; otherwise 1. Pauses /4: long quiet intervals occupy \u226410% = 4, \u226420% = 3, \u226435% = 2, otherwise 1. Fillers are shown, not scored. No accent, confidence, or pronunciation grading."
+    },
+    "improved": {
+      "rubric_version": "communication-v1",
+      "score": 100,
+      "summary": "The speaker explains a study planner project built to help classmates manage assignment deadlines. They describe the core functionality, user workflow, backend setup, a specific design challenge regarding information overload, usability testing results, key takeaways, and potential future improvements.",
+      "strengths": [
+        "Successfully translates technical project concepts into relatable, non-technical language.",
+        "Uses a clear narrative arc detailing the problem, solution, testing phase, and lessons learned.",
+        "Provides specific details from user testing to demonstrate practical impact."
+      ],
+      "categories": [
+        {
+          "key": "relevance",
+          "label": "Relevance",
+          "maximum": 25,
+          "points": 25,
+          "explanation": "The speaker directly addresses the prompt by explaining a technical project in plain, non-technical terms suitable for a general audience. They focus on the purpose, design choices, and user experience without getting bogged down in complex jargon.",
+          "evidence": [
+            {
+              "segment_index": 0,
+              "quote": "I built a study planner to help classmates stop missing assignment deadlines",
+              "start_seconds": 0.0,
+              "end_seconds": 4.14
+            }
+          ],
+          "improvement": "Continue maintaining this accessible tone and avoid slipping into technical implementation details when explaining projects to non-technical audiences."
+        },
+        {
+          "key": "structure",
+          "label": "Structure",
+          "maximum": 25,
+          "points": 25,
+          "explanation": "The response follows a logical progression starting with the project's purpose, moving into how it works, discussing a design challenge and user testing, and concluding with lessons learned and future steps.",
+          "evidence": [
+            {
+              "segment_index": 1,
+              "quote": "The main idea is simple, put every deadline in one place and turn it into a weekly plan",
+              "start_seconds": 5.04,
+              "end_seconds": 10.43
+            },
+            {
+              "segment_index": 8,
+              "quote": "I learned that a useful project solves a specific problem and improves through user feedback",
+              "start_seconds": 43.49,
+              "end_seconds": 48.51
+            }
+          ],
+          "improvement": "Maintain this clear organizational framework in future explanations."
+        },
+        {
+          "key": "clarity",
+          "label": "Clarity",
+          "maximum": 25,
+          "points": 25,
+          "explanation": "The explanations are concise, direct, and completely free of confusing technical jargon, making the project's function and value immediately clear.",
+          "evidence": [
+            {
+              "segment_index": 2,
+              "quote": "A student adds an assignment, chooses its deadline, and breaks it into smaller tasks",
+              "start_seconds": 11.23,
+              "end_seconds": 16.79
+            }
+          ],
+          "improvement": "Keep using everyday analogies and straightforward descriptions for technical concepts."
+        },
+        {
+          "key": "supporting_examples",
+          "label": "Supporting examples",
+          "maximum": 15,
+          "points": 15,
+          "explanation": "The speaker provides concrete evidence and a specific scenario involving five classmates, user testing, and screen redesigns to illustrate how the project improved.",
+          "evidence": [
+            {
+              "segment_index": 6,
+              "quote": "We tested it with five classmates, then changed the home screen to show only the next three tasks",
+              "start_seconds": 32.25,
+              "end_seconds": 38.07
+            }
+          ],
+          "improvement": "Continue using specific testing metrics and user feedback examples to substantiate claims about a project's success."
+        },
+        {
+          "key": "delivery",
+          "label": "Pace and pauses",
+          "maximum": 10,
+          "points": 10,
+          "explanation": "Pace: 155.0 words/minute (6/6). Long quiet intervals: 0 (4/4). Approximate coaching measures, not confidence or pronunciation scores.",
+          "improvement": "Keep this pace while practising a new topic.",
+          "evidence": [],
+          "pace_points": 6,
+          "pause_points": 4
+        }
+      ],
+      "next_action": "Continue maintaining this accessible tone and avoid slipping into technical implementation details when explaining projects to non-technical audiences.",
+      "transcript": "I built a study planner to help classmates stop missing assignment deadlines. The main idea is simple, put every deadline in one place and turn it into a weekly plan. A student adds an assignment, chooses its deadline, and breaks it into smaller tasks. I built the interface and connected it to a database that keeps each student's task separate. The hardest decision was how much detail to show. Our first screen displayed every task at once, and students found it confusing. We tested it with five classmates, then changed the home screen to show only the next three tasks. All five could find their next task without help in the second test. I learned that a useful project solves a specific problem and improves through user feedback. Next, I would add reminders and test whether they help students meet deadlines.",
+      "segments": [
+        {
+          "start_seconds": 0.0,
+          "end_seconds": 4.14,
+          "text": "I built a study planner to help classmates stop missing assignment deadlines."
+        },
+        {
+          "start_seconds": 5.04,
+          "end_seconds": 10.43,
+          "text": "The main idea is simple, put every deadline in one place and turn it into a weekly plan."
+        },
+        {
+          "start_seconds": 11.23,
+          "end_seconds": 16.79,
+          "text": "A student adds an assignment, chooses its deadline, and breaks it into smaller tasks."
+        },
+        {
+          "start_seconds": 17.58,
+          "end_seconds": 22.45,
+          "text": "I built the interface and connected it to a database that keeps each student's task separate."
+        },
+        {
+          "start_seconds": 23.23,
+          "end_seconds": 25.86,
+          "text": "The hardest decision was how much detail to show."
+        },
+        {
+          "start_seconds": 26.65,
+          "end_seconds": 31.51,
+          "text": "Our first screen displayed every task at once, and students found it confusing."
+        },
+        {
+          "start_seconds": 32.25,
+          "end_seconds": 38.07,
+          "text": "We tested it with five classmates, then changed the home screen to show only the next three tasks."
+        },
+        {
+          "start_seconds": 38.97,
+          "end_seconds": 42.66,
+          "text": "All five could find their next task without help in the second test."
+        },
+        {
+          "start_seconds": 43.49,
+          "end_seconds": 48.51,
+          "text": "I learned that a useful project solves a specific problem and improves through user feedback."
+        },
+        {
+          "start_seconds": 49.33,
+          "end_seconds": 53.64,
+          "text": "Next, I would add reminders and test whether they help students meet deadlines."
+        }
+      ],
+      "metrics": {
+        "duration_seconds": 54.59,
+        "long_pauses": [],
+        "pause_measurement": "Approximate quiet intervals of at least 1.5 seconds, excluding leading/trailing silence.",
+        "word_count": 141,
+        "words_per_minute": 155.0,
+        "transcribed_filler_count": 0,
+        "transcribed_fillers": []
+      },
+      "score_label": "AI practice estimate for this attempt",
+      "delivery_rules": "Pace /6: 110\u2013180 wpm = 6; 85\u2013109 or 181\u2013210 = 4; 60\u201384 or 211\u2013240 = 2; otherwise 1. Pauses /4: long quiet intervals occupy \u226410% = 4, \u226420% = 3, \u226435% = 2, otherwise 1. Fillers are shown, not scored. No accent, confidence, or pronunciation grading."
+    },
+    "unrelated": {
+      "rubric_version": "communication-v1",
+      "score": 47,
+      "summary": "The speaker describes a favorite quiet beach near their hometown, detailing morning weather, walking along the shore, local fishing boats, a small family cafe, and recommending early visits for relaxation.",
+      "strengths": [
+        "Clear and grammatically correct sentence structure",
+        "Good flow of descriptive details"
+      ],
+      "categories": [
+        {
+          "key": "relevance",
+          "label": "Relevance",
+          "maximum": 25,
+          "points": 0,
+          "explanation": "The speaker completely misses the prompt topic, which asks to explain a project built to someone without a technical background. Instead, the response describes a favorite beach location.",
+          "evidence": [
+            {
+              "segment_index": 0,
+              "quote": "My favorite place to visit is a quiet beach near my hometown",
+              "start_seconds": 0.0,
+              "end_seconds": 3.75
+            }
+          ],
+          "improvement": "Carefully read the prompt before speaking and ensure the content directly answers the question about building a project."
+        },
+        {
+          "key": "structure",
+          "label": "Structure",
+          "maximum": 25,
+          "points": 13,
+          "explanation": "The speech has a logical internal flow with an introductory sentence, descriptive details in the middle, and a concluding thought, but it lacks any opening or ending related to the actual task.",
+          "evidence": [
+            {
+              "segment_index": 5,
+              "quote": "For me, it is a good place to relax after a busy week and spend time with people I care about",
+              "start_seconds": 19.98,
+              "end_seconds": 25.13
+            }
+          ],
+          "improvement": "Structure your response around the assigned prompt by starting with an introduction to the project and ending with a summary of its purpose."
+        },
+        {
+          "key": "clarity",
+          "label": "Clarity",
+          "maximum": 25,
+          "points": 20,
+          "explanation": "The sentences are clear, concise, and easy to understand with virtually no avoidable repetition or confusing phrasings.",
+          "evidence": [
+            {
+              "segment_index": 1,
+              "quote": "In the morning, the weather is cool and the waves are gentle",
+              "start_seconds": 4.13,
+              "end_seconds": 6.96
+            }
+          ],
+          "improvement": "Maintain this clear sentence structure while applying it to the correct topic."
+        },
+        {
+          "key": "supporting_examples",
+          "label": "Supporting examples",
+          "maximum": 15,
+          "points": 4,
+          "explanation": "The speaker provides general reasons and descriptions about the beach (weather, cafe, boats) rather than concrete evidence or reasoning supporting a technical project.",
+          "evidence": [
+            {
+              "segment_index": 3,
+              "quote": "There is a small cafe where my family usually has breakfast",
+              "start_seconds": 11.96,
+              "end_seconds": 15.48
+            }
+          ],
+          "improvement": "Use concrete examples or specific functions of your project to support your explanation."
+        },
+        {
+          "key": "delivery",
+          "label": "Pace and pauses",
+          "maximum": 10,
+          "points": 10,
+          "explanation": "Pace: 175.5 words/minute (6/6). Long quiet intervals: 0 (4/4). Approximate coaching measures, not confidence or pronunciation scores.",
+          "improvement": "Keep this pace while practising a new topic.",
+          "evidence": [],
+          "pace_points": 6,
+          "pause_points": 4
+        }
+      ],
+      "next_action": "Carefully read the prompt before speaking and ensure the content directly answers the question about building a project.",
+      "transcript": "My favorite place to visit is a quiet beach near my hometown. In the morning, the weather is cool and the waves are gentle. I like walking along the shore and watching fishing boats return. There is a small cafe where my family usually has breakfast. I recommend going early because it becomes crowded later. For me, it is a good place to relax after a busy week and spend time with people I care about.",
+      "segments": [
+        {
+          "start_seconds": 0.0,
+          "end_seconds": 3.75,
+          "text": "My favorite place to visit is a quiet beach near my hometown."
+        },
+        {
+          "start_seconds": 4.13,
+          "end_seconds": 6.96,
+          "text": "In the morning, the weather is cool and the waves are gentle."
+        },
+        {
+          "start_seconds": 7.55,
+          "end_seconds": 11.23,
+          "text": "I like walking along the shore and watching fishing boats return."
+        },
+        {
+          "start_seconds": 11.96,
+          "end_seconds": 15.48,
+          "text": "There is a small cafe where my family usually has breakfast."
+        },
+        {
+          "start_seconds": 16.14,
+          "end_seconds": 19.53,
+          "text": "I recommend going early because it becomes crowded later."
+        },
+        {
+          "start_seconds": 19.98,
+          "end_seconds": 25.13,
+          "text": "For me, it is a good place to relax after a busy week and spend time with people I care about."
+        }
+      ],
+      "metrics": {
+        "duration_seconds": 25.98,
+        "long_pauses": [],
+        "pause_measurement": "Approximate quiet intervals of at least 1.5 seconds, excluding leading/trailing silence.",
+        "word_count": 76,
+        "words_per_minute": 175.5,
+        "transcribed_filler_count": 0,
+        "transcribed_fillers": []
+      },
+      "score_label": "AI practice estimate for this attempt",
+      "delivery_rules": "Pace /6: 110\u2013180 wpm = 6; 85\u2013109 or 181\u2013210 = 4; 60\u201384 or 211\u2013240 = 2; otherwise 1. Pauses /4: long quiet intervals occupy \u226410% = 4, \u226420% = 3, \u226435% = 2, otherwise 1. Fillers are shown, not scored. No accent, confidence, or pronunciation grading."
+    },
+    "first_repeat": {
+      "rubric_version": "communication-v1",
+      "score": 79,
+      "summary": "The speaker explains a college project involving a study planner application designed for students to track assignments. They mention working on the interface and database, overcoming design issues, and reflecting on the learning experience.",
+      "strengths": [
+        "Successfully avoided complex programming jargon to suit a non-technical listener.",
+        "Logical chronological flow from project creation to troubleshooting and future goals."
+      ],
+      "categories": [
+        {
+          "key": "relevance",
+          "label": "Relevance",
+          "maximum": 25,
+          "points": 20,
+          "explanation": "The response directly addresses the prompt by explaining a built project (a study planner) in accessible terms suitable for a non-technical audience, maintaining an appropriate focus throughout.",
+          "evidence": [
+            {
+              "segment_index": 1,
+              "quote": "It lets students write down their assignments and see what they need to do",
+              "start_seconds": 3.253,
+              "end_seconds": 6.843
+            }
+          ],
+          "improvement": "Include a brief, jargon-free analogy to make the project even easier for a complete layperson to visualize."
+        },
+        {
+          "key": "structure",
+          "label": "Structure",
+          "maximum": 25,
+          "points": 19,
+          "explanation": "The speaker follows a logical flow starting with an introduction of the project, explaining its function, mentioning development challenges, and ending with future improvements. However, the ending is a bit abrupt.",
+          "evidence": [
+            {
+              "segment_index": 0,
+              "quote": "I built a study planner as a college project",
+              "start_seconds": 0.083,
+              "end_seconds": 2.663
+            },
+            {
+              "segment_index": 6,
+              "quote": "I would like to improve it more in the future",
+              "start_seconds": 21.653,
+              "end_seconds": 24.163
+            }
+          ],
+          "improvement": "Add a stronger closing sentence summarizing the ultimate value of the project to the user."
+        },
+        {
+          "key": "clarity",
+          "label": "Clarity",
+          "maximum": 25,
+          "points": 22,
+          "explanation": "The explanations are very clear and intentionally avoid heavy technical jargon, making it easy for a non-technical person to understand the core function.",
+          "evidence": [
+            {
+              "segment_index": 1,
+              "quote": "It lets students write down their assignments and see what they need to do",
+              "start_seconds": 3.253,
+              "end_seconds": 6.843
+            }
+          ],
+          "improvement": "Avoid using the word 'database' directly or explain it simply as 'the storage system' to stay entirely non-technical."
+        },
+        {
+          "key": "supporting_examples",
+          "label": "Supporting examples",
+          "maximum": 15,
+          "points": 8,
+          "explanation": "The speaker provides a general description of what the project does and mentions a design challenge, but lacks specific details or concrete examples of how users interact with the app.",
+          "evidence": [
+            {
+              "segment_index": 5,
+              "quote": "We changed a few things and it worked better",
+              "start_seconds": 18.593,
+              "end_seconds": 21.003
+            }
+          ],
+          "improvement": "Provide a specific example of a design problem encountered and how it was solved."
+        },
+        {
+          "key": "delivery",
+          "label": "Pace and pauses",
+          "maximum": 10,
+          "points": 10,
+          "explanation": "Pace: 173.8 words/minute (6/6). Long quiet intervals: 0 (4/4). Approximate coaching measures, not confidence or pronunciation scores.",
+          "improvement": "Keep this pace while practising a new topic.",
+          "evidence": [],
+          "pace_points": 6,
+          "pause_points": 4
+        }
+      ],
+      "next_action": "Provide a specific example of a design problem encountered and how it was solved.",
+      "transcript": "I built a study planner as a college project. It lets students write down their assignments and see what they need to do. I worked on the pages and the database. It was a useful experience because I learned how the different parts connect. We had some problems with the design at first. We changed a few things and it worked better. I would like to improve it more in the future.",
+      "segments": [
+        {
+          "start_seconds": 0.083,
+          "end_seconds": 2.663,
+          "text": "I built a study planner as a college project."
+        },
+        {
+          "start_seconds": 3.253,
+          "end_seconds": 6.843,
+          "text": "It lets students write down their assignments and see what they need to do."
+        },
+        {
+          "start_seconds": 7.423,
+          "end_seconds": 9.773,
+          "text": "I worked on the pages and the database."
+        },
+        {
+          "start_seconds": 10.423,
+          "end_seconds": 14.483,
+          "text": "It was a useful experience because I learned how the different parts connect."
+        },
+        {
+          "start_seconds": 15.253,
+          "end_seconds": 17.823,
+          "text": "We had some problems with the design at first."
+        },
+        {
+          "start_seconds": 18.593,
+          "end_seconds": 21.003,
+          "text": "We changed a few things and it worked better."
+        },
+        {
+          "start_seconds": 21.653,
+          "end_seconds": 24.163,
+          "text": "I would like to improve it more in the future."
+        }
+      ],
+      "metrics": {
+        "duration_seconds": 24.85,
+        "long_pauses": [],
+        "pause_measurement": "Approximate quiet intervals of at least 1.5 seconds, excluding leading/trailing silence.",
+        "word_count": 72,
+        "words_per_minute": 173.8,
+        "transcribed_filler_count": 0,
+        "transcribed_fillers": []
+      },
+      "score_label": "AI practice estimate for this attempt",
+      "delivery_rules": "Pace /6: 110\u2013180 wpm = 6; 85\u2013109 or 181\u2013210 = 4; 60\u201384 or 211\u2013240 = 2; otherwise 1. Pauses /4: long quiet intervals occupy \u226410% = 4, \u226420% = 3, \u226435% = 2, otherwise 1. Fillers are shown, not scored. No accent, confidence, or pronunciation grading."
+    }
+  },
+  "checks": [
+    {
+      "name": "first: grounded score and transcript",
+      "passed": true
+    },
+    {
+      "name": "improved: grounded score and transcript",
+      "passed": true
+    },
+    {
+      "name": "unrelated: grounded score and transcript",
+      "passed": true
+    },
+    {
+      "name": "first_repeat: grounded score and transcript",
+      "passed": true
+    },
+    {
+      "name": "Relevant answer receives more relevance points than unrelated speech",
+      "passed": true
+    },
+    {
+      "name": "More specific answer scores at least as well as vague first attempt",
+      "passed": true
+    },
+    {
+      "name": "Repeat score variation within 15 points for this sample",
+      "passed": true
+    }
+  ]
+}

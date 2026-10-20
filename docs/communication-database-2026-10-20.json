@@ -1,0 +1,52 @@
+{
+  "grants": [
+    {
+      "role": "authenticated",
+      "privilege": "SELECT"
+    },
+    {
+      "role": "service_role",
+      "privilege": "DELETE"
+    },
+    {
+      "role": "service_role",
+      "privilege": "INSERT"
+    },
+    {
+      "role": "service_role",
+      "privilege": "REFERENCES"
+    },
+    {
+      "role": "service_role",
+      "privilege": "SELECT"
+    },
+    {
+      "role": "service_role",
+      "privilege": "TRIGGER"
+    },
+    {
+      "role": "service_role",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "role": "service_role",
+      "privilege": "UPDATE"
+    }
+  ],
+  "policies": [
+    {
+      "name": "own_communication_read",
+      "roles": [
+        "authenticated"
+      ],
+      "using": "(auth.uid() = user_id)",
+      "command": "SELECT"
+    }
+  ],
+  "rls_enabled": true,
+  "foreign_keys": [
+    "FOREIGN KEY (previous_attempt_id) REFERENCES communication_attempts(id) ON DELETE SET NULL",
+    "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  ],
+  "remaining_test_users": 0
+}

@@ -3,6 +3,7 @@ import copy
 import io
 import math
 import struct
+import subprocess
 import unittest
 import wave
 from datetime import datetime, timezone
@@ -13,8 +14,9 @@ from uuid import uuid4
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
+from postgrest.exceptions import APIError
 from communication_assessment import (CATEGORIES, ContentFeedback, MAX_UPLOAD,
-    RUBRIC_VERSION, assess_audio, compare_attempts, decode_audio)
+    RUBRIC_VERSION, assess_audio, compare_attempts, decode_audio, ground_evidence)
 from communication_routes import register_communication_routes
 
 USER, OTHER = str(uuid4()), str(uuid4())
@@ -52,6 +54,15 @@ class AudioTests(unittest.TestCase):
         with wave.open(io.BytesIO(wav)) as audio:
             self.assertEqual((audio.getframerate(), audio.getnchannels()), (16000, 1))
 
+    def test_browser_containers_decode_with_real_ffmpeg(self):
+        import imageio_ffmpeg
+        source = wav_bytes()
+        for format_name, codec, extra in [('webm','libopus',[]), ('ogg','libopus',[]), ('mp4','aac',['-movflags','frag_keyframe+empty_moov'])]:
+            with self.subTest(format=format_name):
+                result = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-nostdin','-loglevel','error','-f','wav','-i','pipe:0','-c:a',codec,*extra,'-f',format_name,'pipe:1'],input=source,capture_output=True,timeout=15,check=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+                _, metrics = decode_audio(result.stdout)
+                self.assertAlmostEqual(metrics['duration_seconds'],10,delta=0.2)
+
     def test_silence_and_short_audio_are_rejected_before_model(self):
         for data in [wav_bytes(silent=True), wav_bytes(1), b'not audio', b'RIFFxxxxWAVEbad']:
             generate = Mock()
@@ -82,14 +93,21 @@ class AudioTests(unittest.TestCase):
         self.assertEqual(result['categories'][0]['evidence'][0]['start_seconds'], 0)
         self.assertEqual(result['metrics']['word_count'], 23)
 
-    def test_invented_quote_and_bad_segment_are_rejected(self):
-        for field, value in [('quote', 'I invented a rocket'), ('segment_index', 99)]:
+    def test_invented_quotes_and_paraphrases_are_rejected(self):
+        for field, value in [('quote', 'I invented a rocket'), ('quote', 'We tested it with ten classmates')]:
             generate = generator()
             bad = feedback(); bad['clarity']['evidence'][0][field] = value
             first = {'usable': True, 'language': 'en', 'reason': 'Clear.', 'segments': [{'start_seconds': 0., 'end_seconds': 9., 'text': TEXT}]}
             generate.side_effect = [first, bad]
             with self.subTest(field=field), self.assertRaises(ValueError):
                 assess_audio(wav_bytes(), 'Project', generate)
+
+    def test_punctuation_and_segment_corrections_use_actual_transcript_spans(self):
+        segments = [{'text': 'We tested it, with five classmates.', 'start_seconds': 2., 'end_seconds': 5.}]
+        result = ground_evidence({'quote': 'we tested it with five classmates', 'segment_index': 99}, segments)
+        self.assertEqual(result['quote'], 'We tested it, with five classmates')
+        self.assertEqual(result['segment_index'], 0)
+        self.assertEqual(result['start_seconds'], 2.)
 
     def test_no_score_for_non_speech_wrong_language_or_too_few_words(self):
         for usable, language, text in [(False, 'en', TEXT), (True, 'other', TEXT), (True, 'en', 'hello there')]:
@@ -134,6 +152,8 @@ class Query:
     def execute(self):
         selected = [row for row in self.db.rows if all(row.get(k) == v for k,v in self.filters)]
         if self.action == 'insert':
+            if any(row['id']==self.payload['id'] or (row.get('user_id')==self.payload['user_id'] and row.get('status')=='processing') for row in self.db.rows):
+                raise APIError({'code':'23505','message':'duplicate','details':None,'hint':None})
             selected = [{'created_at': datetime.now(timezone.utc).isoformat(), 'assessment': None, 'error': None, **self.payload}]
             self.db.rows.extend(copy.deepcopy(selected))
         elif self.action == 'update':
@@ -209,6 +229,11 @@ class RouteTests(unittest.TestCase):
         self.db.rows.append({'id':str(uuid4()), 'user_id':USER, 'status':'processing', 'created_at':'2020-01-01T00:00:00+00:00'})
         response = self.client.get('/communication/attempts', headers=self.headers).json()
         self.assertEqual(response['attempts'][0]['status'], 'failed')
+
+    def test_second_active_assessment_is_rejected_without_model_work(self):
+        self.db.rows.append({'id':str(uuid4()),'user_id':USER,'status':'processing','created_at':datetime.now(timezone.utc).isoformat()})
+        self.assertEqual(self.submit().status_code,429)
+        self.worker.assert_not_called()
 
 
 if __name__ == '__main__': unittest.main()

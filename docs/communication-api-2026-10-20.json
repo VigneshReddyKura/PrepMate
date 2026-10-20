@@ -1,0 +1,72 @@
+{
+  "checked_at": "2026-10-20T11:52:59.466466+00:00",
+  "cases": [
+    {
+      "name": "History requires authentication",
+      "passed": true
+    },
+    {
+      "name": "First speech assessment saved",
+      "passed": true
+    },
+    {
+      "name": "Duplicate upload returns identical saved assessment",
+      "passed": true
+    },
+    {
+      "name": "Retry comparison saved",
+      "passed": true
+    },
+    {
+      "name": "History reopens full feedback",
+      "passed": true
+    },
+    {
+      "name": "Other account cannot read detail",
+      "passed": true
+    },
+    {
+      "name": "Other account history is empty",
+      "passed": true
+    },
+    {
+      "name": "Foreign comparison rejected before processing",
+      "passed": true
+    },
+    {
+      "name": "Non-speech receives no score",
+      "passed": true
+    },
+    {
+      "name": "Anonymous table reads denied",
+      "passed": true
+    },
+    {
+      "name": "Foreign direct database read hidden",
+      "passed": true
+    },
+    {
+      "name": "Own direct database read allowed",
+      "passed": true
+    },
+    {
+      "name": "Client cannot forge or remove scores: post",
+      "passed": true
+    },
+    {
+      "name": "Client cannot forge or remove scores: patch",
+      "passed": true
+    },
+    {
+      "name": "Client cannot forge or remove scores: delete",
+      "passed": true
+    }
+  ],
+  "saved_scores": {
+    "first": 79,
+    "retry": 100
+  },
+  "browser_account_pending_cleanup": false,
+  "second_account_cleanup": true,
+  "cleanup": true
+}
