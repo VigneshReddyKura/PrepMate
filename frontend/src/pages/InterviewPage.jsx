@@ -1,314 +1,221 @@
 import { useState, useRef, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
-import { API_URL, apiFetch, requestJSON } from '../api'
+import { requestJSON } from '../api'
+import { formatSavedDateTime } from '../dates'
+import { draftKey, readDraft, interviewView, interviewReport } from '../interview'
 
-function InterviewPage() {
+const primary = 'rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50'
+const secondary = 'rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium hover:bg-gray-50 disabled:opacity-50'
+const field = 'w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500'
+const post = (path, body) => requestJSON(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+
+export default function InterviewPage() {
   const [params, setParams] = useSearchParams()
-  const savedSession = params.get('session')
-  const [stage, setStage] = useState(savedSession ? 'loading' : 'setup')
+  const selected = params.get('session')
+  const [session, setSession] = useState(null)
+  const [stage, setStage] = useState(selected ? 'loading' : 'setup')
   const [targetRole, setTargetRole] = useState('')
   const [interviewType, setInterviewType] = useState('technical')
-  const [sessionId, setSessionId] = useState(null)
-  const [transcript, setTranscript] = useState([])
-  const [answer, setAnswer] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [draft, setDraft] = useState({ text: '', requestId: '' })
+  const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
-  const [feedback, setFeedback] = useState(null)
-  const bottomRef = useRef(null)
+  const [history, setHistory] = useState([])
+  const [historyError, setHistoryError] = useState('')
+  const [historyLoading, setHistoryLoading] = useState(true)
+  const [reload, setReload] = useState(0)
+  const generation = useRef(0)
+  const operation = useRef(false)
+  const bottom = useRef(null)
+  const key = draftKey(localStorage.getItem('access_token') || '', selected)
+  const view = interviewView(session || {})
 
   useEffect(() => {
-    if (!savedSession) return
-    let active = true
-    requestJSON(`/interviews/${savedSession}`).then(data => {
-      if (!active) return
-      const session = data.interview
-      setSessionId(session.id); setTranscript(session.transcript); setFeedback(session.feedback)
-      setStage(session.feedback ? 'feedback' : session.completed ? 'ending' : 'interview')
-      setMessage('')
-    }).catch(err => { if (active) { setMessage(err.message); setStage('load-error') } })
-    return () => { active = false }
-  }, [savedSession])
+    const epoch = ++generation.current
+    operation.current = false
+    // Reset alongside the saved-state read; ignore results from an older route.
+    Promise.resolve().then(async () => {
+      if (generation.current !== epoch) return
+      setMessage(''); setBusy(''); setSession(null)
+      if (!selected) {
+        setStage('setup'); setHistoryLoading(true); setHistoryError('')
+        try {
+          const data = await requestJSON('/interviews')
+          if (generation.current === epoch) setHistory(data.interviews)
+        } catch (error) { if (generation.current === epoch) setHistoryError(error.message) }
+        finally { if (generation.current === epoch) setHistoryLoading(false) }
+        return
+      }
+      setStage('loading')
+      try {
+        const { interview } = await requestJSON(`/interviews/${selected}`)
+        if (generation.current !== epoch) return
+        const stored = key ? readDraft(sessionStorage, key) : null
+        // A saved request may have succeeded just before a refresh or a lost response.
+        const acknowledged = stored && interview.transcript.some(turn => turn.request_id === stored.requestId)
+        setDraft(!acknowledged && stored ? stored : { text: '', requestId: '' })
+        if (acknowledged && key) { try { sessionStorage.removeItem(key) } catch { /* Storage may be disabled. */ } }
+        setSession(interview); setStage(interviewView(interview).stage)
+      } catch (error) {
+        if (generation.current === epoch) { setMessage(error.message); setStage('load-error') }
+      }
+    })
+    return () => { generation.current += 1 }
+  }, [selected, reload, key])
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [transcript, loading])
+  useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [session, busy])
 
-  const handleStart = async () => {
-    if (!targetRole) { setMessage('Please enter a target role'); return }
-    const token = localStorage.getItem('access_token')
-    setLoading(true); setMessage('')
+  function saveDraft(next) {
+    setDraft(next)
+    if (key) {
+      try {
+        if (next.text) sessionStorage.setItem(key, JSON.stringify(next))
+        else sessionStorage.removeItem(key)
+      } catch { /* The interview remains usable when browser storage is disabled. */ }
+    }
+  }
+
+  async function act(kind) {
+    if (operation.current) return
+    if (kind === 'start' && !targetRole.trim()) { setMessage('Enter a target role to begin.'); return }
+    operation.current = true
+    const epoch = generation.current
+    setBusy(kind); setMessage('')
+    const submitted = view.pending ? view.transcript.at(-1) : { content: draft.text.trim(), request_id: draft.requestId }
+    const current = () => generation.current === epoch
     try {
-      const response = await apiFetch(`${API_URL}/start-interview`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ target_role: targetRole, interview_type: interviewType }),
-      })
-      const data = await response.json()
-      if (data.success) { setSessionId(data.session_id); setTranscript(data.transcript); setStage('interview'); setParams({ session: data.session_id }) }
-      else { setMessage('Failed: ' + data.error) }
-    } catch { setMessage('Could not reach backend') }
-    setLoading(false)
+      if (kind === 'start') {
+        const data = await post('/start-interview', { target_role: targetRole.trim(), interview_type: interviewType })
+        if (current()) setParams({ session: data.session_id })
+      } else if (kind === 'answer') {
+        const data = await post('/interview-message', { session_id: selected, answer: submitted.content,
+          request_id: submitted.request_id || undefined, expected_version: session.version })
+        if (current()) {
+          const next = { ...session, transcript: data.transcript, completed: data.is_complete, version: data.version }
+          setSession(next); setStage(interviewView(next).stage)
+          if (!draft.text || draft.requestId === submitted.request_id) saveDraft({ text: '', requestId: '' })
+        }
+      } else {
+        setStage('ending')
+        const data = await post('/end-interview', { session_id: selected })
+        if (current()) { setSession({ ...session, completed: true, feedback: data.feedback }); setStage('feedback') }
+      }
+    } catch (error) {
+      if (!current()) return
+      setMessage(error.message)
+      // Read the durable state after a failed response; never blindly replay an answer.
+      if (kind !== 'start') {
+        try {
+          const { interview } = await requestJSON(`/interviews/${selected}`)
+          if (!current()) return
+          setSession(interview); setStage(interviewView(interview).stage)
+          if (kind === 'answer' && interview.transcript.some(turn => submitted.request_id
+            ? turn.request_id === submitted.request_id : turn.role === 'candidate' && turn.content === submitted.content)) {
+            if (!draft.text || draft.requestId === submitted.request_id) saveDraft({ text: '', requestId: '' })
+          }
+        } catch { /* Keep the transcript and draft visible until the connection returns. */ }
+      }
+    } finally {
+      if (current()) { setBusy(''); operation.current = false }
+    }
   }
 
-  const handleSendAnswer = async () => {
-    if (!answer.trim()) return
-    const token = localStorage.getItem('access_token')
-    setLoading(true)
-    try {
-      const response = await apiFetch(`${API_URL}/interview-message`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ session_id: sessionId, answer }),
-      })
-      const data = await response.json()
-      if (data.success) { setTranscript(data.transcript); setAnswer(''); if (data.is_complete) { setStage('ending') } }
-      else { setMessage('Failed: ' + data.error) }
-    } catch { setMessage('Could not reach backend') }
-    setLoading(false)
+  function download() {
+    const url = URL.createObjectURL(new Blob([interviewReport(session)], { type: 'text/plain;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url; link.download = `prepmate-interview-${selected}.txt`; link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  const handleEndInterview = async () => {
-    const token = localStorage.getItem('access_token')
-    setLoading(true)
-    try {
-      const response = await apiFetch(`${API_URL}/end-interview`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ session_id: sessionId }),
-      })
-      const data = await response.json()
-      if (data.success) { setFeedback(data.feedback); setStage('feedback') }
-      else { setMessage('Failed: ' + data.error) }
-    } catch { setMessage('Could not reach backend') }
-    setLoading(false)
-  }
-
-  const resetInterview = () => {
-    setParams({})
-    setStage('setup'); setSessionId(null); setTranscript([]); setFeedback(null); setAnswer(''); setTargetRole('')
-  }
-
-  if (stage === 'loading' || stage === 'load-error') {
-    return <Layout><p role={stage === 'load-error' ? 'alert' : 'status'}>{stage === 'load-error' ? message : 'Loading your interview…'}</p>
-      {stage === 'load-error' && <button onClick={resetInterview} className="mt-4 text-indigo-700 underline">Start another interview</button>}
-    </Layout>
-  }
-
-  if (stage === 'setup') {
-    return (
-      <Layout>
-        <div className="mb-6">
+  return <Layout>
+    <div className="max-w-4xl space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
           <h1 className="text-2xl font-bold text-gray-900">Mock Interview</h1>
-          <p className="text-sm text-gray-500 mt-1">Practice with an AI interviewer tailored to your resume and target role</p>
+          <p className="mt-1 text-sm text-gray-500">{selected
+            ? `${view.context.target_role || 'Saved interview'}${view.context.interview_type ? ` · ${view.context.interview_type}` : ''}`
+            : 'Practise with questions tailored to your resume and target role.'}</p>
+          {session?.created_at && <p className="mt-1 text-xs text-gray-500">{formatSavedDateTime(session.created_at) || 'Date unavailable'}</p>}
         </div>
-
-        <div className="bg-white border border-gray-200/80 rounded-xl shadow-sm p-6 max-w-xl animate-fade-in">
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Target role</label>
-            <input 
-              type="text" 
-              placeholder="e.g. Backend Developer" 
-              value={targetRole} 
-              onChange={(e) => setTargetRole(e.target.value)} 
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all duration-200" 
-            />
-          </div>
-          <div className="mb-6">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Interview type</label>
-            <select 
-              value={interviewType} 
-              onChange={(e) => setInterviewType(e.target.value)} 
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all duration-200 bg-white"
-            >
-              <option value="technical">Technical</option>
-              <option value="behavioral">Behavioral</option>
-              <option value="mixed">Mixed (Technical + Behavioral)</option>
-            </select>
-          </div>
-          <button 
-            onClick={handleStart} 
-            disabled={loading} 
-            className="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-all duration-200 disabled:opacity-60 flex items-center justify-center gap-2"
-          >
-            {loading ? <span className="spinner"></span> : 'Start Interview'}
-          </button>
-          {message && <p className="text-sm text-red-600 mt-4 text-center font-medium">{message}</p>}
+        {selected && <button disabled={!!busy} className={secondary} onClick={() => setParams({})}>All interviews</button>}
+      </header>
+      {message && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <p>{message}</p>
+        {selected && <p className="mt-2">Your saved interview is kept. Retry below, or <button disabled={!!busy} className="underline" onClick={() => setReload(n => n + 1)}>reload saved interview</button>.</p>}
+        {!selected && <p className="mt-2">If starting timed out, refresh your saved interviews before starting again.</p>}
+      </div>}
+      {stage === 'loading' && <p role="status">Loading your saved interview…</p>}
+      {stage === 'load-error' && <button className={primary} onClick={() => setReload(n => n + 1)}>Retry loading</button>}
+      {stage === 'setup' && <>
+        <form className="rounded-xl border border-gray-200 bg-white p-6 space-y-5 max-w-xl" onSubmit={event => { event.preventDefault(); act('start') }}>
+          <div><label htmlFor="target-role" className="block text-sm font-medium mb-2">Target role</label>
+            <input id="target-role" required maxLength={200} disabled={!!busy} className={field} placeholder="e.g. Backend Developer" value={targetRole} onChange={event => setTargetRole(event.target.value)} /></div>
+          <div><label htmlFor="interview-type" className="block text-sm font-medium mb-2">Interview type</label>
+            <select id="interview-type" disabled={!!busy} className={field} value={interviewType} onChange={event => setInterviewType(event.target.value)}>
+              <option value="technical">Technical</option><option value="behavioral">Behavioral</option><option value="mixed">Mixed (Technical + Behavioral)</option>
+            </select></div>
+          <p className="text-sm text-gray-500">Up to 8 questions. Each submitted answer is saved before the next question is generated. You can return later or finish early for feedback.</p>
+          <button className={primary} disabled={!!busy}>{busy ? 'Preparing your interview…' : 'Start interview'}</button>
+        </form>
+        <section className="rounded-xl border border-gray-200 bg-white p-5">
+          <div className="flex justify-between gap-3"><h2 className="font-semibold">Saved interviews</h2><button disabled={!!busy} className="text-sm text-indigo-700 underline" onClick={() => setReload(n => n + 1)}>Refresh</button></div>
+          {historyLoading ? <p className="mt-4 text-sm" role="status">Loading interviews…</p>
+            : historyError ? <p role="alert" className="mt-4 text-sm text-red-700">{historyError}</p>
+            : !history.length ? <p className="mt-4 text-sm text-gray-500">Your interviews and reports will appear here.</p>
+            : <ul className="mt-3 divide-y divide-gray-100">{history.map(item => <li key={item.id}>
+              <button disabled={!!busy} onClick={() => setParams({ session: item.id })} className="w-full py-4 text-left flex flex-wrap justify-between gap-2 hover:text-indigo-700">
+                <span className="min-w-0"><span className="block font-medium break-words">{item.target_role || 'Mock interview'}{item.interview_type ? ` · ${item.interview_type}` : ''}</span>
+                  <span className="block mt-1 text-xs text-gray-500">{formatSavedDateTime(item.created_at) || 'Date unavailable'} · {item.answer_count} answers</span></span>
+                <span className="text-sm">{item.has_feedback ? `View report · ${item.score}/100` : item.completed ? 'Get report →' : 'Continue →'}</span>
+              </button></li>)}</ul>}
+          {history.length === 50 && <p className="mt-3 text-xs text-gray-500">Showing your latest 50 interviews.</p>}
+        </section>
+      </>}
+      {(stage === 'interview' || stage === 'ending') && session && <section className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+        <div className="border-b border-gray-100 px-5 py-3 text-xs text-gray-500">{view.answers} of 8 answers saved{stage === 'ending' ? ' · Ready for assessment' : ''}</div>
+        <div className="max-h-[55vh] overflow-y-auto p-4 sm:p-6 space-y-5" aria-label="Interview transcript">
+          {view.transcript.map((turn, index) => <div key={index} className={`flex flex-col ${turn.role === 'candidate' ? 'items-end' : 'items-start'}`}>
+            <span className="mb-1 text-xs text-gray-500">{turn.role === 'candidate' ? 'You · Saved' : 'Interviewer'}</span>
+            <p className={`max-w-[95%] sm:max-w-[85%] whitespace-pre-wrap break-words rounded-2xl p-4 text-sm leading-relaxed ${turn.role === 'candidate' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-800'}`}>{turn.content}</p>
+          </div>)}<div ref={bottom} />
         </div>
-      </Layout>
-    )
-  }
-
-  if (stage === 'interview' || stage === 'ending') {
-    return (
-      <Layout>
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Mock Interview</h1>
-            <p className="text-xs text-gray-400 mt-0.5">{targetRole ? `Role: ${targetRole} (${interviewType})` : 'Saved interview'}</p>
-          </div>
-          <button onClick={resetInterview} className="text-xs text-gray-400 hover:text-gray-600 underline">
-            Cancel
-          </button>
+        <div className="border-t border-gray-100 p-4 space-y-3">
+          {busy && <p role="status" className="text-sm text-indigo-700">{busy === 'assess' ? 'Assessing your answers and preparing your report…' : 'Saving your answer and preparing the next question…'}</p>}
+          {stage === 'interview' && (view.pending ? <>
+            <p className="text-sm text-gray-600">Your latest answer is saved. Continue to generate the interviewer’s reply.</p>
+            <button className={primary} disabled={!!busy} onClick={() => act('answer')}>Retry interviewer reply</button>
+            {draft.text && <p className="text-sm text-gray-600">Your separate unsent draft is kept for the next question. <button className="underline" disabled={!!busy} onClick={() => saveDraft({ text: '', requestId: '' })}>Clear unsent draft</button></p>}
+          </> : <>
+            <label htmlFor="interview-answer" className="block text-sm font-medium">Your answer</label>
+            <textarea id="interview-answer" rows={4} maxLength={15000} disabled={!!busy} className={`${field} resize-y`} value={draft.text}
+              placeholder="Explain your reasoning and include a concrete example…"
+              onChange={event => saveDraft({ text: event.target.value, requestId: crypto.randomUUID() })}
+              onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && draft.text.trim() && !busy) { event.preventDefault(); act('answer') } }} />
+            <div className="flex flex-wrap items-center gap-3"><button className={primary} disabled={!!busy || !draft.text.trim()} onClick={() => act('answer')}>Send answer</button>
+              <span className="text-xs text-gray-500">Ctrl + Enter to send · {draft.text.length}/15,000</span></div>
+          </>)}
+          {stage === 'ending' && <p className="text-sm text-gray-600">Your answers are saved. Generate your score and actionable feedback; you can retry if assessment fails.</p>}
+          {(stage === 'ending' || view.answers > 0) && <div>
+            <button className={stage === 'ending' ? primary : secondary} disabled={!!busy || (stage === 'interview' && !!draft.text.trim())} onClick={() => act('assess')}>
+              {busy === 'assess' ? 'Preparing report…' : stage === 'ending' ? 'Assess my interview' : 'Finish interview & assess'}
+            </button>
+            {stage === 'interview' && <p className="mt-2 text-xs text-gray-500">Finishing closes the interview. Feedback covers submitted answers only.{draft.text.trim() ? ' Send or clear your draft first.' : ''}</p>}
+          </div>}
         </div>
-
-        <div className="bg-white border border-gray-200/80 rounded-xl shadow-sm max-w-3xl flex flex-col h-[580px] animate-fade-in">
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            {transcript.map((msg, i) => (
-              <div key={i} className={`flex flex-col animate-fade-in ${msg.role === 'candidate' ? 'items-end' : 'items-start'}`}>
-                <span className="text-[11px] font-medium text-gray-400 mb-1 px-1">
-                  {msg.role === 'candidate' ? 'You' : 'Interviewer'}
-                </span>
-                <div 
-                  className={`max-w-[85%] px-4 py-3 text-sm shadow-xs leading-relaxed ${
-                    msg.role === 'candidate' 
-                      ? 'bg-indigo-600 text-white rounded-2xl rounded-tr-xs' 
-                      : 'bg-gray-100/90 text-gray-800 rounded-2xl rounded-tl-xs border border-gray-200/50'
-                  }`}
-                >
-                  {msg.content}
-                </div>
-              </div>
-            ))}
-
-            {loading && (
-              <div className="flex flex-col items-start animate-fade-in">
-                <span className="text-[11px] font-medium text-gray-400 mb-1 px-1">Interviewer</span>
-                <div className="bg-gray-100/90 text-gray-500 rounded-2xl rounded-tl-xs px-4 py-3 text-sm flex items-center gap-2 border border-gray-200/50">
-                  <span className="spinner w-4 h-4"></span>
-                  <span>Interviewer is thinking...</span>
-                </div>
-              </div>
-            )}
-            <div ref={bottomRef} />
-          </div>
-
-          <div className="border-t border-gray-100 p-4 bg-gray-50/50 rounded-b-xl">
-            {stage === 'interview' ? (
-              <div className="flex gap-3">
-                <input 
-                  type="text" 
-                  placeholder="Type your answer..." 
-                  value={answer} 
-                  onChange={(e) => setAnswer(e.target.value)} 
-                  onKeyDown={(e) => e.key === 'Enter' && !loading && handleSendAnswer()} 
-                  className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all duration-200" 
-                />
-                <button 
-                  onClick={handleSendAnswer} 
-                  disabled={loading || !answer.trim()} 
-                  className="bg-indigo-600 text-white p-2.5 rounded-xl hover:bg-indigo-700 active:scale-95 transition-all duration-200 disabled:opacity-50 flex items-center justify-center"
-                  aria-label="Send answer"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="1.5">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
-                  </svg>
-                </button>
-              </div>
-            ) : (
-              <button 
-                onClick={handleEndInterview} 
-                disabled={loading} 
-                className="w-full bg-indigo-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl hover:bg-indigo-700 active:scale-[0.99] transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {loading ? <span className="spinner"></span> : 'Get My Interview Feedback'}
-              </button>
-            )}
-          </div>
-        </div>
-      </Layout>
-    )
-  }
-
-  if (stage === 'feedback' && feedback) {
-    return (
-      <Layout>
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">Interview Feedback</h1>
-        <div className="bg-white border border-gray-200/80 rounded-xl shadow-sm p-6 max-w-3xl animate-fade-in">
-          <div className="flex items-center gap-6 mb-8">
-            <div className="relative w-24 h-24 flex items-center justify-center flex-shrink-0">
-              <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                <circle
-                  cx="50" cy="50" r="40"
-                  stroke="currentColor" strokeWidth="8" fill="transparent"
-                  className="text-gray-200"
-                />
-                <circle
-                  cx="50" cy="50" r="40"
-                  stroke="currentColor" strokeWidth="8" fill="transparent"
-                  strokeDasharray="251.3"
-                  strokeDashoffset={251.3 - (feedback.score / 100) * 251.3}
-                  className={`transition-all duration-1000 ease-out ${
-                    feedback.score >= 80 ? 'text-emerald-500' : 
-                    feedback.score >= 50 ? 'text-amber-500' : 'text-red-500'
-                  }`}
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-bold text-gray-900">{feedback.score}</span>
-              </div>
-            </div>
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Overall Score</div>
-              <p className="text-sm text-gray-700 leading-relaxed">{feedback.overall_feedback}</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-            <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-5">
-              <h3 className="text-sm font-semibold text-emerald-900 mb-4 flex items-center gap-2">
-                <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                Strengths
-              </h3>
-              <ul className="space-y-3">
-                {feedback.strengths.map((s, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-emerald-800">
-                    <span className="text-emerald-500 mt-0.5">•</span>
-                    <span>{s}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-5">
-              <h3 className="text-sm font-semibold text-amber-900 mb-4 flex items-center gap-2">
-                <svg className="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" />
-                </svg>
-                Areas to Improve
-              </h3>
-              <ul className="space-y-3">
-                {feedback.areas_to_improve.map((a, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-amber-800">
-                    <span className="text-amber-500 mt-0.5">•</span>
-                    <span>{a}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          <details className="mb-6 rounded-xl border border-gray-200 p-4">
-            <summary className="cursor-pointer text-sm font-semibold">Review interview transcript</summary>
-            <div className="mt-4 space-y-3">{transcript.map((turn, index) => <div key={index}>
-              <p className="text-xs font-semibold text-indigo-600">{turn.role === 'candidate' ? 'You' : 'Interviewer'}</p>
-              <p className="text-sm text-gray-700 whitespace-pre-wrap mt-1">{turn.content}</p>
-            </div>)}</div>
-          </details>
-          <button
-            onClick={resetInterview} 
-            className="border border-gray-200 text-gray-700 text-sm font-medium px-4 py-2.5 rounded-xl hover:bg-gray-50 active:scale-[0.99] transition-all duration-200"
-          >
-            Start Another Interview
-          </button>
-        </div>
-      </Layout>
-    )
-  }
-
-  return null
+      </section>}
+      {stage === 'feedback' && session?.feedback && <section className="rounded-xl border border-gray-200 bg-white p-5 sm:p-7 space-y-6">
+        <div><h2 className="text-lg font-semibold">Your interview report</h2><p className="mt-1 text-sm text-gray-500">Saved · Based on {view.answers} answered questions</p></div>
+        <div className="flex flex-col sm:flex-row gap-5"><p className="text-4xl font-bold text-indigo-700 shrink-0">{session.feedback.score}<span className="text-base text-gray-500">/100</span></p>
+          <p className="text-sm leading-relaxed whitespace-pre-wrap">{session.feedback.overall_feedback}</p></div>
+        <p className="text-xs text-gray-500">AI practice feedback reflects these written answers. It does not measure speaking confidence or predict hiring decisions.</p>
+        <div className="grid sm:grid-cols-2 gap-5">{[['Strengths', session.feedback.strengths], ['Practise next', session.feedback.areas_to_improve]].map(([title, items]) => <div key={title} className="rounded-xl border border-gray-200 p-4">
+          <h3 className="font-semibold mb-3">{title}</h3><ul className="list-disc pl-5 space-y-3 text-sm leading-relaxed">{items.map((text, index) => <li key={index}>{text}</li>)}</ul>
+        </div>)}</div>
+        <details className="rounded-xl border border-gray-200 p-4"><summary className="cursor-pointer text-sm font-semibold">Review interview transcript</summary>
+          <div className="mt-4 space-y-4">{view.transcript.map((turn, index) => <div key={index}><p className="text-xs font-semibold text-indigo-700">{turn.role === 'candidate' ? 'You' : 'Interviewer'}</p><p className="mt-1 text-sm whitespace-pre-wrap break-words">{turn.content}</p></div>)}</div>
+        </details>
+        <div className="flex flex-wrap gap-3"><button className={secondary} onClick={download}>Download report</button><button className={primary} onClick={() => setParams({})}>Back to saved interviews</button></div>
+      </section>}
+    </div>
+  </Layout>
 }
-
-export default InterviewPage

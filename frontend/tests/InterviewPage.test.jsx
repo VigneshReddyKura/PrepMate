@@ -1,0 +1,168 @@
+import { beforeEach, afterEach, test, expect, vi } from 'vitest'
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import InterviewPage from '../src/pages/InterviewPage'
+import { draftKey } from '../src/interview'
+
+const ID = '44444444-4444-4444-8444-444444444444'
+const token = `header.${btoa(JSON.stringify({ sub: 'test-user' }))}.signature`
+let db, failReply, failAssessment, failLoad, delayAssessment, fetchMock
+const copy = value => JSON.parse(JSON.stringify(value))
+const response = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
+const feedback = { score: 73, overall_feedback: 'Your API example explained ownership clearly; cover index tradeoffs next.',
+  strengths: ['Clear explanation of authorization'], areas_to_improve: ['Compare the cost of reads and writes when indexing'] }
+const mount = (path = `/interview?session=${ID}`) => render(<MemoryRouter initialEntries={[path]}><InterviewPage /></MemoryRouter>)
+
+beforeEach(() => {
+  sessionStorage.clear(); localStorage.clear(); localStorage.setItem('access_token', token)
+  Element.prototype.scrollIntoView = vi.fn()
+  failReply = false; failAssessment = false; failLoad = false; delayAssessment = null
+  db = { id: ID, transcript: [{ role: 'interviewer', content: 'How do you protect task ownership?',
+    context: { target_role: 'Backend Developer', interview_type: 'mixed' } }],
+  completed: false, version: 0, feedback: null, created_at: '2026-10-23T09:00:00Z' }
+  fetchMock = vi.fn(async (url, options = {}) => {
+    const path = new URL(url).pathname
+    const body = options.body ? JSON.parse(options.body) : null
+    if (path === '/interviews') return response({ success: true, interviews: [{ id: ID, target_role: 'Backend Developer', interview_type: 'mixed', created_at: db.created_at,
+      answer_count: db.transcript.filter(t => t.role === 'candidate').length, completed: db.completed, has_feedback: !!db.feedback, score: db.feedback?.score }] })
+    if (path === `/interviews/${ID}`) {
+      if (failLoad) return response({ success: false, error: 'Could not load your saved interview.' }, 503)
+      return response({ success: true, interview: copy(db) })
+    }
+    if (path === '/start-interview') return response({ success: true, session_id: ID })
+    if (path === '/interview-message') {
+      if (!db.transcript.some(t => t.request_id === body.request_id)) {
+        db.transcript.push({ role: 'candidate', content: body.answer, request_id: body.request_id }); db.version++
+      }
+      if (failReply) return response({ success: false, error: 'The interviewer is temporarily unavailable.' }, 502)
+      db.transcript.push({ role: 'interviewer', content: 'How did you test that?' }); db.version++
+      return response({ success: true, transcript: copy(db.transcript), is_complete: false, version: db.version })
+    }
+    if (path === '/end-interview') {
+      db.completed = true
+      if (failAssessment) return response({ success: false, error: 'Assessment is temporarily unavailable.' }, 502)
+      if (delayAssessment) await delayAssessment
+      db.feedback = copy(feedback)
+      return response({ success: true, feedback })
+    }
+    throw new Error('Unexpected request: ' + path)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+})
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+
+test('failed interviewer reply stays saved, visible, discoverable and recoverable after leaving', async () => {
+  mount()
+  const input = await screen.findByLabelText('Your answer')
+  fireEvent.change(input, { target: { value: 'I filter every query by the authenticated user ID.\nI test other-user access.' } })
+  failReply = true
+  fireEvent.click(screen.getByRole('button', { name: 'Send answer' }))
+  await screen.findByText('The interviewer is temporarily unavailable.')
+  await screen.findByRole('button', { name: 'Retry interviewer reply' })
+  expect(screen.getByText(/I filter every query/).textContent).toContain('\n')
+  expect(screen.queryByLabelText('Your answer')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'All interviews' }))
+  await screen.findByText('Saved interviews')
+  fireEvent.click(await screen.findByRole('button', { name: /Backend Developer.*Continue/ }))
+  await screen.findByRole('button', { name: 'Retry interviewer reply' })
+  failReply = false
+  fireEvent.click(screen.getByRole('button', { name: 'Retry interviewer reply' }))
+  await screen.findByText('How did you test that?')
+  expect(db.transcript.filter(t => t.role === 'candidate')).toHaveLength(1)
+  expect((await screen.findByLabelText('Your answer')).value).toBe('')
+})
+
+test('assessment failure is visible, survives remount, retries and reopens the same report', async () => {
+  db.transcript.push({ role: 'candidate', content: 'I filter each query by the current user.' }, { role: 'interviewer', content: 'Explain index tradeoffs.' })
+  let page = mount()
+  await screen.findByLabelText('Your answer')
+  failAssessment = true
+  fireEvent.click(screen.getByRole('button', { name: 'Finish interview & assess' }))
+  await screen.findByText('Assessment is temporarily unavailable.')
+  await screen.findByRole('button', { name: 'Assess my interview' })
+  page.unmount(); page = mount()
+  await screen.findByRole('button', { name: 'Assess my interview' })
+  expect(screen.queryByLabelText('Your answer')).toBeNull()
+  failAssessment = false
+  fireEvent.click(screen.getByRole('button', { name: 'Assess my interview' }))
+  await screen.findByText('Your interview report')
+  expect(screen.getByText('Clear explanation of authorization')).toBeTruthy()
+  expect(screen.getByText('73')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Download report' })).toBeTruthy()
+  page.unmount(); mount()
+  await screen.findByText('Your interview report')
+  fireEvent.click(screen.getByRole('button', { name: 'Back to saved interviews' }))
+  expect(await screen.findByRole('button', { name: /View report · 73\/100/ })).toBeTruthy()
+})
+
+test('unsent multiline draft survives navigation and refresh without submitting it', async () => {
+  let page = mount()
+  fireEvent.change(await screen.findByLabelText('Your answer'), { target: { value: 'Draft reasoning\nConcrete example' } })
+  expect(screen.getByRole('button', { name: 'Send answer' }).disabled).toBe(false)
+  page.unmount(); page = mount()
+  expect((await screen.findByLabelText('Your answer')).value).toBe('Draft reasoning\nConcrete example')
+  expect(db.transcript).toHaveLength(1)
+  expect(sessionStorage.getItem(draftKey(token, ID))).toContain('Draft reasoning')
+  page.unmount()
+})
+
+test('a lost success response is reconciled from the saved transcript without retaining a duplicate draft', async () => {
+  const key = draftKey(token, ID)
+  sessionStorage.setItem(key, JSON.stringify({ text: 'Already saved', requestId: 'request-one' }))
+  db.transcript.push({ role: 'candidate', content: 'Already saved', request_id: 'request-one' }, { role: 'interviewer', content: 'Next question?' })
+  mount()
+  expect((await screen.findByLabelText('Your answer')).value).toBe('')
+  expect(sessionStorage.getItem(key)).toBeNull()
+  expect(screen.getByText('Already saved')).toBeTruthy()
+})
+
+test('saved interview load error has a working retry', async () => {
+  failLoad = true
+  mount()
+  await screen.findByRole('alert')
+  failLoad = false
+  fireEvent.click(screen.getByRole('button', { name: 'Retry loading' }))
+  expect(await screen.findByLabelText('Your answer')).toBeTruthy()
+})
+
+test('an assessment in flight cannot double-submit and does not update an unmounted page', async () => {
+  db.transcript.push({ role: 'candidate', content: 'My answer' }, { role: 'interviewer', content: 'Next question?' })
+  let finish
+  delayAssessment = new Promise(resolve => { finish = resolve })
+  const page = mount()
+  await screen.findByLabelText('Your answer')
+  fireEvent.click(screen.getByRole('button', { name: 'Finish interview & assess' }))
+  expect((await screen.findByRole('button', { name: 'Preparing report…' })).disabled).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Preparing report…' }))
+  expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/end-interview'))).toHaveLength(1)
+  page.unmount()
+  finish()
+  await waitFor(() => expect(db.feedback?.score).toBe(73))
+  mount()
+  expect(await screen.findByText('Your interview report')).toBeTruthy()
+})
+
+test('new interview validates a role, sends mixed settings and opens its saved URL', async () => {
+  mount('/interview')
+  await screen.findByText('Saved interviews')
+  fireEvent.change(screen.getByLabelText('Target role'), { target: { value: 'Backend Developer' } })
+  fireEvent.change(screen.getByLabelText('Interview type'), { target: { value: 'mixed' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Start interview' }))
+  await screen.findByLabelText('Your answer')
+  const call = fetchMock.mock.calls.find(([url]) => url.endsWith('/start-interview'))
+  expect(JSON.parse(call[1].body)).toEqual({ target_role: 'Backend Developer', interview_type: 'mixed' })
+  expect(screen.getByText('Backend Developer · mixed')).toBeTruthy()
+})
+
+
+test('a separate unsent draft survives recovery of an earlier pending answer', async () => {
+  const key = draftKey(token, ID)
+  sessionStorage.setItem(key, JSON.stringify({ text: 'A separate draft to keep', requestId: 'new-draft' }))
+  db.transcript.push({ role: 'candidate', content: 'Earlier saved answer', request_id: 'earlier-request' })
+  mount()
+  await screen.findByRole('button', { name: 'Retry interviewer reply' })
+  expect(screen.getByText(/Your separate unsent draft is kept/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Retry interviewer reply' }))
+  expect((await screen.findByLabelText('Your answer')).value).toBe('A separate draft to keep')
+  expect(sessionStorage.getItem(key)).toContain('A separate draft to keep')
+})
