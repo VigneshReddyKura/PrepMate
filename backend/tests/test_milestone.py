@@ -23,7 +23,7 @@ AUTH = {"Authorization": "Bearer alice"}
 class Query:
     def __init__(self, db, table):
         self.db, self.table = db, table
-        self.filters, self.maximum, self.ordering = [], None, None
+        self.filters, self.maximum, self.ordering, self.offset = [], None, None, 0
         self.action, self.payload = "select", None
 
     def select(self, fields):
@@ -39,6 +39,10 @@ class Query:
 
     def limit(self, value):
         self.maximum = value
+        return self
+
+    def range(self, start, end):
+        self.offset, self.maximum = start, end - start + 1
         return self
 
     def upsert(self, payload, **kwargs):
@@ -75,6 +79,8 @@ class Query:
         if self.ordering:
             key, desc = self.ordering
             selected.sort(key=lambda row: row.get(key, ""), reverse=desc)
+        if self.offset:
+            selected = selected[self.offset:]
         if self.maximum:
             selected = selected[:self.maximum]
         return SimpleNamespace(data=copy.deepcopy(selected))
@@ -99,6 +105,16 @@ def plan_data():
     return {"target_role": "Backend Developer", "identified_gaps": ["SQL"], "weeks": [
         {"week_number": n, "focus_area": "Databases", "topics": [f"Topic {n}", "Practice"],
          "goal": "Explain your solution"} for n in range(1, 5)]}
+
+
+def assessment_data(answers=1, answer="My answer"):
+    return {"overall_feedback": "Specific feedback", "strengths": ["SQL"], "areas_to_improve": ["Explain tradeoffs"],
+        "reviews": [{"question_number": i + 1,
+            "rubric": {"relevance": 25, "reasoning": 20, "examples": 12, "structure": 7, "explanation": "Correct direction; explain costs and measurements."},
+            "evidence_quote": answer, "strengths": ["Relevant answer"], "gaps": ["Missing tradeoff"],
+            "improved_outline": ["Explain the approach", "Give a tradeoff and evidence"],
+            "practice_task": {"title": "Explain index tradeoffs", "instructions": "Compare an indexed and unindexed lookup.", "success_criteria": "Explain one read benefit and one write cost."}}
+            for i in range(answers)]}
 
 
 class MilestoneTests(unittest.TestCase):
@@ -352,7 +368,7 @@ class MilestoneTests(unittest.TestCase):
         self.assertTrue(reopened["completed"])
         self.assertIsNone(reopened["feedback"])
         self.assertEqual(reopened["transcript"], before)
-        feedback = {"score": 64, "overall_feedback": "Specific feedback", "strengths": ["SQL"], "areas_to_improve": ["Explain tradeoffs"]}
+        feedback = assessment_data()
         with patch.object(main, "generate_with_retry", return_value=SimpleNamespace(text=json.dumps(feedback))) as model:
             one = self.client.post("/end-interview", headers=AUTH, json={"session_id": SESSION}).json()
             two = self.client.post("/end-interview", headers=AUTH, json={"session_id": SESSION}).json()
@@ -360,7 +376,8 @@ class MilestoneTests(unittest.TestCase):
         self.assertEqual(model.call_count, 1)
         report = self.client.get(f"/interviews/{SESSION}", headers=AUTH).json()["interview"]
         self.assertEqual(report["score"], 64)
-        self.assertEqual(report["feedback"], feedback)
+        self.assertEqual(report["feedback"]["overall_feedback"], feedback["overall_feedback"])
+        self.assertEqual(len(report["feedback"]["reviews"]), 1)
         self.assertEqual(report["transcript"], before)
 
     def test_assessment_closes_answers_before_provider_call(self):
@@ -371,7 +388,7 @@ class MilestoneTests(unittest.TestCase):
                 json={"session_id": SESSION, "answer": "Late answer", "request_id": PLAN}).json()
             self.assertTrue(result["is_complete"])
             self.assertFalse(any(t["content"] == "Late answer" for t in result["transcript"]))
-            return SimpleNamespace(text='{"score":60,"overall_feedback":"Summary","strengths":[],"areas_to_improve":[]}')
+            return SimpleNamespace(text=json.dumps(assessment_data()))
         with patch.object(main, "generate_with_retry", side_effect=evaluate):
             self.assertEqual(self.client.post("/end-interview", headers=AUTH, json={"session_id": SESSION}).status_code, 200)
 
