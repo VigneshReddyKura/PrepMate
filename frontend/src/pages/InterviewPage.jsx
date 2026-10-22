@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
+import InterviewLearning from '../components/InterviewLearning'
 import { requestJSON } from '../api'
 import { formatSavedDateTime } from '../dates'
 import { draftKey, readDraft, interviewView, interviewReport } from '../interview'
@@ -211,6 +212,7 @@ export default function InterviewPage() {
         <div className="grid sm:grid-cols-2 gap-5">{[['Strengths', session.feedback.strengths], ['Practise next', session.feedback.areas_to_improve]].map(([title, items]) => <div key={title} className="rounded-xl border border-gray-200 p-4">
           <h3 className="font-semibold mb-3">{title}</h3><ul className="list-disc pl-5 space-y-3 text-sm leading-relaxed">{items.map((text, index) => <li key={index}>{text}</li>)}</ul>
         </div>)}</div>
+        <InterviewLearning key={session.id} session={session} onSession={setSession} />
         <details className="rounded-xl border border-gray-200 p-4"><summary className="cursor-pointer text-sm font-semibold">Review interview transcript</summary>
           <div className="mt-4 space-y-4">{view.transcript.map((turn, index) => <div key={index}><p className="text-xs font-semibold text-indigo-700">{turn.role === 'candidate' ? 'You' : 'Interviewer'}</p><p className="mt-1 text-sm whitespace-pre-wrap break-words">{turn.content}</p></div>)}</div>
         </details>

@@ -31,5 +31,19 @@ export function interviewReport(session) {
   return [context.target_role || 'Mock interview', context.interview_type || '',
     ...(feedback ? [`Score: ${feedback.score}/100`, feedback.overall_feedback,
       'Strengths', ...feedback.strengths, 'Practice next', ...feedback.areas_to_improve] : []),
+    ...(feedback?.reviews || []).flatMap(review => [
+      `Question ${review.question_number}: ${review.question}`, `Original answer: ${review.answer}`, `Answer score: ${review.score}/100`,
+      `Breakdown: relevance ${review.rubric.relevance}/40; reasoning ${review.rubric.reasoning}/30; examples ${review.rubric.examples}/20; structure ${review.rubric.structure}/10`,
+      review.rubric.explanation, `Evidence: ${review.evidence_quote}`, 'What worked', ...review.strengths, 'Missing details', ...review.gaps,
+      'Improved outline', ...review.improved_outline,
+      `Practice task: ${review.practice_task.title}`, review.practice_task.instructions, `Done when: ${review.practice_task.success_criteria}`,
+      `In preparation plan: ${review.practice_task.selected ? 'Yes' : 'No'}; completed: ${review.practice_task.completed ? 'Yes' : 'No'}`,
+      ...(review.retries || []).flatMap((attempt, index) => [
+        `Retry ${index + 1} (${attempt.status})`, attempt.answer,
+        ...(attempt.assessment ? [`Score: ${attempt.assessment.score}/100; change: ${attempt.assessment.comparison.score_delta} points`,
+          attempt.assessment.rubric.explanation, `Evidence: ${attempt.assessment.evidence_quote}`, ...attempt.assessment.gaps] : ['Assessment pending; your answer is saved.']),
+      ]),
+    ]),
+    ...(feedback?.original_report ? [`Original report score: ${feedback.original_report.score}/100`, feedback.original_report.overall_feedback] : []),
     'Transcript', ...transcript.map(turn => `${turn.role === 'candidate' ? 'You' : 'Interviewer'}: ${turn.content}`)].join('\n\n')
 }

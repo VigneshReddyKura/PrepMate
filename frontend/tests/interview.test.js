@@ -36,3 +36,15 @@ test('download report contains the persisted score, feedback, and complete trans
   for (const part of ['72/100', 'Good reasoning', 'Evidence', 'Explain tradeoffs', 'Interviewer: Explain SQL', 'You: My answer\nAn example']) assert.ok(text.includes(part))
   assert.ok(!text.includes('undefined'))
 })
+
+
+test('download includes answer breakdown, selected tasks and saved retry progress', () => {
+  const review = { question_number: 1, question: 'Explain indexes', answer: 'My first answer', score: 64,
+    rubric: { relevance: 25, reasoning: 20, examples: 12, structure: 7, explanation: 'Explain the write cost' },
+    evidence_quote: 'first answer', strengths: ['Relevant'], gaps: ['No cost comparison'], improved_outline: ['Compare costs'],
+    practice_task: { title: 'Measure a query', instructions: 'Use a query plan', success_criteria: 'Compare read and write cost', selected: true, completed: false },
+    retries: [{ status: 'completed', answer: 'My improved answer', assessment: { score: 79, comparison: { score_delta: 15 }, rubric: { explanation: 'Better reasoning' }, evidence_quote: 'improved answer', gaps: ['Measure latency'] } }] }
+  const text = interviewReport({ transcript: [], feedback: { score: 64, overall_feedback: 'Summary', strengths: [], areas_to_improve: [], reviews: [review] } })
+  for (const part of ['Question 1: Explain indexes', 'relevance 25/40', 'Evidence: first answer', 'Measure a query', 'In preparation plan: Yes', 'My improved answer', 'change: 15 points']) assert.ok(text.includes(part))
+  assert.ok(!text.includes('undefined'))
+})

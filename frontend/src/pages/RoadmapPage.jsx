@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
+import InterviewPracticeTasks from '../components/InterviewPracticeTasks'
 import { requestJSON } from '../api'
 import { formatSavedDateTime } from '../dates'
 
@@ -64,6 +65,7 @@ export default function RoadmapPage() {
   return <Layout>
     <h1 className="text-2xl font-bold">Your preparation plan</h1>
     <p className="text-sm text-gray-500 mt-2 mb-6">Turn your resume gaps into weekly practice. Your completed tasks stay saved.</p>
+    <InterviewPracticeTasks />
     <form onSubmit={generate} className="rounded-xl bg-white border border-gray-200 p-5 mb-6 max-w-3xl">
       <label htmlFor="target-role" className="block text-sm font-medium mb-2">Create a plan for a target role</label>
       <div className="flex flex-col sm:flex-row gap-3">
