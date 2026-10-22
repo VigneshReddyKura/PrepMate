@@ -7,11 +7,11 @@ A resume-centred placement preparation platform built with React, FastAPI, Supab
 - Dashboard: latest resume assessment, latest plan completion, ten recent interviews, and a deterministic next action.
 - Roadmaps: four-week plans with per-topic completion stored independently. Old plans remain accessible when a new plan is generated.
 - Resume history: reopen up to 50 saved resumes and their analysis. Selecting a historical resume changes the preview; new generation still uses the latest saved resume.
-- Interviews: reopen the latest 50 sessions from the interview page, continue unfinished work, retry failed replies/assessments, or review and download saved reports. Answers are persisted before AI replies; scoped browser drafts survive navigation/reloads in the same tab. Server-enforced question limits, duplicate-request detection and optimistic concurrency prevent conflicting writes from silently overwriting answers.
+- Interviews: reopen the latest 50 sessions, continue unfinished work, retry failed replies/assessments, or download saved reports. Every new report explains each answer with rubric points, an actual answer quote, missing details and an improved outline. Add suggested tasks to your preparation plan, complete them, then retry the same question and compare saved answers and criterion scores. Answers are persisted before AI replies; scoped browser drafts survive navigation/reloads in the same tab. Duplicate-request detection and version checks protect concurrent updates.
 - Existing tools: role exploration, job-description matching and bullet tailoring, elevator pitches, resume building, and cover letters.
 - Communication practice: choose a suggested/random/custom topic, record for 60/90/120 seconds (optional preparation), or upload an existing recording. Assess an English answer to receive a transcript, an explained score out of 100, grounded quotations, pace/pause measurements, and a specific next step. Reopen saved attempts and compare retries on the same topic/settings. Audio is sent for processing only after Assess is pressed and is not retained by PrepMate.
 
-Scores are AI rubric estimates, not predictions of hiring outcomes. Task completion records self-reported practice; it does not prove mastery. Interview feedback does not yet automatically revise a roadmap.
+Scores are AI rubric estimates, not predictions of hiring outcomes. Task completion records self-reported practice; it does not prove mastery. Interview tasks join the preparation page only when the user selects them. They have their own completion count and do not rewrite generated weekly plans. Retry scores preserve the original interview score.
 
 ## Architecture
 
@@ -111,8 +111,8 @@ After the migration, sign in, reopen an existing resume, generate a plan, check 
 
 ## Next milestone
 
-Link job requirements to resume evidence, then use skill-level interview assessments to create targeted practice tasks. Retrieval over an attributed question bank follows once these assessments can be evaluated reliably.
+Evaluate answer-level feedback against a human-reviewed sample before tuning its rubric. Then add an attributed question bank and connect job requirements to resume evidence and the existing practice loop.
 
 ## Latest verification
 
-See [23 October interview verification](docs/interview-verification-2026-10-23.md), [20 October communication verification](docs/communication-verification-2026-10-20.md), and [17 October foundation verification](docs/verification-2026-10-17.md) for fixes, checks and remaining limits. Optional live checks are separate from CI. The interview check creates marker-tagged synthetic identities in the configured Supabase project, calls Gemini, then removes only those run-created identities and records; other provider smoke checks use an in-memory database.
+See [23 October interview learning verification](docs/interview-learning-verification-2026-10-23.md), [23 October interview recovery verification](docs/interview-verification-2026-10-23.md), [20 October communication verification](docs/communication-verification-2026-10-20.md), and [17 October foundation verification](docs/verification-2026-10-17.md) for fixes, checks and remaining limits. Optional live checks are separate from CI. The interview check creates marker-tagged synthetic identities in the configured Supabase project, calls Gemini, then removes only those run-created identities and records; other provider smoke checks use an in-memory database.

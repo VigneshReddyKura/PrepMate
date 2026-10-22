@@ -1,0 +1,140 @@
+{
+  "checked_at": "2026-10-22T19:40:02.500732+00:00",
+  "cases": [
+    {
+      "name": "History requires authentication",
+      "passed": true
+    },
+    {
+      "name": "Real AI opening saved",
+      "passed": true
+    },
+    {
+      "name": "Legacy decimal score write reproduces the database type error",
+      "passed": true
+    },
+    {
+      "name": "Role and interview type survive reopening",
+      "passed": true
+    },
+    {
+      "name": "Failed interviewer reply is visible as a safe error",
+      "passed": true
+    },
+    {
+      "name": "Answer persists through provider failure and reopen",
+      "passed": true
+    },
+    {
+      "name": "Real AI reply recovers the pending answer",
+      "passed": true
+    },
+    {
+      "name": "Lost-response retry has no duplicate answer or AI call",
+      "passed": true
+    },
+    {
+      "name": "Failed assessment returns a readable error",
+      "passed": true
+    },
+    {
+      "name": "Failed assessment remains ready for a report with all answers",
+      "passed": true
+    },
+    {
+      "name": "Real AI report saved with valid score and feedback",
+      "passed": true
+    },
+    {
+      "name": "Reopening returns identical score and full feedback",
+      "passed": true
+    },
+    {
+      "name": "Repeated assessment reuses the saved report",
+      "passed": true
+    },
+    {
+      "name": "History makes the report discoverable",
+      "passed": true
+    },
+    {
+      "name": "Other account history is empty",
+      "passed": true
+    },
+    {
+      "name": "Other account cannot reopen the interview",
+      "passed": true
+    },
+    {
+      "name": "Other account cannot mutate /interview-message",
+      "passed": true
+    },
+    {
+      "name": "Other account cannot mutate /end-interview",
+      "passed": true
+    },
+    {
+      "name": "Every answer receives a grounded score breakdown",
+      "passed": true
+    },
+    {
+      "name": "Suggested task can be added to preparation",
+      "passed": true
+    },
+    {
+      "name": "Selected task is visible in preparation with source question",
+      "passed": true
+    },
+    {
+      "name": "Other account cannot read selected practice tasks",
+      "passed": true
+    },
+    {
+      "name": "Other account cannot change task completion",
+      "passed": true
+    },
+    {
+      "name": "Task completion persists without changing original score",
+      "passed": true
+    },
+    {
+      "name": "Retry outage returns a safe error",
+      "passed": true
+    },
+    {
+      "name": "Improved answer survives failed retry assessment",
+      "passed": true
+    },
+    {
+      "name": "Real AI retry assessment saves successfully",
+      "passed": true
+    },
+    {
+      "name": "Retry comparison uses actual previous points and answers",
+      "passed": true
+    },
+    {
+      "name": "Retry leaves original interview report unchanged",
+      "passed": true
+    },
+    {
+      "name": "Repeated retry request returns identical saved comparison",
+      "passed": true
+    },
+    {
+      "name": "Retry comparison survives reopening",
+      "passed": true
+    },
+    {
+      "name": "Other account cannot retry this question",
+      "passed": true
+    },
+    {
+      "name": "Preparation task shows latest retry result and completion",
+      "passed": true
+    }
+  ],
+  "retry_score": 94,
+  "score": 68,
+  "cleanup": true
+}

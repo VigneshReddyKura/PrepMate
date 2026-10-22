@@ -1,0 +1,37 @@
+{
+  "checked_at": "2026-10-22T19:44:38.730116+00:00",
+  "cases": [
+    {
+      "name": "All eight answers receive one correctly ordered review",
+      "passed": true
+    },
+    {
+      "name": "Every evidence quote is taken from its own answer",
+      "passed": true
+    },
+    {
+      "name": "All scores are bounded backend sums",
+      "passed": true
+    },
+    {
+      "name": "Unrelated answer receives fewer relevance points than detailed relevant answer",
+      "passed": true
+    },
+    {
+      "name": "Every answer has an actionable task and improved outline",
+      "passed": true
+    }
+  ],
+  "overall_score": 64,
+  "answer_scores": [
+    100,
+    45,
+    0,
+    90,
+    40,
+    100,
+    40,
+    100
+  ],
+  "elapsed_seconds": 20.87
+}
