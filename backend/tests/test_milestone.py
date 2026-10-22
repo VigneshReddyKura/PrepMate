@@ -199,6 +199,14 @@ class MilestoneTests(unittest.TestCase):
             with self.assertRaises(ValidationError):
                 main.parse_json_response(SimpleNamespace(text=json.dumps(data)), schema)
 
+    def test_interview_feedback_score_matches_integer_database_column(self):
+        valid = {"score": 72, "overall_feedback": "Summary", "strengths": [], "areas_to_improve": []}
+        parsed = main.parse_json_response(SimpleNamespace(text=json.dumps(valid)), Feedback)
+        self.assertIs(type(parsed["score"]), int)
+        for invalid in [72.5, 72.0, "72", True, -1, 101]:
+            with self.subTest(invalid=invalid), self.assertRaises(ValidationError):
+                Feedback.model_validate({**valid, "score": invalid})
+
     def test_generator_requests_native_output_schema(self):
         with patch.object(main.gemini_client.models, "generate_content", return_value=SimpleNamespace(text="{}")) as generate:
             main.generate_with_retry("Synthetic interview evaluation", schema=Feedback)

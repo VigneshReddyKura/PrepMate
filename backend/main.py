@@ -707,7 +707,7 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
   "areas_to_improve": ["list", "of", "specific, actionable areas to improve"]
 }}
 
-Score overall performance from 0 to 100 using correctness/relevance (40%), depth and reasoning (30%), concrete examples (20%), and answer structure (10%).
+Give a whole-number score from 0 to 100 using correctness/relevance (40%), depth and reasoning (30%), concrete examples (20%), and answer structure (10%).
 Explain the score in overall_feedback using actual answers. Treat 70 above only as a JSON example, not a suggested score.
 If the candidate ended early, explicitly say the feedback covers only the answered questions; do not invent missing answers.
 Give actionable practice steps and specific evidence for strengths. Do not infer speaking confidence, accent, or delivery from text.

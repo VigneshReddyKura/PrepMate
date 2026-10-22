@@ -106,7 +106,8 @@ class BuilderTurn(Opening):
 
 
 class Feedback(Output):
-    score: Score
+    # The existing interview_sessions.score column is PostgreSQL integer.
+    score: Annotated[int, Field(strict=True, ge=0, le=100)]
     overall_feedback: Text
     strengths: list[Text]
     areas_to_improve: list[Text]
