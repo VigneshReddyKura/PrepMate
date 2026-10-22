@@ -171,6 +171,15 @@ class InterviewLearningTests(unittest.TestCase):
         self.db.rows['interview_sessions'] = [{**copy.deepcopy(template), 'id': str(uuid4())} for _ in range(205)]
         self.assertEqual(len(self.client.get('/interview-practice', headers=fixture.AUTH).json()['tasks']), 205)
 
+    def test_different_rubric_cannot_be_compared(self):
+        self.detailed()
+        self.db.rows['interview_sessions'][0]['feedback']['reviews'][0]['rubric_version'] = 'future-v2'
+        with patch.object(main, 'generate_with_retry') as model:
+            result = self.client.post(self.path('retries'), headers=fixture.AUTH,
+                json={'request_id': str(uuid4()), 'answer': 'Improved answer'})
+        self.assertEqual(result.status_code, 409)
+        model.assert_not_called()
+
     def test_rubric_rejects_out_of_range_and_non_integer_points(self):
         for value in [41, -1, 12.5, '30', True]:
             data = fixture.assessment_data()

@@ -72,10 +72,10 @@ def answer_pairs(transcript):
 
 def actual_quote(answer, quote):
     source = list(re.finditer(r"\w+(?:['’]\w+)*", answer))
-    wanted = re.findall(r"\w+(?:['’]\w+)*", quote.lower())
+    wanted = [word.replace('’', "'") for word in re.findall(r"\w+(?:['’]\w+)*", quote.lower())]
     if not wanted:
         raise ValueError('Empty evidence')
-    words = [m.group().lower() for m in source]
+    words = [m.group().lower().replace('’', "'") for m in source]
     for start in range(len(words) - len(wanted) + 1):
         if words[start:start + len(wanted)] == wanted:
             return answer[source[start].start():source[start + len(wanted) - 1].end()]
@@ -210,6 +210,8 @@ def register_interview_learning(app, db, current_user, generate, parse, operatio
         try:
             session = owned(session_id, user)
             review = review_at(session, number)
+            if review.get('rubric_version') != RUBRIC_VERSION:
+                raise HTTPException(409, 'This answer uses a different scoring rubric and cannot be compared with the current one.')
             if not request.answer.strip():
                 raise HTTPException(422, 'Enter your improved answer.')
             identifier = str(request.request_id)
