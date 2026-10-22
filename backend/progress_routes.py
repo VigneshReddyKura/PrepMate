@@ -56,6 +56,25 @@ def register_progress_routes(app, db, current_user):
         }, on_conflict="roadmap_id,task_key").execute()
         return {"success": True, "roadmap": plan_with_tasks(plan, user)}
 
+    @app.get("/interviews")
+    def interviews(authorization: str = Header(None)):
+        user = current_user(authorization)
+        rows = db.table("interview_sessions").select("*").eq("user_id", user).order(
+            "created_at", desc=True).limit(50).execute().data
+        summaries = []
+        for row in rows:
+            transcript = row.get("transcript") or []
+            context = transcript[0].get("context", {}) if transcript else {}
+            summaries.append({"id": row["id"], "created_at": row.get("created_at"),
+                              "target_role": context.get("target_role"),
+                              "interview_type": context.get("interview_type"),
+                              "completed": row.get("completed", False),
+                              "has_feedback": bool(row.get("feedback")),
+                              "score": row.get("score") if row.get("score") is not None
+                              else (row.get("feedback") or {}).get("score"),
+                              "answer_count": sum(t["role"] == "candidate" for t in transcript)})
+        return {"success": True, "interviews": summaries}
+
     @app.get("/interviews/{session_id}")
     def interview(session_id: UUID, authorization: str = Header(None)):
         user = current_user(authorization)

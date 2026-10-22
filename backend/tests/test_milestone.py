@@ -127,7 +127,7 @@ class MilestoneTests(unittest.TestCase):
             "created_at": "2026-10-15", **overrides}]
 
     def test_new_endpoints_require_authentication(self):
-        for path in ["/dashboard-summary", "/resumes", "/roadmaps", f"/roadmaps/{PLAN}", f"/interviews/{SESSION}"]:
+        for path in ["/dashboard-summary", "/resumes", "/roadmaps", "/interviews", f"/roadmaps/{PLAN}", f"/interviews/{SESSION}"]:
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 401)
 
@@ -158,6 +158,7 @@ class MilestoneTests(unittest.TestCase):
         self.db.rows["resumes"] = [{"id": PLAN, "user_id": OTHER, "uploaded_at": "2026-10-15"}]
         self.assertEqual(self.client.get("/resumes", headers=AUTH).json()["resumes"], [])
         self.assertEqual(self.client.get(f"/interviews/{SESSION}", headers=AUTH).status_code, 404)
+        self.assertEqual(self.client.get("/interviews", headers=AUTH).json()["interviews"], [])
 
     def test_legacy_roadmap_can_be_opened_without_progress_rows(self):
         self.seed_plan()
@@ -261,7 +262,7 @@ class MilestoneTests(unittest.TestCase):
         with patch.object(main, "generate_with_retry", return_value=SimpleNamespace(text='{"message":"Next?","should_end":true}')):
             data = self.client.post("/interview-message", headers=AUTH, json={"session_id": SESSION, "answer": "Answer"}).json()
         self.assertFalse(data["is_complete"])
-        self.assertEqual(self.db.rows["interview_sessions"][0]["version"], 1)
+        self.assertEqual(self.db.rows["interview_sessions"][0]["version"], 2)
 
     def test_concurrent_interview_update_returns_conflict(self):
         self.seed_interview()
@@ -287,6 +288,116 @@ class MilestoneTests(unittest.TestCase):
             result = self.client.post("/end-interview", headers=AUTH, json={"session_id": SESSION})
         self.assertEqual(result.status_code, 502)
         self.assertIsNone(self.db.rows["interview_sessions"][0]["feedback"])
+
+
+    def test_answer_survives_provider_failure_and_retry_is_idempotent(self):
+        self.seed_interview(answers=0)
+        body = {"session_id": SESSION, "answer": "I use an index for selective lookups.",
+                "request_id": PLAN, "expected_version": 0}
+        with patch.object(main, "generate_with_retry", side_effect=TimeoutError()):
+            self.assertEqual(self.client.post("/interview-message", headers=AUTH, json=body).status_code, 502)
+        saved = self.client.get(f"/interviews/{SESSION}", headers=AUTH).json()["interview"]
+        self.assertEqual(saved["transcript"][-1]["content"], body["answer"])
+        self.assertEqual(saved["version"], 1)
+        with patch.object(main, "generate_with_retry", return_value=SimpleNamespace(text='{"message":"What is the tradeoff?","should_end":false}')) as model:
+            first = self.client.post("/interview-message", headers=AUTH, json=body).json()
+            second = self.client.post("/interview-message", headers=AUTH, json=body).json()
+        self.assertEqual(first, second)
+        self.assertEqual(model.call_count, 1)
+        self.assertEqual(sum(t["role"] == "candidate" for t in first["transcript"]), 1)
+
+    def test_pending_answer_cannot_be_overwritten_and_stale_answer_is_rejected(self):
+        self.seed_interview(answers=0)
+        body = {"session_id": SESSION, "answer": "Saved answer", "request_id": PLAN}
+        with patch.object(main, "generate_with_retry", side_effect=TimeoutError()):
+            self.client.post("/interview-message", headers=AUTH, json=body)
+        with patch.object(main, "generate_with_retry") as model:
+            self.assertEqual(self.client.post("/interview-message", headers=AUTH,
+                json={**body, "answer": "Replacement"}).status_code, 409)
+            self.assertEqual(self.client.post("/interview-message", headers=AUTH,
+                json={**body, "request_id": OTHER}).status_code, 409)
+            model.assert_not_called()
+        self.seed_interview(version=2)
+        with patch.object(main, "generate_with_retry") as model:
+            self.assertEqual(self.client.post("/interview-message", headers=AUTH,
+                json={**body, "expected_version": 0}).status_code, 409)
+            model.assert_not_called()
+
+    def test_reply_conflict_preserves_saved_candidate_answer(self):
+        self.seed_interview(answers=0)
+        def conflict_after_answer(*args, **kwargs):
+            self.db.conflict = True
+            return SimpleNamespace(text='{"message":"Next?","should_end":false}')
+        with patch.object(main, "generate_with_retry", side_effect=conflict_after_answer):
+            result = self.client.post("/interview-message", headers=AUTH,
+                json={"session_id": SESSION, "answer": "Durable answer", "request_id": PLAN})
+        self.assertEqual(result.status_code, 409)
+        self.assertEqual(self.db.rows["interview_sessions"][0]["transcript"][-1]["content"], "Durable answer")
+
+    def test_assessment_failure_can_be_reopened_retried_and_report_reused(self):
+        self.seed_interview()
+        before = copy.deepcopy(self.db.rows["interview_sessions"][0]["transcript"])
+        with patch.object(main, "generate_with_retry", side_effect=TimeoutError()):
+            self.assertEqual(self.client.post("/end-interview", headers=AUTH,
+                json={"session_id": SESSION}).status_code, 502)
+        reopened = self.client.get(f"/interviews/{SESSION}", headers=AUTH).json()["interview"]
+        self.assertTrue(reopened["completed"])
+        self.assertIsNone(reopened["feedback"])
+        self.assertEqual(reopened["transcript"], before)
+        feedback = {"score": 64, "overall_feedback": "Specific feedback", "strengths": ["SQL"], "areas_to_improve": ["Explain tradeoffs"]}
+        with patch.object(main, "generate_with_retry", return_value=SimpleNamespace(text=json.dumps(feedback))) as model:
+            one = self.client.post("/end-interview", headers=AUTH, json={"session_id": SESSION}).json()
+            two = self.client.post("/end-interview", headers=AUTH, json={"session_id": SESSION}).json()
+        self.assertEqual(one, two)
+        self.assertEqual(model.call_count, 1)
+        report = self.client.get(f"/interviews/{SESSION}", headers=AUTH).json()["interview"]
+        self.assertEqual(report["score"], 64)
+        self.assertEqual(report["feedback"], feedback)
+        self.assertEqual(report["transcript"], before)
+
+    def test_assessment_closes_answers_before_provider_call(self):
+        self.seed_interview()
+        def evaluate(*args, **kwargs):
+            self.assertTrue(self.db.rows["interview_sessions"][0]["completed"])
+            result = self.client.post("/interview-message", headers=AUTH,
+                json={"session_id": SESSION, "answer": "Late answer", "request_id": PLAN}).json()
+            self.assertTrue(result["is_complete"])
+            self.assertFalse(any(t["content"] == "Late answer" for t in result["transcript"]))
+            return SimpleNamespace(text='{"score":60,"overall_feedback":"Summary","strengths":[],"areas_to_improve":[]}')
+        with patch.object(main, "generate_with_retry", side_effect=evaluate):
+            self.assertEqual(self.client.post("/end-interview", headers=AUTH, json={"session_id": SESSION}).status_code, 200)
+
+    def test_assessment_requires_answer_and_owner(self):
+        self.seed_interview(answers=0)
+        with patch.object(main, "generate_with_retry") as model:
+            self.assertEqual(self.client.post("/end-interview", headers=AUTH, json={"session_id": SESSION}).status_code, 409)
+            self.seed_interview(user_id=OTHER)
+            for path, body in [("/end-interview", {"session_id": SESSION}),
+                               ("/interview-message", {"session_id": SESSION, "answer": "Private"})]:
+                result = self.client.post(path, headers=AUTH, json=body)
+                self.assertFalse(result.json()["success"])
+            model.assert_not_called()
+
+    def test_eighth_pending_answer_can_recover_without_ninth_question(self):
+        self.seed_interview(answers=7)
+        body = {"session_id": SESSION, "answer": "Eighth answer", "request_id": PLAN}
+        with patch.object(main, "generate_with_retry", side_effect=TimeoutError()):
+            self.client.post("/interview-message", headers=AUTH, json=body)
+        with patch.object(main, "generate_with_retry", return_value=SimpleNamespace(text='{"message":"Thank you.","should_end":true}')):
+            result = self.client.post("/interview-message", headers=AUTH, json=body).json()
+        self.assertTrue(result["is_complete"])
+        self.assertEqual(sum(t["role"] == "candidate" for t in result["transcript"]), 8)
+
+    def test_history_keeps_context_and_legacy_feedback_score(self):
+        self.seed_interview(feedback={"score": 72}, score=None)
+        self.db.rows["interview_sessions"][0]["transcript"][0]["context"] = {
+            "target_role": "Backend Developer", "interview_type": "mixed"}
+        item = self.client.get("/interviews", headers=AUTH).json()["interviews"][0]
+        self.assertEqual(item["target_role"], "Backend Developer")
+        self.assertEqual(item["interview_type"], "mixed")
+        self.assertEqual(item["score"], 72)
+        self.assertTrue(item["has_feedback"])
+        self.assertNotIn("transcript", item)
 
 
 if __name__ == "__main__":
