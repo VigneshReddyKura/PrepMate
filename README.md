@@ -7,7 +7,7 @@ A resume-centred placement preparation platform built with React, FastAPI, Supab
 - Dashboard: latest resume assessment, latest plan completion, ten recent interviews, and a deterministic next action.
 - Roadmaps: four-week plans with per-topic completion stored independently. Old plans remain accessible when a new plan is generated.
 - Resume history: reopen up to 50 saved resumes and their analysis. Selecting a historical resume changes the preview; new generation still uses the latest saved resume.
-- Interviews: reopen sessions from the dashboard, continue unfinished sessions, or review saved feedback and transcripts. Server-enforced question limits and optimistic concurrency prevent conflicting writes from silently overwriting answers.
+- Interviews: reopen the latest 50 sessions from the interview page, continue unfinished work, retry failed replies/assessments, or review and download saved reports. Answers are persisted before AI replies; scoped browser drafts survive navigation/reloads in the same tab. Server-enforced question limits, duplicate-request detection and optimistic concurrency prevent conflicting writes from silently overwriting answers.
 - Existing tools: role exploration, job-description matching and bullet tailoring, elevator pitches, resume building, and cover letters.
 - Communication practice: choose a suggested/random/custom topic, record for 60/90/120 seconds (optional preparation), or upload an existing recording. Assess an English answer to receive a transcript, an explained score out of 100, grounded quotations, pace/pause measurements, and a specific next step. Reopen saved attempts and compare retries on the same topic/settings. Audio is sent for processing only after Assess is pressed and is not retained by PrepMate.
 
@@ -101,7 +101,7 @@ npm test
 npm run build
 ```
 
-Tests use synthetic data and mock all external clients before application import. No test requires credentials, calls Gemini, or connects to a real database. Coverage includes API ownership, task persistence, output contracts, PDF restrictions, interview limits/concurrency, refresh rotation, logout races, and error responses. GitHub Actions runs the same checks on pushes and pull requests; its first remote run remains to be verified.
+Default tests use synthetic data and mock all external clients before application import. Frontend checks also render the actual interview page in a simulated DOM to exercise navigation, drafts, failed assessment recovery, reopening and report rendering. No test requires credentials, calls Gemini, or connects to a real database. Coverage includes API ownership, task persistence, output contracts, PDF restrictions, interview limits/concurrency, refresh rotation, logout races, and error responses. GitHub Actions runs the same checks on pushes and pull requests; its first remote run remains to be verified.
 
 PDF uploads require authentication, a PDF signature, a size no greater than 5 MiB, at most ten pages, no encryption, and readable text. The old public `/upload-resume` route has been removed. Public launch still needs deployment-specific rate limiting and a data retention/deletion policy.
 
@@ -115,4 +115,4 @@ Link job requirements to resume evidence, then use skill-level interview assessm
 
 ## Latest verification
 
-See [17 October 2026 verification](docs/verification-2026-10-17.md) for the current checks, fixes, and remaining verification limits. Optional live provider checks are separate from CI and use synthetic content with an in-memory database.
+See [23 October interview verification](docs/interview-verification-2026-10-23.md), [20 October communication verification](docs/communication-verification-2026-10-20.md), and [17 October foundation verification](docs/verification-2026-10-17.md) for fixes, checks and remaining limits. Optional live checks are separate from CI. The interview check creates marker-tagged synthetic identities in the configured Supabase project, calls Gemini, then removes only those run-created identities and records; other provider smoke checks use an in-memory database.

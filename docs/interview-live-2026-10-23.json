@@ -1,0 +1,79 @@
+{
+  "checked_at": "2026-10-22T19:09:39.279724+00:00",
+  "cases": [
+    {
+      "name": "History requires authentication",
+      "passed": true
+    },
+    {
+      "name": "Real AI opening saved",
+      "passed": true
+    },
+    {
+      "name": "Legacy decimal score write reproduces the database type error",
+      "passed": true
+    },
+    {
+      "name": "Role and interview type survive reopening",
+      "passed": true
+    },
+    {
+      "name": "Failed interviewer reply is visible as a safe error",
+      "passed": true
+    },
+    {
+      "name": "Answer persists through provider failure and reopen",
+      "passed": true
+    },
+    {
+      "name": "Real AI reply recovers the pending answer",
+      "passed": true
+    },
+    {
+      "name": "Lost-response retry has no duplicate answer or AI call",
+      "passed": true
+    },
+    {
+      "name": "Failed assessment returns a readable error",
+      "passed": true
+    },
+    {
+      "name": "Failed assessment remains ready for a report with all answers",
+      "passed": true
+    },
+    {
+      "name": "Real AI report saved with valid score and feedback",
+      "passed": true
+    },
+    {
+      "name": "Reopening returns identical score and full feedback",
+      "passed": true
+    },
+    {
+      "name": "Repeated assessment reuses the saved report",
+      "passed": true
+    },
+    {
+      "name": "History makes the report discoverable",
+      "passed": true
+    },
+    {
+      "name": "Other account history is empty",
+      "passed": true
+    },
+    {
+      "name": "Other account cannot reopen the interview",
+      "passed": true
+    },
+    {
+      "name": "Other account cannot mutate /interview-message",
+      "passed": true
+    },
+    {
+      "name": "Other account cannot mutate /end-interview",
+      "passed": true
+    }
+  ],
+  "score": 65,
+  "cleanup": true
+}
