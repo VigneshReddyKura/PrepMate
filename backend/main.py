@@ -872,3 +872,6 @@ from cover_letter_routes import register_cover_letters
 register_cover_letters(app, supabase, get_current_user_id, lambda *args, **kwargs: generate_with_retry(*args, **kwargs), parse_json_response, operation_error)
 
 register_resume_builder(app, supabase, get_current_user_id, lambda *args, **kwargs: generate_with_retry(*args, **kwargs), parse_json_response, operation_error)
+
+from preparation_journey import register_preparation_settings
+register_preparation_settings(app, supabase, get_current_user_id, operation_error)

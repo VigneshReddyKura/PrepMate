@@ -5,6 +5,7 @@ from fastapi import Header, HTTPException
 from pydantic import BaseModel, StrictBool, Field
 from schemas import roadmap_tasks
 from resume_builder import preparation_resumes
+from preparation_journey import dashboard_journey
 
 
 class TaskUpdate(BaseModel):
@@ -87,7 +88,7 @@ def register_progress_routes(app, db, current_user):
         resumes = preparation_resumes(db, user)
         plans = db.table("roadmaps").select("*").eq("user_id", user).order(
             "created_at", desc=True).limit(1).execute().data
-        interviews = db.table("interview_sessions").select("id,created_at,score,feedback,completed").eq(
+        interviews = db.table("interview_sessions").select("id,created_at,score,feedback,completed,transcript").eq(
             "user_id", user).order("created_at", desc=True).limit(10).execute().data
         interviews = [{**session, "score": session.get("score") if session.get("score") is not None
                        else (session.get("feedback") or {}).get("score")} for session in interviews]
@@ -104,4 +105,5 @@ def register_progress_routes(app, db, current_user):
             action = {"title": "Put your preparation to the test", "description": "Try a mock interview and review your feedback.", "to": "/interview"}
         return {"success": True, "resume": resumes[0] if resumes else None,
                 "roadmap": plan, "interviews": interviews, "next_action": action,
-                "progress": {"total": len(tasks), "completed": sum(t["completed"] for t in tasks)}}
+                "progress": {"total": len(tasks), "completed": sum(t["completed"] for t in tasks)},
+                **dashboard_journey(db, user, resumes[0] if resumes else None, plan, interviews, action)}

@@ -208,7 +208,7 @@ class MilestoneTests(unittest.TestCase):
         self.db.rows["resumes"] = [{"id": PLAN, "user_id": USER, "uploaded_at": "2026-10-15", "parsed_data": {}}]
         self.db.rows["roadmap_task_progress"] = [{"roadmap_id": PLAN, "user_id": USER,
             "task_key": t["key"], "completed": True} for t in roadmap_tasks(plan_data())]
-        self.assertEqual(self.client.get("/dashboard-summary", headers=AUTH).json()["next_action"]["to"], "/interview")
+        self.assertEqual(self.client.get("/dashboard-summary", headers=AUTH).json()["next_action"]["to"], "/interview?role=Backend+Developer")
 
     def test_model_contract_rejects_string_boolean_and_invalid_score(self):
         for data, schema in [({"message": "Next", "should_end": "false"}, InterviewTurn),
