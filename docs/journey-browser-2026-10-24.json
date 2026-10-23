@@ -1,0 +1,51 @@
+{
+  "checked_at": "2026-10-23T20:00:07.783Z",
+  "cases": [
+    {
+      "name": "New account sees optional setup with honest empty progress",
+      "passed": true
+    },
+    {
+      "name": "Skipping setup persists across a full reload",
+      "passed": true
+    },
+    {
+      "name": "Saving a goal refreshes the next action to the chosen resume-building flow",
+      "passed": true
+    },
+    {
+      "name": "Dashboard practice link prefills the saved role without starting an interview",
+      "passed": true
+    },
+    {
+      "name": "Phone dashboard has no horizontal overflow; grouped menu opens and closes after navigation",
+      "passed": true
+    },
+    {
+      "name": "Goal setup remains readable and usable at phone width",
+      "passed": true
+    },
+    {
+      "name": "Saved feedback action opens the exact question review",
+      "passed": true
+    },
+    {
+      "name": "Populated dashboard fits at phone width without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "Canceling a goal edit keeps the saved goal unchanged",
+      "passed": true
+    },
+    {
+      "name": "Original account restored without changing its preparation goal",
+      "passed": true
+    },
+    {
+      "name": "Temporary viewport override reset",
+      "passed": true
+    }
+  ],
+  "original_account_restored": true,
+  "viewport_reset": true
+}
