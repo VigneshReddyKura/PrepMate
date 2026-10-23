@@ -890,3 +890,6 @@ from communication_routes import register_communication_routes
 register_communication_routes(app, supabase, get_current_user_id, generate_communication)
 
 register_interview_learning(app, supabase, get_current_user_id, lambda *args, **kwargs: generate_with_retry(*args, **kwargs), parse_json_response, operation_error)
+
+from cover_letter_routes import register_cover_letters
+register_cover_letters(app, supabase, get_current_user_id, lambda *args, **kwargs: generate_with_retry(*args, **kwargs), parse_json_response, operation_error)
