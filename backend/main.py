@@ -11,6 +11,8 @@ from pydantic import Field
 from schemas import (ParsedResume, BuiltResume, Roadmap, Pitch, Match, Opening,
                      InterviewTurn, Feedback, BuilderTurn, CoverLetter)
 from interview_learning import assess_interview, register_interview_learning
+from resume_builder import preparation_resumes, register_resume_builder
+from types import SimpleNamespace
 from typing import Optional
 
 
@@ -316,12 +318,7 @@ def generate_roadmap(request: RoadmapRequest, authorization: str = Header(None))
     user_id = get_current_user_id(authorization)
 
     try:
-        resume_result = supabase.table("resumes") \
-            .select("*") \
-            .eq("user_id", user_id) \
-            .order("uploaded_at", desc=True) \
-            .limit(1) \
-            .execute()
+        resume_result = SimpleNamespace(data=preparation_resumes(supabase, user_id))
 
         if not resume_result.data:
             return {"success": False, "error": "No resume found. Please upload one first."}
@@ -378,12 +375,7 @@ def generate_pitch(request: PitchRequest, authorization: str = Header(None)):
     user_id = get_current_user_id(authorization)
 
     try:
-        resume_result = supabase.table("resumes") \
-            .select("*") \
-            .eq("user_id", user_id) \
-            .order("uploaded_at", desc=True) \
-            .limit(1) \
-            .execute()
+        resume_result = SimpleNamespace(data=preparation_resumes(supabase, user_id))
 
         if not resume_result.data:
             return {"success": False, "error": "No resume found. Please upload one first."}
@@ -422,12 +414,7 @@ def match_jd(request: JDMatchRequest, authorization: str = Header(None)):
     user_id = get_current_user_id(authorization)
 
     try:
-        resume_result = supabase.table("resumes") \
-            .select("*") \
-            .eq("user_id", user_id) \
-            .order("uploaded_at", desc=True) \
-            .limit(1) \
-            .execute()
+        resume_result = SimpleNamespace(data=preparation_resumes(supabase, user_id))
 
         if not resume_result.data:
             return {"success": False, "error": "No resume found. Please upload one first."}
@@ -481,12 +468,7 @@ def start_interview(request: StartInterviewRequest, authorization: str = Header(
     user_id = get_current_user_id(authorization)
 
     try:
-        resume_result = supabase.table("resumes") \
-            .select("*") \
-            .eq("user_id", user_id) \
-            .order("uploaded_at", desc=True) \
-            .limit(1) \
-            .execute()
+        resume_result = SimpleNamespace(data=preparation_resumes(supabase, user_id))
 
         if not resume_result.data:
             return {"success": False, "error": "No resume found. Please upload one first."}
@@ -825,12 +807,7 @@ def generate_cover_letter(request: CoverLetterRequest, authorization: str = Head
     user_id = get_current_user_id(authorization)
 
     try:
-        resume_result = supabase.table("resumes") \
-            .select("*") \
-            .eq("user_id", user_id) \
-            .order("uploaded_at", desc=True) \
-            .limit(1) \
-            .execute()
+        resume_result = SimpleNamespace(data=preparation_resumes(supabase, user_id))
 
         if not resume_result.data:
             return {"success": False, "error": "No resume found. Please upload one first."}
@@ -893,3 +870,5 @@ register_interview_learning(app, supabase, get_current_user_id, lambda *args, **
 
 from cover_letter_routes import register_cover_letters
 register_cover_letters(app, supabase, get_current_user_id, lambda *args, **kwargs: generate_with_retry(*args, **kwargs), parse_json_response, operation_error)
+
+register_resume_builder(app, supabase, get_current_user_id, lambda *args, **kwargs: generate_with_retry(*args, **kwargs), parse_json_response, operation_error)

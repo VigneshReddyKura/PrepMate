@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import Header, HTTPException
 from pydantic import BaseModel, StrictBool, Field
 from schemas import roadmap_tasks
+from resume_builder import preparation_resumes
 
 
 class TaskUpdate(BaseModel):
@@ -83,8 +84,7 @@ def register_progress_routes(app, db, current_user):
     @app.get("/dashboard-summary")
     def dashboard(authorization: str = Header(None)):
         user = current_user(authorization)
-        resumes = db.table("resumes").select("id,uploaded_at,parsed_data").eq(
-            "user_id", user).order("uploaded_at", desc=True).limit(1).execute().data
+        resumes = preparation_resumes(db, user)
         plans = db.table("roadmaps").select("*").eq("user_id", user).order(
             "created_at", desc=True).limit(1).execute().data
         interviews = db.table("interview_sessions").select("id,created_at,score,feedback,completed").eq(

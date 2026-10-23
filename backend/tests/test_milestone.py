@@ -47,6 +47,7 @@ class Query:
 
     def upsert(self, payload, **kwargs):
         self.action, self.payload = "upsert", payload
+        self.conflict_columns = kwargs.get('on_conflict', 'roadmap_id,task_key').split(',')
         return self
 
     def update(self, payload):
@@ -61,8 +62,8 @@ class Query:
         rows = self.db.rows.setdefault(self.table, [])
         selected = [r for r in rows if all(r.get(k) == v for k, v in self.filters)]
         if self.action == "upsert":
-            target = next((r for r in rows if r["roadmap_id"] == self.payload["roadmap_id"]
-                           and r["task_key"] == self.payload["task_key"]), None)
+            target = next((r for r in rows if all(r.get(k) == self.payload.get(k)
+                           for k in self.conflict_columns)), None)
             if target is None:
                 rows.append(copy.deepcopy(self.payload))
             else:
