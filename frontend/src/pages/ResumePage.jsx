@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Layout from '../components/Layout'
 import { useNavigate } from 'react-router-dom'
 import { API_URL, apiFetch, requestJSON } from '../api'
@@ -12,6 +12,7 @@ function ResumePage() {
   const [historyError, setHistoryError] = useState('')
   const [historyLoading, setHistoryLoading] = useState(true)
   const [historyRevision, setHistoryRevision] = useState(0)
+  const requestedView = useRef(null)
 
 
   const [selectedFile, setSelectedFile] = useState(null)
@@ -20,15 +21,18 @@ function ResumePage() {
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const [mode, setMode] = useState('view') // 'view', 'upload', or 'build'
+  const [mode, setMode] = useState('view') // 'view' or 'upload'
   useEffect(() => {
     let active = true
-    requestJSON('/resumes').then(data => {
+    Promise.all([requestJSON('/resumes'), requestJSON('/preparation-resume')]).then(([data, preference]) => {
       if (!active) return
+      const chosen = data.resumes.find(r => r.id === (requestedView.current || preference.resume_id)) || data.resumes[0]
+      requestedView.current = null
       setHistory(data.resumes)
-      setSelectedResume(data.resumes[0]?.id || '')
-      setParsedResume(data.resumes[0]?.parsed_data || null)
-      setMode(current => current === 'build' ? current : data.resumes.length ? 'view' : 'upload')
+      setActiveResume(preference.resume_id)
+      setSelectedResume(chosen?.id || '')
+      setParsedResume(chosen?.parsed_data || null)
+      setMode(data.resumes.length ? 'view' : 'upload')
       setHistoryError(''); setHistoryLoading(false)
     }).catch(err => { if (active) { setHistoryError(err.message); setHistoryLoading(false) } })
     return () => { active = false }
@@ -58,6 +62,7 @@ function ResumePage() {
         setMessage('Resume analysed and saved!')
         setParsedResume(data.parsed_data)
         setSelectedResume(data.resume_id)
+        requestedView.current = data.resume_id
         setMode('view'); setSelectedFile(null); setTargetRole('')
         setHistoryRevision(r => r + 1)
       } else { setMessage(data.error || 'Could not analyse this resume.') }
@@ -74,9 +79,6 @@ function ResumePage() {
     } catch (error) { setMessage(error.message) }
     finally { setLoading(false) }
   }
-  useEffect(() => {
-    requestJSON('/preparation-resume').then(data => setActiveResume(data.resume_id)).catch(() => {})
-  }, [historyRevision])
 
   const getScoreColor = (val) => val >= 8 ? 'bg-emerald-500' : val >= 5 ? 'bg-amber-500' : 'bg-red-500'
   const getOverallScoreColor = (val) => val >= 80 ? 'text-emerald-700 bg-emerald-50' : val >= 50 ? 'text-amber-700 bg-amber-50' : 'text-red-700 bg-red-50'

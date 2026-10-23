@@ -7,8 +7,10 @@ export function readBuilderDraft(storage, key) {
   try {
     const value = JSON.parse(storage.getItem(key))
     const c = value?.content
-    if (!Number.isInteger(value?.base_version) || !c || typeof c.title !== 'string' || !c.contact || typeof c.contact.name !== 'string') return null
-    if (!['projects', 'experience', 'education'].every(k => Array.isArray(c[k]) && c[k].every(e => typeof e.id === 'string' && typeof e.bullets === 'string'))) return null
+    if (!Number.isInteger(value?.base_version) || value.base_version < 0 || !c || !c.contact) return null
+    if (!['title', 'target_role', 'summary', 'skills'].every(k => typeof c[k] === 'string')) return null
+    if (!['name', 'email', 'phone', 'location', 'linkedin', 'github', 'portfolio'].every(k => typeof c.contact[k] === 'string')) return null
+    if (!['projects', 'experience', 'education'].every(k => Array.isArray(c[k]) && c[k].length <= 10 && c[k].every(e => e && ['id', 'title', 'organization', 'dates', 'technology', 'link', 'notes', 'bullets'].every(field => typeof e[field] === 'string')))) return null
     return value
   } catch { return null }
 }

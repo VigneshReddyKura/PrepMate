@@ -97,10 +97,10 @@ test('AI suggestions show evidence and require explicit application and saving',
   mount(); await screen.findByLabelText('Full name')
   fireEvent.click(screen.getByRole('button', { name: 'Suggest better bullets' }))
   await screen.findByText('Suggested wording')
-  expect(screen.getByLabelText('projects 1 bullet points (one per line)').value).toBe('Built a Python task API.')
+  expect(screen.getByLabelText('Project 1: Bullet points (one per line)').value).toBe('Built a Python task API.')
   expect(screen.getByText(/Your notes:/).textContent).toContain('owner checks')
   fireEvent.click(screen.getByRole('button', { name: 'Apply suggested bullets' }))
-  expect(screen.getByLabelText('projects 1 bullet points (one per line)').value).toContain('owner checks')
+  expect(screen.getByLabelText('Project 1: Bullet points (one per line)').value).toContain('owner checks')
   expect(db.document.content.projects[0].bullets).toBe('Built a Python task API.')
   expect(screen.getByRole('button', { name: 'Use for preparation' }).disabled).toBe(true)
 })
@@ -108,7 +108,7 @@ test('AI suggestions show evidence and require explicit application and saving',
 test('changing the facts disables stale AI suggestions', async () => {
   db.document.suggestion = { section: 'projects', entry_id: ENTRY, content_snapshot: copy(db.document.content), bullets: [{ text: 'Suggested text', evidence_quote: 'Python', reason: 'Relevant tool' }], follow_up: '' }
   mount(); await screen.findByLabelText('Full name')
-  fireEvent.change(screen.getByLabelText('projects 1 factual notes (not printed)'), { target: { value: 'Different facts' } })
+  fireEvent.change(screen.getByLabelText('Project 1: Factual notes (not printed)'), { target: { value: 'Different facts' } })
   expect(screen.getByRole('button', { name: 'Apply suggested bullets' }).disabled).toBe(true)
 })
 
@@ -116,7 +116,7 @@ test('provider failure preserves original notes and bullets', async () => {
   failAI = true; mount(); await screen.findByLabelText('Full name')
   fireEvent.click(screen.getByRole('button', { name: 'Suggest better bullets' }))
   await screen.findByRole('alert')
-  expect(screen.getByLabelText('projects 1 bullet points (one per line)').value).toBe('Built a Python task API.')
+  expect(screen.getByLabelText('Project 1: Bullet points (one per line)').value).toBe('Built a Python task API.')
 })
 
 test('publishing requires review, uses saved content and keeps the draft editable', async () => {

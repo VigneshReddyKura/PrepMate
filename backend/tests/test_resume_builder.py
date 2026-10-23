@@ -125,7 +125,7 @@ class ResumeBuilderTests(unittest.TestCase):
         self.assertEqual(preparation_resumes(self.db, fixture.USER)[0]['id'], fixture.SESSION)
 
     def test_pitch_uses_selected_resume_instead_of_the_newest_upload(self):
-        self.db.rows['resumes'] = [{'id': fixture.PLAN, 'user_id': fixture.USER, 'uploaded_at': '2026-01-01', 'parsed_data': {'name': 'Selected Candidate'}},
+        self.db.rows['resumes'] = [{'id': fixture.PLAN, 'user_id': fixture.USER, 'uploaded_at': '2026-01-01', 'parsed_data': {'name': 'Selected Candidate', 'builder_content': {'notes': 'Private source notes, not resume claims'}}},
             {'id': fixture.SESSION, 'user_id': fixture.USER, 'uploaded_at': '2026-02-01', 'parsed_data': {'name': 'Newest Candidate'}}]
         self.client.post('/preparation-resume', headers=fixture.AUTH, json={'resume_id': fixture.PLAN})
         with patch.object(main, 'generate_with_retry', return_value=SimpleNamespace(text=json.dumps({'pitch': 'My pitch', 'tips': ['Be specific']}))) as generate:
@@ -134,6 +134,8 @@ class ResumeBuilderTests(unittest.TestCase):
         prompt = generate.call_args.args[0]
         self.assertIn('Selected Candidate', prompt)
         self.assertNotIn('Newest Candidate', prompt)
+        self.assertNotIn('Private source notes', prompt)
+        self.assertIn('builder_content', self.db.rows['resumes'][0]['parsed_data'])
 
     def test_import_makes_new_draft_and_keeps_original_untouched(self):
         original = {'id': fixture.PLAN, 'user_id': fixture.USER, 'parsed_data': {'name': 'Candidate', 'skills': ['Python'],
@@ -144,7 +146,7 @@ class ResumeBuilderTests(unittest.TestCase):
         self.assertEqual(self.db.rows['resumes'][0], original)
 
     def suggestion(self, **changes):
-        bullet = {'text': 'Built a Python task API with owner checks.', 'evidence_quote': 'Built a Python task API with owner checks', 'reason': 'Names the contribution and access control.'}
+        bullet = {'text': 'Built a Python task API with owner checks.', 'evidence_ids': ['f1'], 'reason': 'Names the contribution and access control.'}
         return {'bullets': [{**bullet, **changes}], 'follow_up': 'What test cases did you run?'}
 
     def improve(self, data, side_effect=None):
@@ -165,7 +167,7 @@ class ResumeBuilderTests(unittest.TestCase):
     def test_invented_numbers_and_quotes_rejected_without_losing_draft(self):
         self.create(); self.save()
         before = copy.deepcopy(self.get())
-        for changes in ({'text': 'Reduced latency by 95%.'}, {'evidence_quote': 'Led a global team'}):
+        for changes in ({'text': 'Reduced latency by 95%.'}, {'evidence_ids': ['invented']}):
             self.assertEqual(self.improve(self.suggestion(**changes)).status_code, 502)
             self.assertEqual(self.get(), before)
 
@@ -176,6 +178,19 @@ class ResumeBuilderTests(unittest.TestCase):
         self.db.conflict = True
         self.assertEqual(self.improve(self.suggestion()).status_code, 409)
         self.assertEqual(self.get()['document']['content'], before)
+
+    def test_invalid_citation_can_recover_once_without_writing_unverified_suggestions(self):
+        self.create(); self.save()
+        responses = [SimpleNamespace(text=json.dumps(self.suggestion(evidence_ids=['unknown']))),
+                     SimpleNamespace(text=json.dumps(self.suggestion()))]
+        row = self.get()
+        with patch.object(main, 'generate_with_retry', side_effect=responses) as generate:
+            r = self.client.post('/resume-builders/' + BUILDER + '/improve', headers=fixture.AUTH,
+                json=self.body(section='projects', entry_id=row['document']['content']['projects'][0]['id']))
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(generate.call_count, 2)
+        self.assertEqual(r.json()['builder']['document']['suggestion']['bullets'][0]['evidence_quotes'],
+                         ['Built a Python task API with owner checks.'])
 
     def test_structure_limits_and_actionable_review(self):
         self.create()
