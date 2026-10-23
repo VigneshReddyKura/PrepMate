@@ -52,7 +52,7 @@ export default function Dashboard() {
       </section>
       <div className="grid sm:grid-cols-3 gap-4 mb-8">
         <section className="rounded-xl border border-gray-200 bg-white p-5">
-          <h2 className="text-sm text-gray-500">Latest resume</h2>
+          <h2 className="text-sm text-gray-500">Preparation resume</h2>
           <p className="text-3xl font-semibold mt-2">{score != null ? `${score}/100` : data.resume ? 'Saved' : 'Start here'}</p>
           <p className="text-xs text-gray-500 mt-2">{score != null ? 'AI rubric estimate · not a hiring prediction' : data.resume ? 'Built resume has not been scored' : 'Upload or build your first resume'}</p>
           <Link to="/resume" className="text-sm text-indigo-600 inline-block mt-3">View resume history →</Link>

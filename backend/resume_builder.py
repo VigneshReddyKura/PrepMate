@@ -11,6 +11,7 @@ from fastapi import Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from schemas import Output
 from interview_learning import actual_quote
+from cover_letter_routes import provider_schema
 
 
 class Contact(BaseModel):
@@ -288,13 +289,19 @@ Source facts: {json.dumps(source)}
 Return 1-5 concise bullets, each with an EXACT contiguous evidence_quote from the source and a reason explaining the wording.
 Do not invent metrics, users, performance gains, deployment, seniority, technologies or graduation. Use no quantified claims unless explicitly supported by source. Do not turn project goals into achieved results.
 Each bullet should describe a specific personal contribution. Include a follow_up question asking for an important missing fact, or an empty string if none. Missing results are fine; never fill them in.'''
-            suggestion = parse(generate(prompt, schema=Suggestions), Suggestions)
             numbers = set(re.findall(r'\d+(?:\.\d+)?', source))
-            for bullet in suggestion['bullets']:
-                quote = actual_quote(source, bullet['evidence_quote'])
-                if not quote or not set(re.findall(r'\d+(?:\.\d+)?', bullet['text'])).issubset(numbers):
-                    raise HTTPException(502, 'The suggestion included unsupported evidence. Your draft is safe; try again or edit it yourself.')
-                bullet['evidence_quote'] = quote
+            for attempt in range(2):
+                try:
+                    suggestion = parse(generate(prompt, schema=provider_schema(Suggestions)), Suggestions)
+                    for bullet in suggestion['bullets']:
+                        bullet['evidence_quote'] = actual_quote(source, bullet['evidence_quote'])
+                        if not set(re.findall(r'\d+(?:\.\d+)?', bullet['text'])).issubset(numbers):
+                            raise ValueError('Unsupported numbers')
+                    break
+                except ValueError:
+                    if attempt:
+                        raise HTTPException(502, 'The suggestion included unsupported evidence. Your draft is safe; try again or edit it yourself.')
+                    prompt += '\nThe previous response failed validation. Return simpler bullets. Copy each evidence_quote EXACTLY from one continuous phrase in the source, preserving all words. Never combine separate phrases or add numbers. A single short bullet is enough.'
             document['suggestion'] = {**suggestion, 'section': request.section, 'entry_id': str(request.entry_id),
                                       'base_hash': digest(document['content']), 'content_snapshot': copy.deepcopy(document['content']), 'id': str(request.request_id)}
             return result(commit(row, document))

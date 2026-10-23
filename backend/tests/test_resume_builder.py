@@ -116,12 +116,24 @@ class ResumeBuilderTests(unittest.TestCase):
             {'id': fixture.SESSION, 'user_id': fixture.USER, 'uploaded_at': '2026-02-01', 'parsed_data': {}},
             {'id': str(uuid4()), 'user_id': fixture.OTHER, 'uploaded_at': '2026-03-01', 'parsed_data': {}}]
         self.assertEqual(preparation_resumes(self.db, fixture.USER)[0]['id'], fixture.SESSION)
+
         r = self.client.post('/preparation-resume', headers=fixture.AUTH, json={'resume_id': fixture.PLAN})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(preparation_resumes(self.db, fixture.USER)[0]['id'], fixture.PLAN)
         self.assertEqual(self.client.post('/preparation-resume', headers={'Authorization': 'Bearer bob'}, json={'resume_id': fixture.PLAN}).status_code, 404)
         self.db.rows['resume_preferences'][0]['resume_id'] = self.db.rows['resumes'][2]['id']
         self.assertEqual(preparation_resumes(self.db, fixture.USER)[0]['id'], fixture.SESSION)
+
+    def test_pitch_uses_selected_resume_instead_of_the_newest_upload(self):
+        self.db.rows['resumes'] = [{'id': fixture.PLAN, 'user_id': fixture.USER, 'uploaded_at': '2026-01-01', 'parsed_data': {'name': 'Selected Candidate'}},
+            {'id': fixture.SESSION, 'user_id': fixture.USER, 'uploaded_at': '2026-02-01', 'parsed_data': {'name': 'Newest Candidate'}}]
+        self.client.post('/preparation-resume', headers=fixture.AUTH, json={'resume_id': fixture.PLAN})
+        with patch.object(main, 'generate_with_retry', return_value=SimpleNamespace(text=json.dumps({'pitch': 'My pitch', 'tips': ['Be specific']}))) as generate:
+            result = self.client.post('/generate-pitch', headers=fixture.AUTH, json={'target_role': 'Backend Developer'})
+        self.assertEqual(result.status_code, 200)
+        prompt = generate.call_args.args[0]
+        self.assertIn('Selected Candidate', prompt)
+        self.assertNotIn('Newest Candidate', prompt)
 
     def test_import_makes_new_draft_and_keeps_original_untouched(self):
         original = {'id': fixture.PLAN, 'user_id': fixture.USER, 'parsed_data': {'name': 'Candidate', 'skills': ['Python'],

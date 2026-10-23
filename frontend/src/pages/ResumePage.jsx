@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import Layout from '../components/Layout'
+import { useNavigate } from 'react-router-dom'
 import { API_URL, apiFetch, requestJSON } from '../api'
 import { displayTimeZone, formatSavedDateTime } from '../dates'
 
 function ResumePage() {
+  const navigate = useNavigate()
+  const [activeResume, setActiveResume] = useState(null)
   const [history, setHistory] = useState([])
   const [selectedResume, setSelectedResume] = useState('')
   const [historyError, setHistoryError] = useState('')
@@ -18,11 +21,6 @@ function ResumePage() {
   const [loading, setLoading] = useState(false)
 
   const [mode, setMode] = useState('view') // 'view', 'upload', or 'build'
-  const [buildTranscript, setBuildTranscript] = useState([])
-  const [buildAnswer, setBuildAnswer] = useState('')
-  const [buildReady, setBuildReady] = useState(false)
-  const [buildLoading, setBuildLoading] = useState(false)
-
   useEffect(() => {
     let active = true
     requestJSON('/resumes').then(data => {
@@ -67,99 +65,18 @@ function ResumePage() {
     finally { setLoading(false) }
   }
 
-  const startBuildMode = async () => {
-    setMode('build')
-    setMessage(''); setBuildTranscript([]); setBuildAnswer(''); setBuildReady(false)
-    setBuildLoading(true)
-    const token = localStorage.getItem('access_token')
-
+  const startBuildMode = () => navigate('/resume/build')
+  const useForPreparation = async () => {
+    setLoading(true)
     try {
-      const response = await apiFetch(`${API_URL}/build-resume-chat`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ transcript: [] }),
-      })
-      const data = await response.json()
-      if (data.success) {
-        setBuildTranscript([{ role: 'assistant', content: data.message }])
-        setBuildReady(data.ready_to_generate)
-      } else {
-        setMessage('Failed: ' + data.error)
-      }
-    } catch {
-      setMessage('Could not reach backend')
-    }
-    setBuildLoading(false)
+      const data = await requestJSON('/preparation-resume', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resume_id: selectedResume }) })
+      setActiveResume(data.resume_id); setMessage('This resume will be used for new preparation.')
+    } catch (error) { setMessage(error.message) }
+    finally { setLoading(false) }
   }
-
-  const sendBuildAnswer = async () => {
-    if (!buildAnswer.trim()) return
-    const token = localStorage.getItem('access_token')
-    const updatedTranscript = [...buildTranscript, { role: 'user', content: buildAnswer }]
-    setBuildTranscript(updatedTranscript)
-    setBuildAnswer('')
-    setBuildLoading(true)
-
-    try {
-      const response = await apiFetch(`${API_URL}/build-resume-chat`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ transcript: updatedTranscript }),
-      })
-      const data = await response.json()
-      if (data.success) {
-        setBuildTranscript([...updatedTranscript, { role: 'assistant', content: data.message }])
-        setBuildReady(data.ready_to_generate)
-      } else {
-        setMessage('Failed: ' + data.error)
-      }
-    } catch {
-      setMessage('Could not reach backend')
-    }
-    setBuildLoading(false)
-  }
-
-  const generateBuiltResume = async () => {
-    const token = localStorage.getItem('access_token')
-    setBuildLoading(true)
-
-    try {
-      const response = await apiFetch(`${API_URL}/generate-built-resume`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ transcript: buildTranscript }),
-      })
-      const data = await response.json()
-      if (data.success) {
-        setParsedResume(data.built_data)
-        setSelectedResume(data.resume_id)
-        setMode('view'); setMessage('Resume built and saved!')
-        setHistoryRevision(r => r + 1)
-      } else {
-        setMessage('Failed: ' + data.error)
-      }
-    } catch {
-      setMessage('Could not reach backend')
-    }
-    setBuildLoading(false)
-  }
-
-  const backToUploadMode = () => {
-    setMode('upload')
-    setBuildTranscript([])
-    setBuildAnswer('')
-    setBuildReady(false)
-    setMessage('')
-  }
+  useEffect(() => {
+    requestJSON('/preparation-resume').then(data => setActiveResume(data.resume_id)).catch(() => {})
+  }, [historyRevision])
 
   const getScoreColor = (val) => val >= 8 ? 'bg-emerald-500' : val >= 5 ? 'bg-amber-500' : 'bg-red-500'
   const getOverallScoreColor = (val) => val >= 80 ? 'text-emerald-700 bg-emerald-50' : val >= 50 ? 'text-amber-700 bg-amber-50' : 'text-red-700 bg-red-50'
@@ -168,7 +85,7 @@ function ResumePage() {
 
   const displayResume = mode === 'view' ? parsedResume : null
   const selectedSavedResume = history.find(resume => resume.id === selectedResume)
-  const busy = loading || buildLoading
+  const busy = loading
   const resumeLabel = resume => {
     const name = resume.parsed_data.name?.trim() || 'Untitled resume'
     const saved = formatSavedDateTime(resume.uploaded_at)
@@ -195,7 +112,7 @@ function ResumePage() {
         <label htmlFor="resume-history" className="text-sm font-semibold block mb-2">Saved resumes</label>
         {historyLoading ? <p role="status" className="text-sm text-gray-500">Loading resume history…</p> : historyError ?
           <p role="alert" className="text-sm text-red-600">{historyError} <button className="underline" onClick={() => setHistoryRevision(r => r + 1)}>Retry</button></p> : history.length ?
-          <select id="resume-history" value={selectedResume} disabled={loading || buildLoading} onChange={e => {
+          <select id="resume-history" value={selectedResume} disabled={loading} onChange={e => {
             setSelectedResume(e.target.value)
             setParsedResume(history.find(r => r.id === e.target.value)?.parsed_data || null)
             setMode('view'); setMessage(''); setSelectedFile(null)
@@ -205,7 +122,7 @@ function ResumePage() {
             </option>)}
           </select> : <p className="text-sm text-gray-500">No saved resume yet. Upload a PDF or build your first resume below.</p>}
         {selectedSavedResume && formatSavedDateTime(selectedSavedResume.uploaded_at) && <p className="sm:hidden text-xs text-gray-600 mt-2">{formatSavedDateTime(selectedSavedResume.uploaded_at)}</p>}
-        <p className="text-xs text-gray-400 mt-2">Times shown in {displayTimeZone}. New preparation uses your latest saved resume.</p>
+        <p className="text-xs text-gray-400 mt-2">Times shown in {displayTimeZone}. Choose a resume below to use it for new preparation.</p>
       </section>
 
       {mode === 'upload' && (
@@ -275,73 +192,12 @@ function ResumePage() {
         </div>
       )}
 
-      {mode === 'build' && (
-        <div className="bg-white border border-gray-200/80 shadow-sm rounded-xl max-w-3xl flex flex-col h-[520px] animate-fade-in">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-            <h2 className="text-base font-semibold text-gray-900">Build Your Resume</h2>
-            <button disabled={busy} onClick={history.length ? viewSavedResume : backToUploadMode} className="text-sm text-indigo-600 hover:underline disabled:opacity-50">
-              {history.length ? 'Back to saved resume' : 'Back to upload'}
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-5 space-y-3">
-            {buildTranscript.map((msg, i) => (
-              <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div
-                  className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
-                    msg.role === 'user'
-                      ? 'bg-indigo-600 text-white rounded-tr-sm'
-                      : 'bg-gray-100 text-gray-800 rounded-tl-sm'
-                  }`}
-                >
-                  {msg.content}
-                </div>
-              </div>
-            ))}
-            {buildLoading && (
-              <div className="flex justify-start">
-                <div className="bg-gray-100 text-gray-500 text-sm rounded-2xl rounded-tl-sm px-4 py-2.5">
-                  Thinking...
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="border-t border-gray-100 p-4">
-            {buildReady ? (
-              <button
-                onClick={generateBuiltResume}
-                disabled={buildLoading}
-                className="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-all duration-200 disabled:opacity-60"
-              >
-                {buildLoading ? 'Generating your resume...' : 'Generate My Resume'}
-              </button>
-            ) : (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="Type your answer..."
-                  value={buildAnswer}
-                  onChange={(e) => setBuildAnswer(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && !buildLoading && sendBuildAnswer()}
-                  className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all duration-200"
-                />
-                <button
-                  onClick={sendBuildAnswer}
-                  disabled={buildLoading}
-                  className="bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm font-medium px-5 py-2.5 rounded-xl transition-all duration-200 disabled:opacity-60"
-                >
-                  Send
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {mode === 'build' && message && <p role="status" className="text-sm text-gray-600 mt-3 max-w-3xl">{message}</p>}
       {mode === 'view' && message && <p role="status" className="text-sm text-emerald-700 mb-4">{message}</p>}
 
+      {displayResume && <div className="mb-5 flex flex-wrap gap-3 max-w-3xl">
+        <button disabled={busy} onClick={() => navigate(`/resume/build?from=${selectedResume}`)} className="border rounded-lg px-4 py-2 text-sm">Edit a copy</button>
+        <button disabled={busy || activeResume === selectedResume} onClick={useForPreparation} className="bg-indigo-600 text-white rounded-lg px-4 py-2 text-sm disabled:opacity-50">{activeResume === selectedResume ? 'Used for preparation' : 'Use for preparation'}</button>
+      </div>}
       {displayResume && (
         <div className="space-y-6 animate-fade-in">
           <div className="bg-white border border-gray-200/80 shadow-sm rounded-xl p-6 max-w-3xl">

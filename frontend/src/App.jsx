@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import ResumePage from './pages/ResumePage'
+import ResumeBuilderPage from './pages/ResumeBuilderPage'
 import RoadmapPage from './pages/RoadmapPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import ExploreRolesPage from './pages/ExploreRolesPage'
@@ -14,6 +15,7 @@ import CommunicationPage from './pages/CommunicationPage'
 function App() {
   return (
     <Routes>
+      <Route path="/resume/build" element={<ProtectedRoute><ResumeBuilderPage /></ProtectedRoute>} />
       <Route path="/login" element={<Login />} />
       <Route path="/communication" element={<ProtectedRoute><CommunicationPage /></ProtectedRoute>} />
 
