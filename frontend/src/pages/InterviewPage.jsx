@@ -16,7 +16,7 @@ export default function InterviewPage() {
   const selected = params.get('session')
   const [session, setSession] = useState(null)
   const [stage, setStage] = useState(selected ? 'loading' : 'setup')
-  const [targetRole, setTargetRole] = useState('')
+  const [targetRole, setTargetRole] = useState(() => (params.get('role') || '').slice(0, 200))
   const [interviewType, setInterviewType] = useState('technical')
   const [draft, setDraft] = useState({ text: '', requestId: '' })
   const [busy, setBusy] = useState('')

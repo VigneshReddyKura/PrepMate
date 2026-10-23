@@ -92,7 +92,7 @@ def dashboard_journey(db, user, resume, plan, interviews, default_action):
     feedback_action = None
     for session in interviews:
         if session.get('completed') and not session.get('feedback'):
-            work.insert(0, {'kind': 'report', 'title': 'Finish your interview report', 'detail': 'Your interview is saved. Request or retry its assessment.',
+            work.append({'kind': 'report', 'title': 'Finish your interview report', 'detail': 'Your interview is saved. Request or retry its assessment.',
                            'to': f'/interview?session={session["id"]}', 'saved_at': session.get('created_at')})
         for review in sorted((session.get('feedback') or {}).get('reviews') or [], key=lambda r: r.get('score', 100)):
             task = review.get('practice_task') or {}

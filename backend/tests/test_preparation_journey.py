@@ -95,3 +95,11 @@ class JourneyTests(unittest.TestCase):
         self.assertEqual(result['next_action']['title'], 'Finish your interview report')
         self.db.rows['interview_sessions'][0]['feedback'] = {'overall_feedback': 'Old report'}
         self.assertEqual(self.summary()['interviews'][0]['score'], None)
+
+    def test_ongoing_session_precedes_a_pending_report(self):
+        fixture.MilestoneTests.seed_interview(self)
+        self.db.rows['interview_sessions'].append({'id': fixture.PLAN, 'user_id': fixture.USER,
+            'created_at': '2026-10-24', 'completed': True, 'feedback': None})
+        data = self.summary()
+        self.assertEqual(data['next_action']['to'], f'/interview?session={fixture.SESSION}')
+        self.assertEqual(data['continue_work'][0]['kind'], 'interview')

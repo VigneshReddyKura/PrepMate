@@ -10,7 +10,7 @@ export default function RoadmapPage() {
   const selected = params.get('plan') || ''
   const [plans, setPlans] = useState([])
   const [plan, setPlan] = useState(null)
-  const [targetRole, setTargetRole] = useState('')
+  const [targetRole, setTargetRole] = useState(() => (params.get('role') || '').slice(0, 200))
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)

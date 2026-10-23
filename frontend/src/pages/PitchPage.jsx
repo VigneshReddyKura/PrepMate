@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { API_URL, apiFetch } from '../api'
 
 function PitchPage() {
-  const [targetRole, setTargetRole] = useState('')
+  const [params] = useSearchParams()
+  const [targetRole, setTargetRole] = useState(() => (params.get('role') || '').slice(0, 200))
   const [pitchData, setPitchData] = useState(null)
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)

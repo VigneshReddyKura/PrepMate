@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { clearSession } from '../api'
 import { NavLink, useNavigate } from 'react-router-dom'
 
 function Sidebar() {
   const navigate = useNavigate()
+  const [mobileOpen, setMobileOpen] = useState(false)
 
   const handleLogout = () => {
     clearSession()
@@ -29,9 +31,9 @@ function Sidebar() {
   ]
 
   return (
-    <div className="w-full md:w-64 md:shrink-0 md:min-h-screen border-r border-gray-200/60 bg-white flex flex-col">
+    <div className="w-full md:w-60 md:shrink-0 md:min-h-screen md:sticky md:top-0 md:h-screen md:self-start md:overflow-y-auto border-r border-gray-200/60 bg-white flex flex-col">
       {/* Brand */}
-      <div className="px-5 py-5 border-b border-gray-100">
+      <div className="px-5 py-5 border-b border-gray-100 flex justify-between items-center gap-3">
         <div className="flex items-center gap-2.5">
           <img src="/logo.jpg" alt="PrepMate" className="w-8 h-8 rounded-lg object-cover" />
           <div>
@@ -39,17 +41,18 @@ function Sidebar() {
             <p className="text-[10px] text-gray-400 font-medium tracking-wide uppercase">AI Career Prep</p>
           </div>
         </div>
+        <button className="md:hidden rounded-lg border border-gray-200 px-3 py-2 text-sm" aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileOpen} aria-controls="app-navigation" onClick={() => setMobileOpen(value => !value)}>{mobileOpen ? 'Close' : 'Menu'}</button>
       </div>
 
+      <div id="app-navigation" className={`${mobileOpen ? 'block' : 'hidden'} md:flex md:flex-col md:flex-1`}>
       {/* Nav */}
-      <nav className="flex-1 px-3 py-4 grid grid-cols-2 gap-1 md:block md:space-y-0.5">
-        {navItems.map((item) => (
-          <NavLink key={item.to} to={item.to} className={linkClass}>
-            {item.icon}
-            <span>{item.label}</span>
-          </NavLink>
-
-        ))}
+      <nav aria-label="Main navigation" className="flex-1 px-3 py-4 space-y-5">
+        <NavLink to="/dashboard" onClick={() => setMobileOpen(false)} className={linkClass}>{navItems[0].icon}<span>Dashboard</span></NavLink>
+        {[['Prepare', ['/resume', '/jd-match', '/roadmap']], ['Practise', ['/interview', '/communication', '/pitch']], ['Apply', ['/cover-letter']]].map(([name, paths]) => <section key={name} aria-label={name}>
+          <h2 className="px-3 mb-2 text-[10px] uppercase tracking-widest font-semibold text-gray-400">{name}</h2>
+          <div className="space-y-0.5">{paths.map(path => { const item = navItems.find(link => link.to === path); return <NavLink key={path} to={path} onClick={() => setMobileOpen(false)} className={linkClass}>{item.icon}<span>{item.to === '/roadmap' ? 'Preparation plan' : item.to === '/jd-match' ? 'Job match' : item.label}</span></NavLink> })}</div>
+        </section>)}
+        <NavLink to="/explore-roles" onClick={() => setMobileOpen(false)} className={linkClass}>{navItems.find(item => item.to === '/explore-roles').icon}<span>Explore Roles</span></NavLink>
       </nav>
 
       {/* Logout */}
@@ -63,6 +66,7 @@ function Sidebar() {
           </svg>
           Log Out
         </button>
+      </div>
       </div>
     </div>
   )
