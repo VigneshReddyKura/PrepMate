@@ -1,0 +1,76 @@
+{
+  "checked_at": "2026-10-23T17:18:13.417Z",
+  "cases": [
+    {
+      "name": "Saved resume opens the builder and private draft history",
+      "passed": true
+    },
+    {
+      "name": "Desktop shows editable details alongside a readable preview",
+      "passed": true
+    },
+    {
+      "name": "Leaving and reopening recovers local edits; Save draft syncs them",
+      "passed": true
+    },
+    {
+      "name": "Saved draft survives a full reload",
+      "passed": true
+    },
+    {
+      "name": "Publication requires explicit accuracy review and selects the saved resume",
+      "passed": true
+    },
+    {
+      "name": "Real AI shows exact server-supplied source quotes, explanations and a follow-up question",
+      "passed": true
+    },
+    {
+      "name": "Applying a suggestion changes the local editor only until Save draft",
+      "passed": true
+    },
+    {
+      "name": "Downloaded text contains current applied content and excludes private notes",
+      "passed": true
+    },
+    {
+      "name": "Mobile editor fits a 390px viewport without horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "Mobile preview is readable and private notes are excluded",
+      "passed": true
+    },
+    {
+      "name": "Restoring an earlier saved version restores the original bullet wording",
+      "passed": true
+    },
+    {
+      "name": "Restoring and editing drafts leaves the selected preparation snapshot unchanged",
+      "passed": true
+    },
+    {
+      "name": "Transient saved-resume loading failure recovers through Retry",
+      "passed": true
+    },
+    {
+      "name": "Choosing an older preparation resume persists and opens that version after reload",
+      "passed": true
+    },
+    {
+      "name": "Edit a copy imports the saved resume and dates into an independent draft",
+      "passed": true
+    },
+    {
+      "name": "Original account sign-in restored after synthetic-only browser checks",
+      "passed": true
+    },
+    {
+      "name": "Temporary mobile viewport override reset",
+      "passed": true
+    }
+  ],
+  "pdf_limit": "Browser print invocation covered in component tests; native PDF dialog and final pagination not automated.",
+  "viewport_reset": true,
+  "original_account_restored": true
+}

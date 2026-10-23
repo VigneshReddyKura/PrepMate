@@ -1,0 +1,132 @@
+{
+  "checked_at": "2026-10-23T16:56:10.999250+00:00",
+  "cases": [
+    {
+      "name": "Draft history requires authentication",
+      "passed": true
+    },
+    {
+      "name": "Empty draft is durable without creating a preparation resume",
+      "passed": true
+    },
+    {
+      "name": "Creation retry returns the same draft",
+      "passed": true
+    },
+    {
+      "name": "Other account cannot read the draft",
+      "passed": true
+    },
+    {
+      "name": "Other account sees no draft history",
+      "passed": true
+    },
+    {
+      "name": "All editable details persist to the database",
+      "passed": true
+    },
+    {
+      "name": "Save retries do not duplicate versions",
+      "passed": true
+    },
+    {
+      "name": "Stale edits are rejected",
+      "passed": true
+    },
+    {
+      "name": "Real AI returns saved bullet suggestions",
+      "passed": true
+    },
+    {
+      "name": "AI does not overwrite the current resume",
+      "passed": true
+    },
+    {
+      "name": "Suggestion includes source quotes, reasons and follow-up",
+      "passed": true
+    },
+    {
+      "name": "Review is required before publication",
+      "passed": true
+    },
+    {
+      "name": "Reviewed resume can be selected for preparation",
+      "passed": true
+    },
+    {
+      "name": "Publish retry reuses the immutable resume",
+      "passed": true
+    },
+    {
+      "name": "Preparation choice persists",
+      "passed": true
+    },
+    {
+      "name": "Dashboard uses the selected resume",
+      "passed": true
+    },
+    {
+      "name": "Other account cannot select the published resume",
+      "passed": true
+    },
+    {
+      "name": "Published text contains education, contact and projects but no private notes",
+      "passed": true
+    },
+    {
+      "name": "Published schema preserves dates and role aliases",
+      "passed": true
+    },
+    {
+      "name": "Published resume can be reopened as an editable copy",
+      "passed": true
+    },
+    {
+      "name": "Editing a draft leaves the preparation resume unchanged",
+      "passed": true
+    },
+    {
+      "name": "Previous saved versions restore successfully",
+      "passed": true
+    },
+    {
+      "name": "resume_builders: anonymous reads denied",
+      "passed": true
+    },
+    {
+      "name": "resume_builders: owner reads permitted",
+      "passed": true
+    },
+    {
+      "name": "resume_builders: other account reads isolated",
+      "passed": true
+    },
+    {
+      "name": "resume_builders: direct client writes denied",
+      "passed": true
+    },
+    {
+      "name": "resume_preferences: anonymous reads denied",
+      "passed": true
+    },
+    {
+      "name": "resume_preferences: owner reads permitted",
+      "passed": true
+    },
+    {
+      "name": "resume_preferences: other account reads isolated",
+      "passed": true
+    },
+    {
+      "name": "resume_preferences: direct client writes denied",
+      "passed": true
+    },
+    {
+      "name": "Marker-verified account cleanup removes drafts, preferences and resumes",
+      "passed": true
+    }
+  ],
+  "suggested_bullets": 1,
+  "cleanup_verified": true,
+  "final_ai_pipeline": "Numbered facts with server-supplied quotes verified through the browser after this full workflow run."
+}
