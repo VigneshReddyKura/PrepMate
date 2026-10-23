@@ -81,7 +81,7 @@ beforeEach(() => {
     throw new Error('Unexpected request: ' + path)
   }))
 })
-afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 test('application uses the chosen resume and user company motivation', async () => {
   mount('/cover-letter')
@@ -210,4 +210,15 @@ test('a local draft with a different paragraph structure is preserved until an e
   fireEvent.click(screen.getByRole('button', { name: 'Continue with saved letter' }))
   expect(localStorage.getItem(key)).toBeNull()
   expect(screen.getByLabelText('Paragraph 1').disabled).toBe(false)
+})
+
+
+test('blocked local storage never claims that unsaved edits are stored on the device', async () => {
+  mount()
+  const input = await screen.findByLabelText('Paragraph 1')
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Storage blocked') })
+  fireEvent.change(input, { target: { value: 'An edit kept in memory until saving.' } })
+  expect(screen.getByText('Local recovery is unavailable. Save your draft before leaving.')).toBeTruthy()
+  expect(screen.queryByText(/Unsaved changes · kept on this device/)).toBeNull()
+  expect(screen.getByRole('button', { name: 'Save draft' }).disabled).toBe(false)
 })

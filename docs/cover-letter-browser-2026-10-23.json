@@ -1,0 +1,58 @@
+{
+  "checked_on": "2026-10-23",
+  "data": "Run-created synthetic account and synthetic application text only",
+  "cases": [
+    {
+      "name": "Saved application discoverable and reopened in real browser",
+      "passed": true
+    },
+    {
+      "name": "Edited paragraph marks generated source links for review",
+      "passed": true
+    },
+    {
+      "name": "Unsent local edit survives page reload",
+      "passed": true
+    },
+    {
+      "name": "Saving edit creates recoverable version",
+      "passed": true
+    },
+    {
+      "name": "AI alternative remains separate until explicitly applied",
+      "passed": true
+    },
+    {
+      "name": "Manual factual correction and user source review persist",
+      "passed": true
+    },
+    {
+      "name": "Copy contains current edited text",
+      "passed": true
+    },
+    {
+      "name": "Downloaded text contains current edited text",
+      "passed": true
+    },
+    {
+      "name": "New application preserves selected resume and personal company motivation after reload",
+      "passed": true
+    },
+    {
+      "name": "Mobile editor and setup form have no horizontal overflow at requested 390x844 viewport",
+      "passed": true
+    },
+    {
+      "name": "Viewport override reset and original demo session restored",
+      "passed": true
+    }
+  ],
+  "mobile_document_width": 385,
+  "mobile_scroll_width": 385,
+  "screenshots": [
+    "cover-letter-desktop-2026-10-23.jpg",
+    "cover-letter-sources-desktop-2026-10-23.jpg",
+    "cover-letter-mobile-2026-10-23.jpg"
+  ],
+  "test_account_cleanup": true
+}

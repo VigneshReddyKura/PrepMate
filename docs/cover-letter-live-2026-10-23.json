@@ -1,0 +1,137 @@
+{
+  "checked_at": "2026-10-23T16:22:46.816626+00:00",
+  "cases": [
+    {
+      "name": "Cover letter history requires authentication",
+      "passed": true
+    },
+    {
+      "name": "Private application is saved before any AI request",
+      "passed": true
+    },
+    {
+      "name": "Chosen resume and user motivation are preserved",
+      "passed": true
+    },
+    {
+      "name": "Repeated creation reuses the same application",
+      "passed": true
+    },
+    {
+      "name": "AI timeout gives a readable failure",
+      "passed": true
+    },
+    {
+      "name": "Failed action is durable and retryable",
+      "passed": true
+    },
+    {
+      "name": "Real AI maps requirements to actual resume facts",
+      "passed": true
+    },
+    {
+      "name": "Requirement quotes come from the supplied job description",
+      "passed": true
+    },
+    {
+      "name": "User-selected evidence persists",
+      "passed": true
+    },
+    {
+      "name": "Real AI letter is generated and saved",
+      "passed": true
+    },
+    {
+      "name": "Generated paragraph citations use selected evidence only",
+      "passed": true
+    },
+    {
+      "name": "Personalization is used with explicit source attribution",
+      "passed": true
+    },
+    {
+      "name": "Generation creates a recoverable version",
+      "passed": true
+    },
+    {
+      "name": "Repeated generation does not duplicate model calls or versions",
+      "passed": true
+    },
+    {
+      "name": "Edits are saved and marked for a source review",
+      "passed": true
+    },
+    {
+      "name": "Previous version survives manual edits",
+      "passed": true
+    },
+    {
+      "name": "User source review is recorded separately",
+      "passed": true
+    },
+    {
+      "name": "Targeted rewrite returns a saved proposal",
+      "passed": true
+    },
+    {
+      "name": "Suggestion does not replace the edited draft",
+      "passed": true
+    },
+    {
+      "name": "Explicit apply changes only the selected paragraph",
+      "passed": true
+    },
+    {
+      "name": "Restore reopens the original without removing history",
+      "passed": true
+    },
+    {
+      "name": "Reopened letter preserves the restored text",
+      "passed": true
+    },
+    {
+      "name": "History makes the application discoverable",
+      "passed": true
+    },
+    {
+      "name": "Other account cannot read application",
+      "passed": true
+    },
+    {
+      "name": "Other account history is empty",
+      "passed": true
+    },
+    {
+      "name": "Other account cannot edit or generate for application",
+      "passed": true
+    },
+    {
+      "name": "Anonymous database reads denied",
+      "passed": true
+    },
+    {
+      "name": "Own database read allowed",
+      "passed": true
+    },
+    {
+      "name": "Foreign database read hidden by RLS",
+      "passed": true
+    },
+    {
+      "name": "Direct client database write denied: post",
+      "passed": true
+    },
+    {
+      "name": "Direct client database write denied: patch",
+      "passed": true
+    },
+    {
+      "name": "Direct client database write denied: delete",
+      "passed": true
+    }
+  ],
+  "paragraph_count": 3,
+  "word_count": 121,
+  "browser_account_pending_cleanup": false,
+  "cleanup": true
+}
