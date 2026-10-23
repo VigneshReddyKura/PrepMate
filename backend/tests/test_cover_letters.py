@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import test_milestone as fixture
 import main
-from cover_letter_routes import review_checks
+from cover_letter_routes import review_checks, provider_schema, Mapping
 
 LETTER = '55555555-5555-4555-8555-555555555555'
 
@@ -212,6 +212,49 @@ class CoverLetterTests(unittest.TestCase):
         self.assertEqual(self.client.patch('/cover-letters/' + LETTER, headers=fixture.AUTH, json=body).status_code, 200)
         self.assertEqual(self.client.patch('/cover-letters/' + LETTER, headers=fixture.AUTH, json={**body, 'selected_ids': ['f2']}).status_code, 409)
         self.assertEqual(self.client.patch('/cover-letters/' + LETTER, headers=fixture.AUTH, json=self.mutation(selected_ids=['unknown'])).status_code, 422)
+
+    def test_quality_pass_prefers_a_better_valid_draft_without_inventing_claims(self):
+        self.create()
+        self.ai('mapping', mapping_data())
+        self.client.patch('/cover-letters/' + LETTER, headers=fixture.AUTH, json=self.mutation(selected_ids=['f2']))
+        first = draft_data()
+        first['paragraphs'][0]['text'] = 'I am writing to express my interest in Example Company as a Backend Developer.'
+        improved = draft_data()
+        improved['paragraphs'][0]['text'] = 'My Task API project is why I am applying to Example Company as a Backend Developer.'
+        with patch.object(main, 'generate_with_retry', side_effect=[SimpleNamespace(text=json.dumps(first)), SimpleNamespace(text=json.dumps(improved))]) as model:
+            result = self.client.post(f'/cover-letters/{LETTER}/ai', headers=fixture.AUTH, json=self.mutation(kind='generate'))
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(model.call_count, 2)
+        self.assertEqual(result.json()['letter']['document']['paragraphs'][0]['text'], improved['paragraphs'][0]['text'])
+
+    def test_degree_entry_does_not_prove_graduation(self):
+        self.db.rows['resumes'][0]['parsed_data']['education'] = [{'degree': 'BTech Computer Science', 'institution': 'Example Institute'}]
+        self.setup_draft()
+        self.client.patch('/cover-letters/' + LETTER, headers=fixture.AUTH, json=self.mutation(selected_ids=['f2', 'f3']))
+        data = paragraph_data('As a Computer Science graduate, I would like to join Example Company.')
+        data['evidence_ids'] = ['f3']
+        with self.model(data):
+            result = self.client.post(f'/cover-letters/{LETTER}/ai', headers=fixture.AUTH,
+                json=self.mutation(kind='rewrite', paragraph_id='p1', instruction='natural'))
+        self.assertEqual(result.status_code, 502)
+        self.assertNotIn('graduate', self.saved()['document']['paragraphs'][0]['text'])
+
+    def test_signature_is_editable_versioned_and_checked_for_missing_name(self):
+        row = self.setup_draft()
+        original_id = row['document']['versions'][0]['id']
+        changed = self.client.patch('/cover-letters/' + LETTER, headers=fixture.AUTH,
+            json=self.mutation(signer_name='', checkpoint='Changed signature')).json()
+        self.assertIn('[Your name]', changed['checks']['placeholders'])
+        restored = self.client.post(f'/cover-letters/{LETTER}/restore', headers=fixture.AUTH,
+            json=self.mutation(version_id=original_id)).json()
+        self.assertEqual(restored['letter']['document']['signer_name'], 'Synthetic Candidate')
+
+    def test_provider_array_bounds_are_removed_but_local_limits_remain(self):
+        schema = provider_schema(Mapping)
+        self.assertNotIn('maxItems', json.dumps(schema))
+        self.assertIn('maxItems', json.dumps(Mapping.model_json_schema()))
+        with self.assertRaises(ValueError):
+            Mapping.model_validate({'requirements': mapping_data()['requirements'] * 5})
 
     def test_checklist_detects_placeholders_missing_names_repetition_and_filler(self):
         row = self.setup_draft()

@@ -49,10 +49,10 @@ def generate_with_retry(prompt, max_retries=3, *, schema):
     """Calls Gemini with automatic retry on transient 503 (server overload) errors."""
     for attempt in range(max_retries):
         try:
+            config = {"response_mime_type": "application/json"}
+            config["response_json_schema" if isinstance(schema, dict) else "response_schema"] = schema
             response = gemini_client.models.generate_content(
-                model=GEMINI_MODEL,
-                contents=prompt,
-                config={"response_mime_type": "application/json", "response_schema": schema},
+                model=GEMINI_MODEL, contents=prompt, config=config,
             )
             return response
         except Exception as e:
