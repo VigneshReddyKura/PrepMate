@@ -11,6 +11,7 @@ from fastapi import Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from schemas import Output
 from cover_letter_routes import provider_schema
+from pilot import PilotControl
 
 
 class Contact(BaseModel):
@@ -331,6 +332,7 @@ Each bullet should describe a specific personal contribution. Include a follow_u
                 db.table('resumes').insert({'id': resume_id, 'user_id': user, 'uploaded_at': now(),
                     'raw_text': resume_text(content), 'parsed_data': parsed_resume(content)}).execute()
             db.table('resume_preferences').upsert({'user_id': user, 'resume_id': resume_id}, on_conflict='user_id').execute()
+            PilotControl(db).event('resume_saved', resume_id, user, 'resume')
             return {'success': True, 'resume_id': resume_id}
         except Exception as error: return operation_error(error)
 

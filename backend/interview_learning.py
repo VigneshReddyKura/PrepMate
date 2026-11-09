@@ -4,6 +4,7 @@ import json
 import re
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
+from pilot import PilotControl
 from typing import Annotated
 from uuid import UUID
 
@@ -242,7 +243,9 @@ def register_interview_learning(app, db, current_user, generate, parse, operatio
                 'previous_answer': previous['answer'], 'previous_evidence': previous['evidence_quote'],
                 'previous_rubric': previous['rubric']}
             attempt.update(status='completed', assessment=assessment)
-            return {'success': True, 'interview': save(session, user, session['feedback'])}
+            saved = save(session, user, session['feedback'])
+            PilotControl(db).event('answer_retried', request.request_id, user, 'interview')
+            return {'success': True, 'interview': saved}
         except Exception as error:
             # Pending attempts deliberately remain durable and retryable after any failure.
             return operation_error(error)

@@ -1,5 +1,8 @@
 """Offline regression tests. Never load real credentials or call external services."""
 import copy
+import os
+from datetime import datetime, timezone, timedelta
+os.environ.setdefault("SECURITY_HASH_SECRET", "offline-test-hash-secret")
 import io
 import json
 import unittest
@@ -24,6 +27,8 @@ class Query:
     def __init__(self, db, table):
         self.db, self.table = db, table
         self.filters, self.maximum, self.ordering, self.offset = [], None, None, 0
+        self.lower_bounds = []
+        self.ignore_duplicates = False
         self.action, self.payload = "select", None
 
     def select(self, fields):
@@ -31,6 +36,10 @@ class Query:
 
     def eq(self, key, value):
         self.filters.append((key, value))
+        return self
+
+    def gte(self, key, value):
+        self.lower_bounds.append((key,value))
         return self
 
     def order(self, key, desc=False):
@@ -47,6 +56,7 @@ class Query:
 
     def upsert(self, payload, **kwargs):
         self.action, self.payload = "upsert", payload
+        self.ignore_duplicates = kwargs.get("ignore_duplicates",False)
         self.conflict_columns = kwargs.get('on_conflict', 'roadmap_id,task_key').split(',')
         return self
 
@@ -60,15 +70,15 @@ class Query:
 
     def execute(self):
         rows = self.db.rows.setdefault(self.table, [])
-        selected = [r for r in rows if all(r.get(k) == v for k, v in self.filters)]
+        selected = [r for r in rows if all(r.get(k) == v for k, v in self.filters) and all(str(r.get(k,"")) >= str(v) for k,v in self.lower_bounds)]
         if self.action == "upsert":
             target = next((r for r in rows if all(r.get(k) == self.payload.get(k)
                            for k in self.conflict_columns)), None)
             if target is None:
                 rows.append(copy.deepcopy(self.payload))
-            else:
+            elif not self.ignore_duplicates:
                 target.update(self.payload)
-            selected = [self.payload]
+            selected = [target or self.payload]
         elif self.action == "update":
             if self.db.conflict:
                 selected = []
@@ -94,6 +104,28 @@ class Database:
 
     def table(self, table):
         return Query(self, table)
+
+    def rpc(self, name, params):
+        def execute():
+            now = datetime.now(timezone.utc)
+            if name == 'take_security_slot':
+                rows = self.rows.setdefault('security_buckets',[])
+                row = next((r for r in rows if r['key']==params['p_key']),None)
+                if not row:
+                    row={'key':params['p_key'],'hits':0,'expires_at':now+timedelta(seconds=params['p_seconds'])}; rows.append(row)
+                if row['expires_at']<=now: row.update(hits=0,expires_at=now+timedelta(seconds=params['p_seconds']))
+                row['hits']+=1
+                return SimpleNamespace(data=row['hits']<=params['p_limit'])
+            if name == 'reserve_ai_call':
+                rows=self.rows.setdefault('ai_calls',[])
+                since=now.replace(hour=0,minute=0,second=0,microsecond=0).isoformat()
+                day=[r for r in rows if r['created_at']>=since]
+                allowed=(sum(r['user_id']==params['p_user'] for r in day)<params['p_daily'] and len(day)<params['p_global'] and sum(r['request_id']==params['p_request'] for r in rows)<params['p_per_request'])
+                if allowed:rows.append({'id':params['p_id'],'request_id':params['p_request'],'user_id':params['p_user'],'feature':params['p_feature'],'model':params['p_model'],'status':'reserved','created_at':now.isoformat()})
+                return SimpleNamespace(data=allowed)
+            if name == 'pilot_summary':return SimpleNamespace(data=getattr(self,'analytics_fixture',{}))
+            raise RuntimeError('Unimplemented offline RPC: '+name)
+        return SimpleNamespace(execute=execute)
 
 
 # Patch constructors before import: even module initialisation stays offline.

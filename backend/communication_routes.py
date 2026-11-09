@@ -1,5 +1,6 @@
 """Authenticated saved attempts, idempotent uploads and owner-scoped comparisons."""
 import hashlib
+from pilot import PilotControl
 import logging
 from datetime import datetime, timezone
 from threading import BoundedSemaphore
@@ -116,6 +117,7 @@ def register_communication_routes(app, db, current_user, generate):
             rows = query().update(update).eq("id", str(attempt_id)).eq("user_id", user).eq("status", "processing").execute().data
             if not rows:
                 raise HTTPException(409, "This assessment was interrupted. Please submit it again.")
+            PilotControl(db).event('communication_completed', attempt_id, user, 'communication')
             return {"success": True, "attempt": public(rows[0])}
         except Exception as error:
             if not inserted:

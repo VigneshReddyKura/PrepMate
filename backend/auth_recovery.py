@@ -1,0 +1,66 @@
+"""Password recovery uses Supabase user-scoped sessions, never admin password updates."""
+import logging
+import os
+import re
+from typing import Annotated
+from urllib.parse import urlparse
+from fastapi import HTTPException
+from pydantic import BaseModel, Field, model_validator
+from pilot import context
+
+log=logging.getLogger(__name__)
+class ForgotPassword(BaseModel):
+    email:str=Field(min_length=3,max_length=254)
+
+class ResetPassword(BaseModel):
+    password:str=Field(min_length=12,max_length=128)
+    token_hash:str|None=Field(default=None,min_length=20,max_length=1000)
+    access_token:str|None=Field(default=None,min_length=20,max_length=10000)
+    refresh_token:str|None=Field(default=None,min_length=10,max_length=10000)
+    @model_validator(mode='after')
+    def one_grant(self):
+        if bool(self.token_hash)==bool(self.access_token or self.refresh_token):raise ValueError('Use exactly one recovery grant')
+        if not self.token_hash and not(self.access_token and self.refresh_token):raise ValueError('Incomplete recovery session')
+        if self.password.isspace():raise ValueError('Choose a password')
+        return self
+
+def reset_redirect():
+    base=os.environ.get('FRONTEND_BASE_URL','https://prepmate-ruddy.vercel.app').rstrip('/')
+    parsed=urlparse(base)
+    if parsed.scheme not in ('http','https') or not parsed.netloc or parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.path not in ('','/'):
+        raise HTTPException(503,'Password recovery is not configured yet. Please contact the project owner.')
+    if parsed.scheme!='https' and parsed.hostname not in ('localhost','127.0.0.1'):raise HTTPException(503,'Password recovery requires a secure website address.')
+    return base+'/reset-password'
+
+def register_recovery(app,control,auth_client):
+    @app.post('/forgot-password')
+    def forgot_password(request:ForgotPassword):
+        email=request.email.strip().lower()
+        if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email):raise HTTPException(422,'Enter a valid email address.')
+        control.security_slot('recovery-email',email,3,3600)
+        destination=reset_redirect()
+        try:auth_client().auth.reset_password_for_email(email,{'redirect_to':destination})
+        except Exception as error:
+            # Deliberately the same response for unknown accounts and delivery/provider errors.
+            log.warning('Recovery request not confirmed (%s)',type(error).__name__)
+        return {'success':True,'message':'If an account exists for this email, a recovery link will be sent. Check your inbox and spam folder. Delivery may take a few minutes.'}
+
+    @app.post('/reset-password')
+    def reset_password(request:ResetPassword):
+        ctx=context.get()
+        control.security_slot('recovery-submit',ctx.ip if ctx else 'unknown',10,3600)
+        client=auth_client()
+        try:
+            if request.token_hash:
+                result=client.auth.verify_otp({'token_hash':request.token_hash,'type':'recovery'})
+            else:
+                result=client.auth.set_session(request.access_token,request.refresh_token)
+            if not result.session or not result.user:raise ValueError('No recovery session')
+        except Exception:
+            raise HTTPException(400,'This recovery link is invalid or expired. Request a new link. If you already submitted a new password, try signing in with it.')
+        try:client.auth.update_user({'password':request.password})
+        except Exception:
+            raise HTTPException(400,'The password could not be updated. Request a fresh recovery link and try a different password.')
+        try:client.auth.sign_out({'scope':'global'})
+        except Exception as error:log.warning('Recovery session sign-out unavailable (%s)',type(error).__name__)
+        return {'success':True,'message':'Password updated. Sign in with your new password.'}

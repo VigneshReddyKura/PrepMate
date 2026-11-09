@@ -6,6 +6,7 @@ from pydantic import BaseModel, StrictBool, Field
 from schemas import roadmap_tasks
 from resume_builder import preparation_resumes
 from preparation_journey import dashboard_journey
+from pilot import PilotControl, is_admin
 
 
 class TaskUpdate(BaseModel):
@@ -56,6 +57,8 @@ def register_progress_routes(app, db, current_user):
             "task_key": request.task_key, "completed": request.completed,
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }, on_conflict="roadmap_id,task_key").execute()
+        if request.completed:
+            PilotControl(db).event('task_completed', f'{roadmap_id}:{request.task_key}', user, 'roadmap')
         return {"success": True, "roadmap": plan_with_tasks(plan, user)}
 
     @app.get("/interviews")
@@ -103,7 +106,7 @@ def register_progress_routes(app, db, current_user):
             action = {"title": next_task["title"], "description": f"Week {next_task['week_number']} · {next_task['focus_area']}", "to": f"/roadmap?plan={plan['id']}"}
         else:
             action = {"title": "Put your preparation to the test", "description": "Try a mock interview and review your feedback.", "to": "/interview"}
-        return {"success": True, "resume": resumes[0] if resumes else None,
+        return {"success": True, "is_admin": is_admin(user), "resume": resumes[0] if resumes else None,
                 "roadmap": plan, "interviews": interviews, "next_action": action,
                 "progress": {"total": len(tasks), "completed": sum(t["completed"] for t in tasks)},
                 **dashboard_journey(db, user, resumes[0] if resumes else None, plan, interviews, action)}
