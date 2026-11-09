@@ -2,6 +2,13 @@
 
 A resume-centred placement preparation platform built with React, FastAPI, Supabase/PostgreSQL, and Gemini. Students can analyse or build a resume, generate a preparation plan, track its tasks, practise interviews, and return to saved work.
 
+The pilot release adds a simpler dashboard, public landing/privacy pages, password
+recovery, saved target jobs with source-linked practice, user feedback, an owner-only
+analytics console and atomic AI allowances. See [pilot release and deployment
+checks](docs/pilot-release-2026-11-09.md) for tested behaviour, metric definitions,
+retention maintenance, human evaluation and remaining deployment steps. This work
+is committed locally; database changes do not deploy the website.
+
 ## Connected preparation
 
 - Dashboard: optional first-time goal setup, selected preparation resume, recoverable saved work, plan progress, recent interviews, and an explained next action that connects feedback to practice. Navigation groups tools into Prepare, Practise and Apply; phones use a compact menu.
@@ -36,7 +43,7 @@ Synchronous provider and database work runs in FastAPI's worker threads. Model o
 This repository assumes the existing Supabase tables `profiles`, `resumes`, `roadmaps`, and `interview_sessions` already exist, with UUID primary keys and the fields used in `backend/main.py`. It is an upgrade to the original project, not a complete initial database schema.
 
 1. Open your project's Supabase SQL editor.
-2. Run [`backend/migrations/001_progress.sql`](backend/migrations/001_progress.sql), [`002_limit_database_grants.sql`](backend/migrations/002_limit_database_grants.sql), [`003_account_deletion.sql`](backend/migrations/003_account_deletion.sql), [`004_communication_attempts.sql`](backend/migrations/004_communication_attempts.sql), [`005_cover_letters.sql`](backend/migrations/005_cover_letters.sql), [`006_resume_builder.sql`](backend/migrations/006_resume_builder.sql), then [`007_preparation_settings.sql`](backend/migrations/007_preparation_settings.sql), in full before deploying this release to a new database. All seven are applied to the configured project; migration 007 was explicitly approved and applied on 24 October 2026.
+2. Run [`backend/migrations/001_progress.sql`](backend/migrations/001_progress.sql), [`002_limit_database_grants.sql`](backend/migrations/002_limit_database_grants.sql), [`003_account_deletion.sql`](backend/migrations/003_account_deletion.sql), [`004_communication_attempts.sql`](backend/migrations/004_communication_attempts.sql), [`005_cover_letters.sql`](backend/migrations/005_cover_letters.sql), [`006_resume_builder.sql`](backend/migrations/006_resume_builder.sql), [`007_preparation_settings.sql`](backend/migrations/007_preparation_settings.sql), then [`008_pilot_release.sql`](backend/migrations/008_pilot_release.sql), in full before deploying this release to a new database. All eight are applied to the configured project; migration 008 was explicitly approved and applied on 9 November 2026.
 3. Restart the backend and reload the frontend.
 
 The migration adds a `roadmap_task_progress` table with ownership-based RLS, interview completion/version fields, indexes, and creation timestamps if absent. It does not remove existing resumes or plans. It is transactional and can be rerun. If historical records did not have creation timestamps, the added timestamps represent migration time; their original ordering cannot be reconstructed.
@@ -83,7 +90,7 @@ npm ci
 npm run dev
 ```
 
-The frontend defaults to `http://localhost:8000` in development and the existing Render URL in production. Set `VITE_API_URL` at build/start time to override it. Allowed browser origins currently include local port 5173 and the existing Vercel domain; update the backend CORS list when changing the frontend deployment domain.
+The frontend defaults to `http://localhost:8000` in development and the existing Render URL in production. Set `VITE_API_URL` at build/start time to override it. Allowed browser origins default to local port 5173 and the existing Vercel domain; configure `CORS_ALLOWED_ORIGINS` when changing the frontend deployment domain. Configure recovery, owner access and usage controls from [`backend/.env.example`](backend/.env.example).
 
 Existing sessions created before this release have no stored refresh token. Sign in once after the upgrade to enable automatic refresh. Invalid refresh tokens return users to login; transient refresh failures preserve the session. Refresh is deduplicated within a browser tab. Multiple simultaneous tabs are not coordinated. Credentials remain in localStorage as in the original application; a hardened cookie-based deployment is a future improvement.
 
@@ -105,7 +112,7 @@ npm run build
 
 Default tests use synthetic data and mock all external clients before application import. Frontend checks also render the actual interview page in a simulated DOM to exercise navigation, drafts, failed assessment recovery, reopening and report rendering. No test requires credentials, calls Gemini, or connects to a real database. Coverage includes API ownership, task persistence, output contracts, PDF restrictions, interview limits/concurrency, refresh rotation, logout races, and error responses. GitHub Actions runs the same checks on pushes and pull requests; its first remote run remains to be verified.
 
-PDF uploads require authentication, a PDF signature, a size no greater than 5 MiB, at most ten pages, no encryption, and readable text. The old public `/upload-resume` route has been removed. Public launch still needs deployment-specific rate limiting and a data retention/deletion policy.
+PDF uploads require authentication, a PDF signature, a size no greater than 5 MiB, at most ten pages, no encryption, and readable text. The old public `/upload-resume` route has been removed. Pilot quotas and hashed authentication rate buckets are database-backed. Production proxy handling, SMTP delivery, scheduled retention maintenance and public-release checks remain deployment responsibilities.
 
 ## Manual acceptance check
 

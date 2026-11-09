@@ -1,0 +1,135 @@
+{
+  "checked_at": "2026-11-09T07:32:50.989363+00:00",
+  "cases": [
+    {
+      "name": "Disposable account signs in",
+      "passed": true
+    },
+    {
+      "name": "Disposable account signs in",
+      "passed": true
+    },
+    {
+      "name": "Job saves without AI",
+      "passed": true
+    },
+    {
+      "name": "Saved job survives reopening",
+      "passed": true
+    },
+    {
+      "name": "Other account cannot access saved job",
+      "passed": true
+    },
+    {
+      "name": "Real AI comparison saves source-linked practice",
+      "passed": true
+    },
+    {
+      "name": "Comparison retry reuses saved result without AI",
+      "passed": true
+    },
+    {
+      "name": "Feedback saves once across retries",
+      "passed": true
+    },
+    {
+      "name": "Student cannot read owner analytics",
+      "passed": true
+    },
+    {
+      "name": "Server-designated fixture owner can read aggregate console",
+      "passed": true
+    },
+    {
+      "name": "Temporary owner designation is not persistent",
+      "passed": true
+    },
+    {
+      "name": "Anonymous saved-job read denied",
+      "passed": true
+    },
+    {
+      "name": "Owner can read own saved job through RLS",
+      "passed": true
+    },
+    {
+      "name": "Other account sees no saved jobs through RLS",
+      "passed": true
+    },
+    {
+      "name": "Client telemetry read denied: ai_calls",
+      "passed": true
+    },
+    {
+      "name": "Client telemetry read denied: pilot_events",
+      "passed": true
+    },
+    {
+      "name": "Client telemetry read denied: app_requests",
+      "passed": true
+    },
+    {
+      "name": "Client telemetry read denied: account_flags",
+      "passed": true
+    },
+    {
+      "name": "Client telemetry read denied: security_buckets",
+      "passed": true
+    },
+    {
+      "name": "Client telemetry read denied: pilot_first_practice",
+      "passed": true
+    },
+    {
+      "name": "Client telemetry read denied: pilot_config",
+      "passed": true
+    },
+    {
+      "name": "Client cannot forge AI usage",
+      "passed": true
+    },
+    {
+      "name": "Client cannot invoke aggregate RPC",
+      "passed": true
+    },
+    {
+      "name": "Client cannot write saved jobs directly",
+      "passed": true
+    },
+    {
+      "name": "Concurrent reservations stop exactly at daily allowance",
+      "passed": true
+    },
+    {
+      "name": "Reached quota prevents provider invocation",
+      "passed": true
+    },
+    {
+      "name": "Saved work remains readable after quota reached",
+      "passed": true
+    },
+    {
+      "name": "Generated recovery link updates disposable password",
+      "passed": true
+    },
+    {
+      "name": "Old password rejected",
+      "passed": true
+    },
+    {
+      "name": "New password works",
+      "passed": true
+    },
+    {
+      "name": "Consumed recovery link cannot be reused",
+      "passed": true
+    },
+    {
+      "name": "Synthetic accounts and sessions do not inflate traction",
+      "passed": true
+    }
+  ],
+  "provider_comparisons": 1,
+  "cleanup_verified": true
+}

@@ -1,0 +1,27 @@
+{
+  "checked_at": "2026-11-09T07:44:30.796562+00:00",
+  "expected_release": "pilot-v1",
+  "api": "http://127.0.0.1:8000",
+  "frontend": "http://127.0.0.1:5173",
+  "checks": [
+    {
+      "name": "Backend release identity",
+      "passed": true,
+      "status": 200,
+      "release": "pilot-v1"
+    },
+    {
+      "name": "Frontend release identity",
+      "passed": true,
+      "status": 200,
+      "release": "pilot-v1"
+    },
+    {
+      "name": "Recovery deep link",
+      "passed": true,
+      "status": 200,
+      "release": "pilot-v1"
+    }
+  ],
+  "release_matches": true
+}

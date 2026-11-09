@@ -1,0 +1,26 @@
+{
+  "checked_at": "2026-11-09T07:45:53.213227+00:00",
+  "expected_release": "pilot-v1",
+  "api": "https://prepmate-backend-wjn4.onrender.com",
+  "frontend": "https://prepmate-ruddy.vercel.app",
+  "checks": [
+    {
+      "name": "Backend release identity",
+      "passed": false,
+      "error_class": "ReadTimeout"
+    },
+    {
+      "name": "Frontend release identity",
+      "passed": false,
+      "status": 200,
+      "release": null
+    },
+    {
+      "name": "Recovery deep link",
+      "passed": false,
+      "status": 404,
+      "release": null
+    }
+  ],
+  "release_matches": false
+}

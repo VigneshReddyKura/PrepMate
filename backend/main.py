@@ -822,6 +822,7 @@ Write in professional resume language: strong action verbs (Built, Designed, Imp
             "parsed_data": built_data
         }).execute()
 
+        pilot.event('resume_saved',insert_response.data[0]['id'],user_id,'resume')
         return {
             "success": True,
             "built_data": built_data,
