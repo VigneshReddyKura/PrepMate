@@ -1,123 +1,43 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { API_URL, saveSession } from '../api'
-
-function Login() {
+const field = 'w-full rounded-xl border border-gray-300 px-4 py-3 text-sm'
+export default function Login() {
+  const [params] = useSearchParams()
+  const [mode, setMode] = useState(['forgot','signup'].includes(params.get('mode')) ? params.get('mode') : 'login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const lock = useRef(false)
   const navigate = useNavigate()
-
-  const handleSignup = async () => {
-    setLoading(true)
+  function changeMode(value) { setMode(value); setMessage(''); setError(''); setPassword('') }
+  async function submit(event) {
+    event.preventDefault()
+    if (lock.current) return
+    lock.current = true; setBusy(true); setError(''); setMessage('')
     try {
-      const response = await fetch(`${API_URL}/signup`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+      const response = await fetch(`${API_URL}/${mode === 'forgot' ? 'forgot-password' : mode === 'signup' ? 'signup' : 'login'}`, {
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.trim(),...(mode !== 'forgot' ? {password} : {})})
       })
       const data = await response.json()
-      if (data.success) {
-        setMessage('Signup successful! Check your email if confirmation is required, then log in.')
-      } else {
-        setMessage('Signup failed: ' + data.error)
-      }
-    } catch {
-      setMessage('Could not reach backend')
-    }
-    setLoading(false)
+      if (!response.ok || !data.success) throw new Error(data.error || 'The request could not be completed. Please try again.')
+      if (mode === 'login') { saveSession(data); navigate('/dashboard') }
+      else setMessage(mode === 'signup' ? 'Account created. Check your email to confirm your account, then sign in.' : data.message)
+    } catch (e) { setError(e instanceof TypeError ? 'Could not reach PrepMate. Please try again.' : e.message) }
+    finally { lock.current = false; setBusy(false) }
   }
-
-  const handleLogin = async () => {
-    setLoading(true)
-    try {
-      const response = await fetch(`${API_URL}/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      })
-      const data = await response.json()
-      if (data.success) {
-        saveSession(data)
-        navigate('/dashboard')
-      } else {
-        setMessage('Login failed: ' + data.error)
-      }
-    } catch {
-      setMessage('Could not reach backend')
-    }
-    setLoading(false)
-  }
-
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter') handleLogin()
-  }
-
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-stone-50 p-4">
-      <div className="animate-scale-in bg-white shadow-xl shadow-gray-200/50 rounded-2xl p-8 max-w-sm w-full border border-gray-100/80">
-        {/* Logo + Brand */}
-        <div className="flex flex-col items-center mb-8">
-          <img src="/logo.jpg" alt="PrepMate" className="w-16 h-16 rounded-2xl object-cover mb-3 shadow-sm" />
-          <h1 className="text-2xl font-bold text-gray-900">PrepMate</h1>
-          <p className="text-sm text-gray-400 mt-0.5">Sign in to continue your prep</p>
-        </div>
-
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="you@example.com"
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all duration-200 placeholder:text-gray-300"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">Password</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="••••••••"
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all duration-200 placeholder:text-gray-300"
-            />
-          </div>
-
-          <div className="flex gap-3 pt-1">
-            <button
-              onClick={handleLogin}
-              disabled={loading}
-              className="flex-1 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-medium rounded-xl py-2.5 transition-all duration-200 disabled:opacity-60 flex items-center justify-center gap-2"
-            >
-              {loading ? <span className="spinner" /> : 'Log In'}
-            </button>
-            <button
-              onClick={handleSignup}
-              disabled={loading}
-              className="flex-1 border border-gray-200 text-gray-600 font-medium hover:bg-gray-50 active:scale-[0.98] rounded-xl py-2.5 transition-all duration-200 disabled:opacity-60"
-            >
-              Sign Up
-            </button>
-          </div>
-
-          {message && (
-            <div className={`animate-fade-in px-4 py-2.5 rounded-xl text-sm text-center ${
-              message.includes('successful') || message.includes('Signup successful')
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                : 'bg-red-50 text-red-600 border border-red-100'
-            }`}>
-              {message}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  )
+  return <main className="min-h-screen bg-stone-50 flex items-center justify-center p-5"><section className="w-full max-w-md rounded-2xl bg-white border border-gray-200 shadow-sm p-7 sm:p-9">
+    <Link to="/" className="inline-flex items-center gap-2 text-lg font-bold"><img src="/logo.jpg" className="h-9 w-9 rounded-lg" alt="" />PrepMate</Link>
+    <h1 className="text-2xl font-semibold mt-7">{mode === 'forgot' ? 'Forgot your password?' : mode === 'signup' ? 'Start your preparation' : 'Welcome back'}</h1>
+    <p className="text-sm text-gray-500 mt-2 mb-6">{mode === 'forgot' ? 'Enter your account email. We will send a recovery link if the account exists.' : mode === 'signup' ? 'Build your story and practise with useful feedback.' : 'Sign in to continue where you left off.'}</p>
+    <form className="space-y-4" onSubmit={submit}><fieldset disabled={busy} className="space-y-4">
+      <label className="block text-sm font-medium">Email<input type="email" required maxLength={254} autoComplete="email" className={`${field} mt-2`} placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} /></label>
+      {mode !== 'forgot' && <label className="block text-sm font-medium">Password<input type="password" required minLength={mode === 'signup' ? 12 : 1} maxLength={128} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className={`${field} mt-2`} placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} />{mode === 'signup' && <span className="block text-xs text-gray-500 mt-2">Use at least 12 characters.</span>}</label>}
+      <button className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 text-sm">{busy ? 'Please wait…' : mode === 'forgot' ? 'Send recovery link' : mode === 'signup' ? 'Create account' : 'Log In'}</button>
+    </fieldset></form>
+    {error && <p role="alert" className="text-sm bg-red-50 text-red-700 p-3 rounded-xl mt-4">{error}</p>}{message && <p role="status" className="text-sm bg-indigo-50 text-indigo-800 p-3 rounded-xl mt-4">{message}</p>}
+    <div className="mt-5 space-y-4 text-sm">{mode === 'login' && <button disabled={busy} onClick={() => changeMode('forgot')} className="text-indigo-600 hover:underline">Forgot password?</button>}<p className="text-gray-500">{mode === 'login' ? <>New here? <button disabled={busy} onClick={() => changeMode('signup')} className="text-indigo-600 font-medium">Sign Up</button></> : <button disabled={busy} onClick={() => changeMode('login')} className="text-indigo-600">Back to sign in</button>}</p></div>
+  </section></main>
 }
-
-export default Login

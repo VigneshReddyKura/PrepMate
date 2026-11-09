@@ -30,6 +30,7 @@ function Sidebar() {
     { to: '/cover-letter', label: 'Cover Letter', icon: <svg className="w-[18px] h-[18px]" strokeWidth="1.5" stroke="currentColor" fill="none" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" /></svg> },
   ]
 
+  navItems.push({to:'/jobs',label:'Target jobs',icon:navItems.find(item=>item.to==='/jd-match').icon})
   return (
     <div className="w-full md:w-60 md:shrink-0 md:min-h-screen md:sticky md:top-0 md:h-screen md:self-start md:overflow-y-auto border-r border-gray-200/60 bg-white flex flex-col">
       {/* Brand */}
@@ -48,13 +49,14 @@ function Sidebar() {
       {/* Nav */}
       <nav aria-label="Main navigation" className="flex-1 px-3 py-4 space-y-5">
         <NavLink to="/dashboard" onClick={() => setMobileOpen(false)} className={linkClass}>{navItems[0].icon}<span>Dashboard</span></NavLink>
-        {[['Prepare', ['/resume', '/jd-match', '/roadmap']], ['Practise', ['/interview', '/communication', '/pitch']], ['Apply', ['/cover-letter']]].map(([name, paths]) => <section key={name} aria-label={name}>
+        {[['Prepare', ['/resume', '/jobs', '/roadmap']], ['Practise', ['/interview', '/communication', '/pitch']], ['Apply', ['/cover-letter']]].map(([name, paths]) => <section key={name} aria-label={name}>
           <h2 className="px-3 mb-2 text-[10px] uppercase tracking-widest font-semibold text-gray-400">{name}</h2>
           <div className="space-y-0.5">{paths.map(path => { const item = navItems.find(link => link.to === path); return <NavLink key={path} to={path} onClick={() => setMobileOpen(false)} className={linkClass}>{item.icon}<span>{item.to === '/roadmap' ? 'Preparation plan' : item.to === '/jd-match' ? 'Job match' : item.label}</span></NavLink> })}</div>
         </section>)}
         <NavLink to="/explore-roles" onClick={() => setMobileOpen(false)} className={linkClass}>{navItems.find(item => item.to === '/explore-roles').icon}<span>Explore Roles</span></NavLink>
       </nav>
 
+      <div className="px-6 py-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-gray-500"><NavLink to="/feedback" onClick={() => setMobileOpen(false)}>Feedback & support</NavLink><NavLink to="/usage" onClick={() => setMobileOpen(false)}>AI allowance</NavLink></div>
       {/* Logout */}
       <div className="px-3 py-3 border-t border-gray-100">
         <button

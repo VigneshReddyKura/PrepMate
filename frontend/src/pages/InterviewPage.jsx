@@ -86,7 +86,7 @@ export default function InterviewPage() {
     const current = () => generation.current === epoch
     try {
       if (kind === 'start') {
-        const data = await post('/start-interview', { target_role: targetRole.trim(), interview_type: interviewType })
+        const data = await post('/start-interview', { target_role: targetRole.trim(), interview_type: interviewType, ...(params.get('job') ? {job_id:params.get('job'),excerpt_id:params.get('excerpt')} : {}) })
         if (current()) setParams({ session: data.session_id })
       } else if (kind === 'answer') {
         const data = await post('/interview-message', { session_id: selected, answer: submitted.content,
@@ -148,6 +148,7 @@ export default function InterviewPage() {
       {stage === 'loading' && <p role="status">Loading your saved interview…</p>}
       {stage === 'load-error' && <button className={primary} onClick={() => setReload(n => n + 1)}>Retry loading</button>}
       {stage === 'setup' && <>
+        {params.get('job') && params.get('excerpt') && <p className="text-sm rounded-xl bg-indigo-50 text-indigo-800 p-4">This interview will focus on the saved job requirement you selected, using the resume from that comparison.</p>}
         <form className="rounded-xl border border-gray-200 bg-white p-6 space-y-5 max-w-xl" onSubmit={event => { event.preventDefault(); act('start') }}>
           <div><label htmlFor="target-role" className="block text-sm font-medium mb-2">Target role</label>
             <input id="target-role" required maxLength={200} disabled={!!busy} className={field} placeholder="e.g. Backend Developer" value={targetRole} onChange={event => setTargetRole(event.target.value)} /></div>

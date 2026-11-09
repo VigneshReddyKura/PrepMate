@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Layout from '../components/Layout'
+import { useSearchParams } from 'react-router-dom'
 import CommunicationFeedback from '../components/CommunicationFeedback'
 import { requestJSON } from '../api'
 import { formatSavedDateTime } from '../dates'
@@ -10,9 +11,11 @@ const primary = 'rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-w
 const secondary = 'rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50'
 
 export default function CommunicationPage({ recordingEnvironment = globalThis, api = requestJSON }) {
+  const [params] = useSearchParams()
+  const initialTopic = (params.get('topic') || '').slice(0,500)
   const [category, setCategory] = useState('everyday')
-  const [topic, setTopic] = useState(TOPIC_GROUPS.everyday.topics[0])
-  const [custom, setCustom] = useState(false)
+  const [topic, setTopic] = useState(initialTopic || TOPIC_GROUPS.everyday.topics[0])
+  const [custom, setCustom] = useState(Boolean(initialTopic))
   const [duration, setDuration] = useState(60)
   const [preparation, setPreparation] = useState(true)
   const [attempt, setAttempt] = useState(null)

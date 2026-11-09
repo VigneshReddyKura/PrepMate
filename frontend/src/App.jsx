@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import ResumePage from './pages/ResumePage'
@@ -11,10 +11,30 @@ import JDMatchPage from './pages/JDMatchPage'
 import InterviewPage from './pages/InterviewPage'
 import CoverLetterPage from './pages/CoverLetterPage'
 import CommunicationPage from './pages/CommunicationPage'
+import LandingPage from './pages/LandingPage'
+import PrivacyPage from './pages/PrivacyPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
+import FeedbackPage from './pages/FeedbackPage'
+import UsagePage from './pages/UsagePage'
+import AdminPage from './pages/AdminPage'
+import TargetJobsPage from './pages/TargetJobsPage'
 
+function RecoveryEntry() {
+  const location = useLocation()
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ''))
+  if (location.pathname !== '/reset-password' && hash.get('type') === 'recovery') return <Navigate replace to={'/reset-password' + location.hash} />
+  return null
+}
 function App() {
   return (
-    <Routes>
+    <><RecoveryEntry /><Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/feedback" element={<ProtectedRoute><FeedbackPage /></ProtectedRoute>} />
+      <Route path="/usage" element={<ProtectedRoute><UsagePage /></ProtectedRoute>} />
+      <Route path="/jobs" element={<ProtectedRoute><TargetJobsPage /></ProtectedRoute>} />
+      <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
       <Route path="/resume/build" element={<ProtectedRoute><ResumeBuilderPage /></ProtectedRoute>} />
       <Route path="/login" element={<Login />} />
       <Route path="/communication" element={<ProtectedRoute><CommunicationPage /></ProtectedRoute>} />
@@ -84,7 +104,7 @@ function App() {
   }/>
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
-    </Routes>
+    </Routes></>
   )
 }
 

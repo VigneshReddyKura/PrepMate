@@ -87,7 +87,7 @@ test('existing users keep access to saved work without being forced through setu
   mount(); await screen.findByRole('heading', { name: 'Pick up where you left off' })
   expect(screen.queryByRole('button', { name: 'Save my goal' })).toBeNull()
   expect(screen.getByRole('link', { name: /Continue your interview/ }).getAttribute('href')).toBe('/interview?session=existing')
-  fireEvent.click(screen.getByRole('button', { name: 'Set my goal' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Choose my goal' }))
   expect(screen.getByRole('button', { name: 'Save my goal' })).toBeTruthy()
 })
 
