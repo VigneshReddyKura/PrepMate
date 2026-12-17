@@ -1,10 +1,69 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+
+function InterviewPreview() {
+  const [retry, setRetry] = useState(false)
+  return (
+    <section id="example" aria-label="Sample interview" className="relative rounded-xl border border-stone-200 bg-white shadow-sm p-5 sm:p-7">
+      <div className="flex items-center gap-3 text-sm font-semibold text-teal-900">
+        <svg aria-hidden="true" viewBox="0 0 32 32" className="size-9 rounded-xl bg-[#eff5f1]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M8 14v4m4-8v12m4-16v20m4-14v8m4-6v4"/>
+        </svg>
+        Sample interview
+      </div>
+      <h2 className="text-xl font-semibold tracking-tight my-5">How did you handle a disagreement on your team?</h2>
+      <div className="flex rounded-xl bg-stone-100 p-1 text-sm font-semibold">
+        {['First answer', 'Improved answer'].map((label, index) => (
+          <button key={label} type="button" aria-pressed={retry === Boolean(index)}
+            onClick={() => setRetry(Boolean(index))}
+            className="flex-1 cursor-pointer rounded-lg py-2 text-slate-600 aria-pressed:bg-white aria-pressed:text-teal-900 aria-pressed:shadow-sm">
+            {label}
+          </button>
+        ))}
+      </div>
+      <div aria-live="polite" className="text-sm leading-relaxed">
+        <blockquote className="my-5 sm:min-h-16 text-slate-700">
+          {retry
+            ? '“We disagreed about adding chat before our demo. I asked everyone to rank the features we needed to show. We agreed to finish booking first, and the demo ran from search to confirmation.”'
+            : '“We had different ideas about what to build for our project. We talked it through and agreed on a plan.”'}
+        </blockquote>
+        <div className={retry ? 'rounded-xl p-4 bg-emerald-50 text-emerald-950' : 'rounded-xl p-4 bg-[#eff5f1] text-teal-950'}>
+          <h3 className="font-semibold mb-1">{retry ? 'What improved' : 'Practice tip'}</h3>
+          <p>{retry ? 'You named the trade-off, explained how you helped the team decide, and showed what you delivered.' : 'What did the team disagree about? Add the action you took and what changed as a result.'}</p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function LandingPage() {
-  return <div className="bg-stone-50 text-gray-900 min-h-screen"><header className="max-w-6xl mx-auto px-5 py-5 flex items-center justify-between gap-3"><Link to="/" className="flex items-center gap-2 font-bold text-lg"><img src="/logo.jpg" alt="" className="h-9 w-9 rounded-lg" />PrepMate</Link><nav className="flex items-center gap-5 text-sm"><a href="#how-it-works" className="hidden sm:inline text-gray-600">How it works</a><Link to="/login" className="font-medium text-indigo-600">Sign in</Link></nav></header>
-    <main><section className="max-w-6xl mx-auto px-5 py-14 sm:py-24 grid lg:grid-cols-2 items-center gap-12"><div><p className="uppercase text-xs tracking-widest font-semibold text-indigo-600">For students preparing for their next opportunity</p><h1 className="text-4xl sm:text-5xl font-bold tracking-tight leading-tight mt-5">Know your story.<br /><span className="text-indigo-600">Practise telling it.</span></h1><p className="text-gray-600 leading-relaxed mt-6 text-base max-w-xl">Turn your resume and target jobs into focused interview and speaking practice. Get specific feedback, retry your answers, and pick up where you left off.</p><div className="flex flex-wrap gap-3 mt-8"><Link to="/login?mode=signup" className="bg-indigo-600 text-white rounded-xl px-5 py-3 text-sm font-semibold hover:bg-indigo-700">Start preparing →</Link><a href="#sample-feedback" className="border border-gray-300 rounded-xl px-5 py-3 text-sm font-medium bg-white">See example feedback</a></div><p className="text-xs text-gray-500 mt-4">Practice support, not a hiring prediction. You decide which suggestions to use.</p></div>
-      <section id="sample-feedback" className="rounded-2xl bg-white border border-gray-200 shadow-sm p-6 sm:p-8"><p className="text-xs uppercase tracking-widest text-indigo-600 font-semibold">Illustrative feedback · not a real user result</p><h2 className="text-lg font-semibold mt-4">“How did you protect users’ data in your project?”</h2><div className="bg-gray-50 border border-gray-100 rounded-xl p-4 mt-5"><p className="text-xs text-gray-500 mb-2">A student’s example answer</p><p className="text-sm leading-relaxed">I checked that a task belonged to the signed-in user before returning it.</p></div><div className="mt-6 space-y-4 text-sm"><div><h3 className="font-semibold text-emerald-700">What worked</h3><p className="mt-1 text-gray-600">You described a concrete ownership check.</p></div><div><h3 className="font-semibold">Make it stronger</h3><p className="mt-1 text-gray-600">Explain the test where another user tries to access the task, and what response they receive.</p></div><div className="border-t border-gray-100 pt-4"><p className="font-semibold text-indigo-600">Your next step</p><p className="text-gray-600 mt-1">Retry the answer with one test and its expected result.</p></div></div></section>
-    </section><section id="how-it-works" className="border-y border-gray-200 bg-white"><div className="max-w-6xl mx-auto px-5 py-14"><h2 className="text-2xl font-semibold">A connected preparation journey</h2><div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-7 mt-8">{[['01','Bring your experience','Upload or build a resume using your real projects, skills and education.'],['02','Choose a target','Save a job description and see which requirements your resume supports.'],['03','Practise with feedback','Work on interview answers or speak on a topic for a short session.'],['04','Try again','Use specific suggestions, compare your practice, and continue saved work.']].map(([n,t,d]) => <article key={n}><p className="text-sm font-semibold text-indigo-600">{n}</p><h3 className="font-semibold mt-3">{t}</h3><p className="text-sm text-gray-500 leading-relaxed mt-2">{d}</p></article>)}</div></div></section>
-    <section className="max-w-6xl mx-auto px-5 py-14 grid md:grid-cols-2 gap-10"><div><h2 className="text-2xl font-semibold">Useful practice, with clear limits</h2><p className="text-sm text-gray-600 leading-relaxed mt-4">AI feedback can be wrong. Scores describe a practice rubric, not confidence, intelligence, or your chance of being hired. Keep your experience factual and review every generated claim.</p></div><div><h2 className="text-2xl font-semibold">Your preparation stays yours</h2><p className="text-sm text-gray-600 leading-relaxed mt-4">Saved work is private to your account. Recordings are sent for assessment only when you ask; PrepMate does not keep audio after processing. Usage limits help keep the pilot manageable.</p><Link to="/privacy" className="inline-block text-sm text-indigo-600 mt-4">Read how data is handled →</Link></div></section></main>
-    <footer className="border-t border-gray-200 max-w-6xl mx-auto px-5 py-6 flex flex-wrap justify-between gap-3 text-xs text-gray-500"><span>PrepMate · Prepare with purpose</span><div className="flex gap-5"><Link to="/privacy">Data and privacy</Link><Link to="/login">Open your workspace →</Link></div></footer>
+  return <div className="bg-white text-[#172c27] min-h-screen">
+    <header className="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between gap-3">
+      <Link to="/" className="flex items-center gap-2 font-bold text-xl tracking-tight"><img src="/logo.jpg" alt="" className="size-9" />PrepMate</Link>
+      <nav className="flex items-center gap-6 text-sm font-medium">
+        <a href="#how-it-works" className="hidden sm:inline text-slate-600 hover:text-teal-900">How it works</a>
+        <Link to="/login" className="rounded-lg border border-slate-200 px-4 py-2 hover:bg-[#eff5f1]">Sign in</Link>
+      </nav>
+    </header>
+    <main>
+      <div className="border-t border-slate-100 bg-[#f8f8f3]">
+        <section className="max-w-6xl mx-auto px-5 py-10 sm:py-16 grid lg:grid-cols-[1.1fr_1fr] items-center gap-10 lg:gap-16">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-teal-800">Placement preparation</p>
+            <h1 className="text-[clamp(1.9rem,9.5vw,3.75rem)] sm:text-6xl lg:text-[clamp(2.7rem,4.4vw,3.6rem)] font-bold tracking-[-0.05em] leading-[1.09] mt-4">Interview practice<br /><span className="font-serif italic font-normal tracking-tight text-teal-800">built around you.</span></h1>
+            <p className="text-slate-600 leading-relaxed mt-5 sm:text-lg max-w-lg">Use your resume and a job description to practise interview questions. Get feedback on each answer, then try again and compare.</p>
+            <div className="flex flex-wrap items-center gap-5 mt-7 text-sm font-semibold">
+              <Link to="/login?mode=signup" className="bg-teal-800 text-white rounded-lg px-5 py-3.5 hover:bg-teal-900">Start preparing →</Link>
+              <a href="#example" className="text-teal-900 hover:underline">See an example ↓</a>
+            </div>
+          </div>
+          <InterviewPreview />
+        </section>
+      </div>
+    <section id="how-it-works" className="border-y border-gray-200 bg-white"><div className="max-w-6xl mx-auto px-5 py-14"><h2 className="text-2xl font-semibold">How PrepMate works</h2><div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-7 mt-8">{[['01','Add your resume','Upload or build a resume using your real projects, skills and education.'],['02','Pick a role','Save a job description and see which requirements your resume supports.'],['03','Practise with feedback','Work on interview answers or speak on a topic for a short session.'],['04','Try again','Use specific suggestions, compare your practice, and continue saved work.']].map(([n,t,d]) => <article key={n} className="border-t border-stone-200 pt-4 grid grid-cols-[2rem_1fr] sm:block"><p className="text-sm font-semibold text-teal-800">{n}</p><h3 className="font-semibold sm:mt-3">{t}</h3><p className="col-start-2 text-sm text-gray-600 leading-relaxed mt-2">{d}</p></article>)}</div></div></section>
+    <section className="max-w-6xl mx-auto px-5 py-14 grid md:grid-cols-2 gap-10"><div><h2 className="text-2xl font-semibold">About the feedback</h2><p className="text-sm text-gray-600 leading-relaxed mt-4">AI feedback can miss context. Review suggestions against your own experience. Practice scores cannot predict hiring decisions.</p></div><div><h2 className="text-2xl font-semibold">Your privacy</h2><p className="text-sm text-gray-600 leading-relaxed mt-4">Your saved work is private. We process recordings only when you request feedback and discard the audio afterwards.</p><Link to="/privacy" className="inline-block text-sm text-teal-800 mt-4">Read how data is handled →</Link></div></section></main>
+    <footer className="border-t border-gray-200 max-w-6xl mx-auto px-5 py-6 flex flex-wrap justify-between gap-3 text-xs text-gray-500"><span>PrepMate</span><div className="flex gap-5"><Link to="/privacy">Data and privacy</Link><Link to="/login">Open your workspace →</Link></div></footer>
   </div>
 }
+
+
