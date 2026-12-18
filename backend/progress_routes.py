@@ -73,6 +73,7 @@ def register_progress_routes(app, db, current_user):
             summaries.append({"id": row["id"], "created_at": row.get("created_at"),
                               "target_role": context.get("target_role"),
                               "interview_type": context.get("interview_type"),
+                              "question_limit": context.get("question_limit", 8),
                               "completed": row.get("completed", False),
                               "has_feedback": bool(row.get("feedback")),
                               "score": row.get("score") if row.get("score") is not None

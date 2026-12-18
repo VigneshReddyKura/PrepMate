@@ -436,6 +436,34 @@ class MilestoneTests(unittest.TestCase):
                 self.assertFalse(result.json()["success"])
             model.assert_not_called()
 
+    def test_start_persists_length_for_quick_and_default(self):
+        self.assertTrue(self.client.get("/health").json()["quick_interview"])
+        with patch.object(main, "preparation_resumes", return_value=[{"parsed_data": {"skills": ["SQL"]}}]), \
+             patch.object(main, "generate_with_retry", return_value=SimpleNamespace(text='{"message":"What is SQL?"}')):
+            for params, limit in [({"quick": True}, 3), ({}, 8)]:
+                result = self.client.post("/start-interview", headers=AUTH, json={
+                    "target_role": "QA", "interview_type": "technical", **params})
+                self.assertEqual(result.status_code, 200)
+                opening = self.db.rows["interview_sessions"][-1]["transcript"][0]
+                self.assertEqual(opening["context"]["question_limit"], limit)
+
+    def test_quick_close_is_local_and_idempotent(self):
+        self.seed_interview(answers=2)
+        row = self.db.rows["interview_sessions"][0]
+        row["transcript"][0]["context"] = {"question_limit": 3}
+        body = {"session_id": SESSION, "answer": "Third answer", "request_id": PLAN}
+        with patch.object(main, "generate_with_retry") as generate:
+            for _ in range(2):
+                result = self.client.post("/interview-message", headers=AUTH, json=body).json()
+                self.assertTrue(result["is_complete"])
+                self.assertEqual(sum(t["role"] == "candidate" for t in result["transcript"]), 3)
+            generate.assert_not_called()
+
+    def test_resume_total_ignores_model_overall(self):
+        scores = dict(overall=99, clarity=8, technical_depth=6, ats_friendliness=4, impact=2)
+        self.assertEqual(main.resume_total(scores), 50)
+        self.assertFalse(main.StartInterviewRequest(target_role="QA", interview_type="mixed").quick)
+
     def test_eighth_pending_answer_can_recover_without_ninth_question(self):
         self.seed_interview(answers=7)
         body = {"session_id": SESSION, "answer": "Eighth answer", "request_id": PLAN}

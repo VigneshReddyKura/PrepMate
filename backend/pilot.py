@@ -43,6 +43,10 @@ def bounded_env(name, default, low=1, high=100000):
     try: return min(max(int(os.environ.get(name,str(default))),low),high)
     except ValueError: return default
 
+# Standard paid Gemini API estimates in USD. Explicit overrides, including {}, win.
+DEFAULT_PRICES = '{"gemini-3.5-flash-lite":{"input_per_million":0.30,"output_per_million":2.50,"cached_input_per_million":0.03,"as_of":"2026-12-19"}}'
+
+
 def token_value(meta, name):
     value = getattr(meta,name,None)
     return value if type(value) is int and value >= 0 else None
@@ -53,7 +57,7 @@ def estimate_usage(response, model):
              'thought_tokens':token_value(meta,'thoughts_token_count'),'cached_tokens':token_value(meta,'cached_content_token_count')}
     cost, rates = None, None
     try:
-        config = json.loads(os.environ.get('AI_MODEL_PRICES','{}')).get(model)
+        config = json.loads(os.environ.get('AI_MODEL_PRICES') or DEFAULT_PRICES).get(model)
         if config and usage['input_tokens'] is not None and usage['output_tokens'] is not None:
             input_rate = Decimal(str(config['input_per_million'])); output_rate = Decimal(str(config['output_per_million']))
             cached = usage['cached_tokens'] or 0

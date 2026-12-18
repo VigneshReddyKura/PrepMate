@@ -12,6 +12,14 @@ from pilot import estimate_usage
 class PilotTests(unittest.TestCase):
  def setUp(self):fixture.MilestoneTests.setUp(self)
  def seed_resume(self):self.db.rows['resumes']=[{'id':fixture.PLAN,'user_id':fixture.USER,'uploaded_at':'2026-11-09','parsed_data':{'name':'Private Candidate','skills':['Python']}}]
+ def test_standard_price_and_explicit_disable(self):
+  r=SimpleNamespace(usage_metadata=SimpleNamespace(prompt_token_count=1000,candidates_token_count=200,thoughts_token_count=100,cached_content_token_count=400))
+  with patch.dict(os.environ,{'AI_MODEL_PRICES':''}):
+   self.assertAlmostEqual(estimate_usage(r,'gemini-3.5-flash-lite')['estimated_usd'],.000942)
+   self.assertIsNone(estimate_usage(r,'another-model')['estimated_usd'])
+  with patch.dict(os.environ,{'AI_MODEL_PRICES':'{}'}):
+   self.assertIsNone(estimate_usage(r,'gemini-3.5-flash-lite')['estimated_usd'])
+
  def test_pricing_counts_thinking_cache_and_unknown_cost(self):
   r=SimpleNamespace(usage_metadata=SimpleNamespace(prompt_token_count=1000,candidates_token_count=200,thoughts_token_count=100,cached_content_token_count=400))
   with patch.dict(os.environ,{'AI_MODEL_PRICES':json.dumps({'model':{'input_per_million':2,'output_per_million':8,'cached_input_per_million':.5}})}):self.assertAlmostEqual(estimate_usage(r,'model')['estimated_usd'],.0038)
