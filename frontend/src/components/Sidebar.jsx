@@ -55,7 +55,7 @@ function Sidebar() {
         </section>)}
         <details>
           <summary className="cursor-pointer px-3 py-2 text-sm text-gray-600">More tools</summary>
-          {navItems.filter(item => ['/pitch', '/jd-match'].includes(item.to)).map(item =>
+          {navItems.filter(item => item.to === '/pitch').map(item =>
             <NavLink key={item.to} to={item.to} onClick={() => setMobileOpen(false)} className={linkClass}>{item.icon}{item.label}</NavLink>)}
         </details>
       </nav>

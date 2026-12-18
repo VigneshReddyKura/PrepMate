@@ -1,9 +1,7 @@
 import { useState } from 'react'
-import Layout from '../components/Layout'
 import { API_URL, apiFetch } from '../api'
 
-function JDMatchPage() {
-  const [jobDescription, setJobDescription] = useState('')
+function JDMatchPage({ jobDescription, resumeId }) {
   const [matchData, setMatchData] = useState(null)
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
@@ -18,11 +16,11 @@ function JDMatchPage() {
       const response = await apiFetch(`${API_URL}/match-jd`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ job_description: jobDescription }),
+        body: JSON.stringify({ job_description: jobDescription, resume_id: resumeId || undefined }),
       })
       if (response.status === 401) { setMessage('Session expired. Please log out and log in again.'); setLoading(false); return }
       const data = await response.json()
-      if (data.success) { setMatchData(data.match_data) } else { setMessage('Failed: ' + data.error) }
+      if (data.success) { setMatchData({...data.match_data, source: jobDescription}) } else { setMessage('Failed: ' + data.error) }
     } catch { setMessage('Could not reach backend') }
     setLoading(false)
   }
@@ -34,20 +32,9 @@ function JDMatchPage() {
   }
 
   return (
-    <Layout>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Job Description Matcher</h1>
-        <p className="text-sm text-gray-500 mt-1">Paste a real job posting to see how well your resume matches it</p>
-      </div>
-
-      <div className="bg-white border border-gray-200/80 rounded-xl shadow-sm p-6 max-w-2xl">
-        <textarea
-          placeholder="Paste the full job description here..."
-          value={jobDescription}
-          onChange={(e) => setJobDescription(e.target.value)}
-          rows={8}
-          className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 resize-none transition-all duration-200 placeholder:text-gray-300"
-        />
+    <>
+      <div className="bg-white rounded-xl max-w-2xl">
+        <p className="text-sm text-gray-600 mb-3">Get a one-time AI score and bullet suggestions for this description. This does not save a comparison or change your preparation resume.</p>
         <button
           onClick={handleMatch}
           disabled={loading || !jobDescription.trim()}
@@ -58,7 +45,7 @@ function JDMatchPage() {
         {message && <p className="text-sm text-red-600 mt-3 text-center font-medium">{message}</p>}
       </div>
 
-      {matchData && (
+      {matchData && matchData.source === jobDescription && (
         <div className="bg-white border border-gray-200/80 rounded-xl shadow-sm p-6 max-w-2xl mt-6 animate-fade-in">
           <div className="flex items-center gap-6 mb-8">
             <div className="relative w-24 h-24 flex items-center justify-center flex-shrink-0">
@@ -166,7 +153,7 @@ function JDMatchPage() {
           </div>
         </div>
       )}
-    </Layout>
+    </>
   )
 }
 

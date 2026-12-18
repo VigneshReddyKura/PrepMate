@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import DailyPractice from '../components/DailyPractice'
 import Layout from '../components/Layout'
 import { requestJSON } from '../api'
 import { formatSavedDateTime } from '../dates'
@@ -10,8 +11,14 @@ const field = 'mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3 py-
 const stages = { exploring: 'Exploring roles', starting: 'Building a foundation', practising: 'Practising for interviews', applying: 'Applying for jobs' }
 const roleLink = (path, role) => path + (role ? `?role=${encodeURIComponent(role)}` : '')
 
+const schedule = settings => ({
+  daily_minutes: settings.daily_minutes || 15,
+  interview_date: settings.interview_date || null,
+  pilot: !!settings.pilot,
+})
+
 function GoalSetup({ settings, inferredRole, hasResume, onSaved, onClose }) {
-  const [form, setForm] = useState({ target_role: settings.target_role || inferredRole || '', stage: settings.stage || 'starting', resume_status: hasResume ? 'have' : settings.resume_status || 'have' })
+  const [form, setForm] = useState({ ...schedule(settings), target_role: settings.target_role || inferredRole || '', stage: settings.stage || 'starting', resume_status: hasResume ? 'have' : settings.resume_status || 'have' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(settings.version)
@@ -30,17 +37,31 @@ function GoalSetup({ settings, inferredRole, hasResume, onSaved, onClose }) {
     setBusy(true); setError('')
     try {
       const { settings: saved } = await requestJSON('/preparation-settings')
-      setForm({ target_role: saved.target_role, stage: saved.stage, resume_status: saved.resume_status }); setVersion(saved.version)
+      setForm({ ...schedule(saved), target_role: saved.target_role, stage: saved.stage, resume_status: saved.resume_status }); setVersion(saved.version)
     } catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }
   return <section aria-labelledby="setup-title" className="rounded-2xl border border-indigo-200 bg-white p-5 sm:p-7 mb-6">
-    <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-widest text-indigo-600">A starting point that fits you</p><h2 id="setup-title" className="text-xl font-semibold mt-2">What are you working towards?</h2><p className="text-sm text-gray-500 mt-2">{settings.status === 'new' ? 'Three quick choices. You can skip this and change your goal later.' : 'Update your direction when plans change. Cancel keeps your saved goal.'}</p></div>{onClose && <button aria-label="Close goal setup" className="text-gray-500 p-1" disabled={busy} onClick={onClose}>×</button>}</div>
+    <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-widest text-indigo-600">A starting point that fits you</p><h2 id="setup-title" className="text-xl font-semibold mt-2">What are you working towards?</h2><p className="text-sm text-gray-500 mt-2">{settings.status === 'new' ? 'Set your direction and daily routine. You can skip this and change your goal later.' : 'Update your direction when plans change. Cancel keeps your saved goal.'}</p></div>{onClose && <button aria-label="Close goal setup" className="text-gray-500 p-1" disabled={busy} onClick={onClose}>×</button>}</div>
     <form onSubmit={e => { e.preventDefault(); save('complete') }} className="mt-5 space-y-4">
       <fieldset disabled={busy} className="grid sm:grid-cols-2 gap-4">
         <label className="text-sm text-gray-700">Where are you in your preparation?<select className={field} value={form.stage} onChange={e => setForm({ ...form, stage: e.target.value })}>{Object.entries(stages).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
         <label className="text-sm text-gray-700">Target role{form.stage === 'exploring' && ' (optional)'}<input className={field} list="role-suggestions" maxLength={200} required={form.stage !== 'exploring'} value={form.target_role} onChange={e => setForm({ ...form, target_role: e.target.value })} placeholder="e.g. Backend Developer" /><datalist id="role-suggestions">{['Backend Developer', 'Frontend Developer', 'Full Stack Developer', 'Data Analyst', 'Software Engineer'].map(role => <option key={role} value={role} />)}</datalist></label>
         <label className="text-sm text-gray-700 sm:col-span-2">What about your resume?<select className={field} value={form.resume_status} onChange={e => setForm({ ...form, resume_status: e.target.value })}><option value="have">I have a resume to upload or review</option><option value="build">I want help building one</option><option value="later">I will work on it later</option></select></label>
+        <label className="text-sm text-gray-700">Interview date (optional)
+          <input type="date" className={field + ' min-w-0'} value={form.interview_date || ''} onChange={e => setForm({...form, interview_date:e.target.value || null})} />
+        </label>
+        <label className="text-sm text-gray-700">Daily practice budget
+          <select className={field} value={form.daily_minutes} onChange={e => setForm({...form, daily_minutes:Number(e.target.value)})}>
+            {[5,15,25].map(n => <option key={n} value={n}>{n} minutes</option>)}
+          </select>
+        </label>
+        <label className="flex gap-3 items-start sm:col-span-2 text-sm text-gray-700">
+          <input type="checkbox" className="mt-1 size-4 shrink-0 accent-indigo-600" checked={form.pilot} onChange={e=>setForm({...form,pilot:e.target.checked})}/>
+          <span>Join the four-week student pilot (optional)
+            <span className="block text-xs leading-relaxed text-gray-600 mt-1">The owner sees group counts of starts, reports, retries and speaking practice. No answers or recordings appear in these counts. Uncheck and save to leave the group. Ordinary activity tracking still applies.</span>
+          </span>
+        </label>
       </fieldset>
       {error && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700"><p>{error}</p><button type="button" disabled={busy} className="underline mt-2" onClick={reload}>Reload saved goal</button></div>}
       <div className="flex flex-wrap gap-3"><button className={primary} disabled={busy}>{busy ? 'Saving…' : 'Save my goal'}</button>{settings.status === 'new' ? <button type="button" className={secondary} disabled={busy} onClick={() => save('skipped')}>Skip for now</button> : <button type="button" className={secondary} disabled={busy} onClick={onClose}>Cancel</button>}</div>
@@ -83,6 +104,7 @@ export default function Dashboard() {
       {(editing || firstVisit) && <GoalSetup key={settings.version} settings={settings} inferredRole={role} hasResume={!!data.resume} onSaved={saved} onClose={firstVisit ? undefined : () => setEditing(false)} />}
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm border-b border-gray-200 pb-4"><div className="min-w-0"><p className="font-medium break-words">{role || 'Choose a direction when you are ready'}</p><p className="text-gray-500 text-xs mt-1">{settings.status === 'complete' ? stages[settings.stage] : 'Your saved preparation'} · <span>{data.resume?.parsed_data?.name || (data.resume ? 'Saved resume' : 'No resume selected yet')}</span></p></div><Link className="text-indigo-600 text-sm" to="/resume">{data.resume ? 'Review or change resume' : 'Upload or build a resume'} →</Link></div>
       <section aria-labelledby="next-step-title" className="rounded-2xl border border-gray-200 border-l-4 border-l-indigo-600 bg-white p-6 sm:p-8 shadow-sm"><p className="text-xs font-semibold tracking-wider uppercase text-indigo-600">Your next step</p><h2 id="next-step-title" className="text-xl sm:text-2xl font-semibold mt-3 break-words">{data.next_action.title}</h2><p className="text-sm text-gray-600 mt-3 leading-relaxed max-w-2xl">{data.next_action.description}</p><Link to={data.next_action.to} className={`${primary} mt-5`}>{data.next_action.label || 'Continue preparation'} →</Link><p className="text-xs text-gray-400 mt-4">{data.next_action.reason || 'Based on your saved preparation'}</p></section>
+      {!firstVisit && <DailyPractice data={data} />}
       {work.length > 0 && <section aria-labelledby="continue-title"><h2 id="continue-title" className="text-base font-semibold mb-3">Pick up where you left off</h2><div className="grid sm:grid-cols-2 gap-3">{work.slice(0,2).map(item => <Link key={item.to} to={item.to} className="rounded-xl border border-gray-200 bg-white p-4 hover:border-indigo-300 min-w-0"><h3 className="text-sm font-semibold break-words">{item.title} →</h3><p className="text-xs text-gray-500 mt-2">{item.detail}</p>{item.saved_at && <p className="text-xs text-gray-400 mt-2">{formatSavedDateTime(item.saved_at)}</p>}</Link>)}</div></section>}
       <details className="rounded-xl border border-gray-200 bg-white group"><summary className="cursor-pointer p-4 text-sm font-semibold">Progress and recent feedback</summary><div className="border-t border-gray-100 p-4 space-y-5"><div className="grid sm:grid-cols-3 gap-5"><div><h2 className="text-sm font-medium">Preparation plan</h2><p className="text-xl font-semibold mt-2">{data.roadmap ? `${progress.completed} / ${progress.total}` : 'Not started'}</p><progress aria-label="Roadmap task completion" className="w-full accent-indigo-600 mt-2" value={progress.completed} max={progress.total || 1} /><p className="text-xs text-gray-500">Tasks checked off</p><Link className="text-sm text-indigo-600 inline-block mt-2" to={data.roadmap ? `/roadmap?plan=${data.roadmap.id}` : roleLink('/roadmap',role)}>Open preparation plan →</Link></div><div><h2 className="text-sm font-medium">Recent interview</h2><p className="text-xl font-semibold mt-2">{recentScored ? `${recentScored.score}/100` : 'No score yet'}</p><p className="text-xs text-gray-500 mt-2">AI practice estimate; review the explanation.</p><Link className="text-sm text-indigo-600 inline-block mt-2" to={recentScored ? `/interview?session=${recentScored.id}` : roleLink('/interview',role)}>{recentScored ? 'Review interview feedback' : 'Interview practice'} →</Link></div><div><h2 className="text-sm font-medium">Communication</h2><p className="text-sm text-gray-500 mt-2">Speak, review your feedback, and try again.</p><Link className="text-sm text-indigo-600 inline-block mt-2" to="/communication">Practise speaking →</Link></div></div>{data.interviews.slice(0,3).map(item => <Link key={item.id} to={`/interview?session=${item.id}`} className="flex justify-between items-center gap-3 border-t border-gray-100 pt-3 text-sm"><span>{item.target_role || 'Mock interview'}<span className="block text-xs text-gray-400 mt-1">{formatSavedDateTime(item.created_at) || 'Saved interview'}</span></span><span className="text-indigo-600 shrink-0">{item.score != null ? `${item.score}/100` : 'Open'} →</span></Link>)}</div></details>
       <details className="rounded-xl border border-gray-200 bg-white"><summary className="cursor-pointer p-4 text-sm font-semibold">Tools and saved work</summary><div className="border-t border-gray-100 p-4 grid sm:grid-cols-2 gap-3">{tools.map(([to,title]) => <Link key={to} to={to} className="text-sm text-indigo-600 p-2 rounded-lg hover:bg-indigo-50">{title} →</Link>)}{work.slice(2).map(item => <Link key={item.to} to={item.to} className="text-sm text-indigo-600 p-2">{item.title} →</Link>)}</div></details>

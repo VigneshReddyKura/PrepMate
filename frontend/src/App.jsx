@@ -7,7 +7,6 @@ import RoadmapPage from './pages/RoadmapPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import ExploreRolesPage from './pages/ExploreRolesPage'
 import PitchPage from './pages/PitchPage'
-import JDMatchPage from './pages/JDMatchPage'
 import InterviewPage from './pages/InterviewPage'
 import CoverLetterPage from './pages/CoverLetterPage'
 import CommunicationPage from './pages/CommunicationPage'
@@ -91,7 +90,7 @@ function App() {
     path="/jd-match"
     element={
     <ProtectedRoute>
-      <JDMatchPage />
+      <TargetJobsPage quick />
     </ProtectedRoute>
   }
   />

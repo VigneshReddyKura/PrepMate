@@ -91,3 +91,32 @@ test('rating retries use the same ID and send no preparation content', async () 
   expect(bodies[0]).toEqual({id: expect.any(String), feature:'communication', message:'Helpful', category:'useful'})
   expect(bodies[1]).toEqual(bodies[0])
 })
+
+test('quick matching shares the description with the save form and uses the selected resume', async () => {
+ const existing = jobFetch(()=>{throw Error('Unexpected comparison')})
+ let payload
+ fetch.mockImplementation(async (url,options) => {
+   if (url.endsWith('/match-jd')) {
+     payload = JSON.parse(options.body)
+     return response({success:true,match_data:{match_score:71,summary:'Evidence reviewed',matched_requirements:[],missing_requirements:[],suggestions:[]}})
+   }
+   return existing(url,options)
+ })
+ mount(<TargetJobsPage quick />,'/jd-match')
+ fireEvent.change(await screen.findByLabelText('Job description'),{target:{value:job.description}})
+ fireEvent.click(screen.getByText('Check Match Score'))
+ await screen.findByText('Evidence reviewed')
+ expect(payload).toEqual({job_description:job.description,resume_id:'resume-1'})
+ fireEvent.click(screen.getByText(/Use this description/))
+ expect(screen.getByLabelText('Job description').value).toBe(job.description)
+ expect(screen.getByText('Save target job')).toBeTruthy()
+})
+
+test('rehearsal script stays in memory and cannot follow a login change', async () => {
+ const {preparePitch,readPitch}=await import('../src/rehearsal')
+ const id=preparePitch('Personal draft')
+ expect(readPitch(id)).toBe('Personal draft')
+ expect(JSON.stringify(localStorage)).not.toContain('Personal draft')
+ localStorage.setItem('access_token','x.'+btoa(JSON.stringify({sub:'different'}))+'.x')
+ expect(readPitch(id)).toBe('')
+})

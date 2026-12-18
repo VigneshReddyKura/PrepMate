@@ -1,14 +1,17 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { preparePitch } from '../rehearsal'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { API_URL, apiFetch } from '../api'
 
 function PitchPage() {
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const [targetRole, setTargetRole] = useState(() => (params.get('role') || '').slice(0, 200))
   const [pitchData, setPitchData] = useState(null)
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
+  const [script, setScript] = useState('')
   const [copied, setCopied] = useState(false)
 
   const handleGeneratePitch = async () => {
@@ -24,14 +27,15 @@ function PitchPage() {
       })
       if (response.status === 401) { setMessage('Session expired. Please log out and log in again.'); setLoading(false); return }
       const data = await response.json()
-      if (data.success) { setPitchData(data.pitch_data) } else { setMessage('Failed: ' + data.error) }
+      if (data.success) { setPitchData(data.pitch_data); setScript(data.pitch_data.pitch) } else { setMessage('Failed: ' + data.error) }
     } catch { setMessage('Could not reach backend') }
     setLoading(false)
   }
 
-  const handleCopy = () => {
-    if (!pitchData?.pitch) return
-    navigator.clipboard.writeText(pitchData.pitch)
+  const handleCopy = async () => {
+    if (!script.trim()) return
+    try { await navigator.clipboard.writeText(script) }
+    catch { setMessage('Copy unavailable. Select your text to copy it manually.'); return }
     setCopied(true)
     setTimeout(() => setCopied(false), 2500)
   }
@@ -94,9 +98,11 @@ function PitchPage() {
             <svg className="absolute top-4 left-4 w-8 h-8 text-indigo-200 opacity-40" fill="currentColor" viewBox="0 0 32 32">
               <path d="M9.352 4C4.456 7.456 1 13.12 1 19.36c0 5.088 3.072 8.064 6.624 8.064 3.36 0 5.856-2.688 5.856-5.856 0-3.168-2.208-5.472-5.088-5.472-.576 0-1.344.096-1.536.192.48-3.264 3.552-7.104 6.624-9.024L9.352 4zm16.512 0c-4.8 3.456-8.256 9.12-8.256 15.36 0 5.088 3.072 8.064 6.624 8.064 3.264 0 5.856-2.688 5.856-5.856 0-3.168-2.304-5.472-5.184-5.472-.576 0-1.248.096-1.44.192.48-3.264 3.456-7.104 6.528-9.024L25.864 4z" />
             </svg>
-            <p className="relative z-10 text-base leading-relaxed text-gray-800 pt-2 pl-4">
-              {pitchData.pitch}
-            </p>
+            <label className="block relative z-10 text-sm font-medium">Edit your introduction
+              <textarea rows={7} maxLength={5000} value={script} onChange={e=>{setScript(e.target.value);setCopied(false)}} className="mt-2 w-full p-3 text-base rounded-lg border border-gray-200 bg-white font-normal" />
+            </label>
+            <button type="button" disabled={!script.trim()} onClick={()=>navigate('/communication?pitch=' + preparePitch(script.trim()))} className="relative z-10 mt-3 rounded-xl bg-indigo-600 px-4 py-3 text-sm text-white font-semibold disabled:opacity-50">Rehearse aloud →</button>
+            <p className="mt-2 text-xs text-gray-600">Your script stays in this tab for rehearsal. Refreshing clears it. Assessment uses your recording.</p>
           </div>
           
           <h3 className="text-sm font-semibold text-gray-900 mb-3">Delivery Tips</h3>

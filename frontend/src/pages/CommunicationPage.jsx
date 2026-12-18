@@ -1,7 +1,8 @@
 import Usefulness from '../components/Usefulness'
 import { useEffect, useRef, useState } from 'react'
+import { readPitch } from '../rehearsal'
 import Layout from '../components/Layout'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import CommunicationFeedback from '../components/CommunicationFeedback'
 import { requestJSON } from '../api'
 import { formatSavedDateTime } from '../dates'
@@ -13,7 +14,8 @@ const secondary = 'rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm 
 
 export default function CommunicationPage({ recordingEnvironment = globalThis, api = requestJSON }) {
   const [params] = useSearchParams()
-  const initialTopic = (params.get('topic') || '').slice(0,500)
+  const [script] = useState(() => readPitch(params.get('pitch')))
+  const initialTopic = script ? 'Introduce yourself in a concise elevator pitch. Explain your background, one contribution and your goal.' : (params.get('topic') || '').slice(0,500)
   const [category, setCategory] = useState('everyday')
   const [topic, setTopic] = useState(initialTopic || TOPIC_GROUPS.everyday.topics[0])
   const [custom, setCustom] = useState(Boolean(initialTopic))
@@ -142,7 +144,13 @@ export default function CommunicationPage({ recordingEnvironment = globalThis, a
         <p className="text-xs uppercase tracking-widest font-semibold text-indigo-600 mb-2">One topic. One clear answer.</p>
         <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Communication Practice</h1>
         <p className="text-sm text-gray-500 mt-2">Practise in English. Get an explained score, a clear next step, and a chance to try again.</p>
+        {!active && !script && <Link className="inline-block mt-3 text-sm font-medium text-indigo-700" to="/pitch">Build an elevator pitch and rehearse it here →</Link>}
       </header>
+      {script && !selectedSaved && <details open className="mb-5 bg-indigo-50 border border-indigo-100 rounded-xl p-4">
+        <summary className="font-medium text-sm cursor-pointer">Your rehearsal script</summary>
+        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed mt-3">{script}</p>
+        <p className="mt-3 text-xs text-gray-600">Try one take with your notes, then collapse this script and try again from memory.</p>
+      </details>}
 
       {!active && <section aria-labelledby="setup-heading" className="rounded-2xl border border-gray-200 bg-white p-5 md:p-7">
         <h2 id="setup-heading" className="text-lg font-semibold">Set up your practice</h2>

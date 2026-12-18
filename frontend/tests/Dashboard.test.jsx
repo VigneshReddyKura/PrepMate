@@ -124,3 +124,16 @@ test('interview entry point accepts a role from the dashboard without starting A
   expect(input.value).toBe('Data Analyst')
   expect(calls.some(c => c.path === '/start-interview')).toBe(false)
 })
+
+test('schedule and optional pilot are explicit choices and appear on the dashboard', async () => {
+  mount()
+  fireEvent.change(await screen.findByLabelText('Target role'), { target: { value:'Backend Developer' } })
+  fireEvent.change(screen.getByLabelText(/Interview date/), {target:{value:'2030-02-01'}})
+  fireEvent.change(screen.getByLabelText(/Daily practice budget/), {target:{value:'5'}})
+  const pilot = screen.getByRole('checkbox',{name:/Join the four-week/})
+  expect(pilot.checked).toBe(false)
+  fireEvent.click(pilot)
+  fireEvent.click(screen.getByText('Save my goal'))
+  await screen.findByText('Today’s practice')
+  expect(calls.find(c=>c.method==='PUT').body).toMatchObject({daily_minutes:5,interview_date:'2030-02-01',pilot:true})
+})
