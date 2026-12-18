@@ -129,7 +129,18 @@ export async function apiFetch(url, options = {}) {
 export async function requestJSON(path, options = {}) {
   let response
   try {
+    const generation = sessionGeneration
     response = await apiFetch(`${API_URL}${path}`, options)
+    // A dashboard read depends on several storage services. Retry only that read,
+    // once, and only while this is still the same signed-in session.
+    if (path === '/dashboard-summary' && (options.method || 'GET') === 'GET' &&
+        [500, 502, 503, 504].includes(response.status)) {
+      await new Promise(resolve => setTimeout(resolve, 300))
+      if (generation !== sessionGeneration || options.signal?.aborted) {
+        throw new Error('Dashboard request cancelled.')
+      }
+      response = await apiFetch(`${API_URL}${path}`, options)
+    }
   } catch (error) {
     if (error instanceof TypeError) throw new Error('Could not reach PrepMate. Check your connection and try again.', { cause: error })
     throw error

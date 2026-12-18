@@ -129,3 +129,15 @@ test('logout during wake cancels pending requests before they leave the tab', as
   finish(response(200,{success:true}))
   await assert.rejects(request,/session changed/)
 })
+
+test('a temporary dashboard 500 recovers once, without retrying mutations', async () => {
+  const {api} = await setup()
+  let count = 0
+  globalThis.fetch = async () => ++count === 2 ? response(200,{success:true}) : response(500,{error:'Unavailable'})
+  assert.deepEqual(await api.requestJSON('/dashboard-summary'), {success:true})
+  assert.equal(count,2)
+  await assert.rejects(api.requestJSON('/dashboard-summary',{method:'POST'}),/Unavailable/)
+  assert.equal(count,3)
+  await assert.rejects(api.requestJSON('/dashboard-summary'),/Unavailable/)
+  assert.equal(count,5)
+})
