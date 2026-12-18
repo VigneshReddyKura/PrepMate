@@ -23,7 +23,7 @@ function PitchPage() {
       const response = await apiFetch(`${API_URL}/generate-pitch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ target_role: targetRole || null }),
+        body: JSON.stringify(targetRole.trim() ? { target_role: targetRole.trim() } : {}),
       })
       if (response.status === 401) { setMessage('Session expired. Please log out and log in again.'); setLoading(false); return }
       const data = await response.json()

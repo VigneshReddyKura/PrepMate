@@ -415,7 +415,7 @@ Return ONLY valid JSON, no other text, no markdown code fences, in exactly this 
 
 
 class PitchRequest(BaseModel):
-    target_role: str = None
+    target_role: str | None = None
 
 
 @app.post("/generate-pitch")

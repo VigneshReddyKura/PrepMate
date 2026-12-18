@@ -25,6 +25,15 @@ class PilotTests(unittest.TestCase):
   with patch.dict(os.environ,{'AI_MODEL_PRICES':json.dumps({'model':{'input_per_million':2,'output_per_million':8,'cached_input_per_million':.5}})}):self.assertAlmostEqual(estimate_usage(r,'model')['estimated_usd'],.0038)
   with patch.dict(os.environ,{'AI_MODEL_PRICES':'{}'}):self.assertIsNone(estimate_usage(r,'model')['estimated_usd'])
   self.assertIsNone(estimate_usage(SimpleNamespace(),'model')['input_tokens'])
+ def test_pitch_role_can_be_omitted_or_explicitly_null(self):
+  self.seed_resume()
+  r=SimpleNamespace(text=json.dumps({'pitch':'An introduction','tips':['Speak clearly']}))
+  with patch.object(main.gemini_client.models,'generate_content',return_value=r):
+   for payload in ({},{'target_role':None},{'target_role':'Backend developer'}):
+    result=self.client.post('/generate-pitch',headers=fixture.AUTH,json=payload)
+    self.assertEqual(result.status_code,200)
+    self.assertEqual(result.json()['pitch_data']['pitch'],'An introduction')
+
  def test_quota_blocks_before_provider_and_never_records_content(self):
   self.seed_resume();r=SimpleNamespace(text=json.dumps({'pitch':'A useful pitch','tips':['Example']}),usage_metadata=SimpleNamespace(prompt_token_count=100,candidates_token_count=50))
   with patch.dict(os.environ,{'AI_DAILY_CALL_LIMIT':'1'}),patch.object(main.gemini_client.models,'generate_content',return_value=r) as provider:

@@ -120,3 +120,19 @@ test('rehearsal script stays in memory and cannot follow a login change', async 
  localStorage.setItem('access_token','x.'+btoa(JSON.stringify({sub:'different'}))+'.x')
  expect(readPitch(id)).toBe('')
 })
+
+test('blank role starts a pitch without sending a null role to older APIs', async () => {
+  const {default:PitchPage} = await import('../src/pages/PitchPage')
+  let payload
+  fetch.mockImplementation(async (url,options)=>{
+    if (url.endsWith('/generate-pitch')) {
+      payload=JSON.parse(options.body)
+      return response({success:true,pitch_data:{pitch:'My draft',tips:[]}})
+    }
+    return response({success:true})
+  })
+  mount(<PitchPage />,'/pitch')
+  fireEvent.click(screen.getByText('Generate Elevator Pitch'))
+  expect((await screen.findByLabelText('Edit your introduction')).value).toBe('My draft')
+  expect(payload).toEqual({})
+})
