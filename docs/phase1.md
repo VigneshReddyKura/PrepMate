@@ -16,7 +16,9 @@ The [public probe](phase1-public.json) found the previous web release and an HTT
 
 For the [standard Gemini API rate](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite), absent or blank AI_MODEL_PRICES uses USD 0.30 input, 0.03 cached input and 2.50 output per million tokens, including thoughts. An explicit JSON object replaces defaults. Remove the old empty object to enable estimates. Other models stay unpriced until configured. Estimates exclude storage, discounts and free allowances. Check provider billing separately.
 
-The opt-in retention workflow needs the production environment secrets SUPABASE_URL and SUPABASE_SECRET_KEY, and repository variable PREPMATE_RETENTION_ENABLED set to true. Manual execution previews only. Scheduled execution at 03:23 UTC deletes eligible telemetry over 90 days old and expired abuse buckets. Avoid running a second scheduler. Local live preview found 19 expired buckets and zero expired telemetry. No deletion was applied by that preview.
+The daily retention workflow runs at 03:23 UTC. A manually dispatched run previews eligible counts only. A scheduled run removes expired rate-limit buckets and telemetry older than 90 days. Saved student work is excluded. The backend verifies GitHub's signed OIDC token, including the repository and owner IDs, branch, event and workflow path. No Supabase credentials are required in GitHub. Disable Pilot retention in Actions to pause it.
+
+The API health response includes resilience version 1. Production tabs warm the backend on page load and before the next request after ten idle minutes. Only health probes are replayed during wake-up. Provider requests have at most three metered attempts, with a separate regeneration limit of one for an invalid interview assessment.
 
 ## Verification and gaps
 

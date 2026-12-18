@@ -106,3 +106,26 @@ test('changing accounts during refresh preserves the new account', async () => {
   assert.equal(localStorage.getItem('access_token'), 'other-account')
   assert.deepEqual(redirects, [])
 })
+
+test('a shared cold start retries health only before sending requests', async () => {
+  const { api } = await setup()
+  const paths = []
+  globalThis.fetch = async url => {
+    paths.push(new URL(url).pathname)
+    return paths.length === 1 ? response(503) : response(200, {success:true})
+  }
+  api.enableColdStartProtection()
+  await Promise.all([api.serverFetch(api.API_URL+'/login',{method:'POST'}),api.apiFetch(api.API_URL+'/resumes')])
+  assert.deepEqual(paths, ['/health','/health','/login','/resumes'])
+})
+
+test('logout during wake cancels pending requests before they leave the tab', async () => {
+  const { api } = await setup()
+  let finish
+  globalThis.fetch = () => new Promise(resolve => { finish = resolve })
+  api.enableColdStartProtection()
+  const request = api.apiFetch(api.API_URL+'/feedback',{method:'POST'})
+  api.clearSession()
+  finish(response(200,{success:true}))
+  await assert.rejects(request,/session changed/)
+})

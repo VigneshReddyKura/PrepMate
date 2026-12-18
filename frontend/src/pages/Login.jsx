@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { API_URL, saveSession } from '../api'
+import { serverFetch, API_URL, saveSession } from '../api'
 const field = 'w-full rounded-xl border border-gray-300 px-4 py-3 text-sm'
 export default function Login() {
   const [params] = useSearchParams()
@@ -18,7 +18,7 @@ export default function Login() {
     if (lock.current) return
     lock.current = true; setBusy(true); setError(''); setMessage('')
     try {
-      const response = await fetch(`${API_URL}/${mode === 'forgot' ? 'forgot-password' : mode === 'signup' ? 'signup' : 'login'}`, {
+      const response = await serverFetch(`${API_URL}/${mode === 'forgot' ? 'forgot-password' : mode === 'signup' ? 'signup' : 'login'}`, {
         method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.trim(),...(mode !== 'forgot' ? {password} : {})})
       })
       const data = await response.json()

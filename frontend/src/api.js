@@ -2,6 +2,65 @@ export const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV
   ? 'http://localhost:8000'
   : 'https://prepmate-backend-wjn4.onrender.com')
 
+// Wake on real visits only. Share the probe across parallel requests in this tab.
+let warming = null
+let lastReady = 0
+let enabled = false
+let onWaiting = () => {}
+
+export function enableColdStartProtection(notify = () => {}) {
+  onWaiting = notify
+  enabled = true
+  void ready().catch(() => {}) // A later user action can start a fresh probe.
+}
+
+async function probe() {
+  const deadline = Date.now() + 90000
+  for (const delay of [1000, 2000, 4000, 8000, 12000, 16000, 20000, 0]) {
+    try {
+      const result = await fetch(API_URL + '/health', {
+        cache: 'no-store', signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
+      })
+      if (result.ok && (await result.json()).success) {
+        lastReady = Date.now()
+        return
+      }
+      if (result.status >= 400 && result.status < 500) break
+    } catch { /* Render can return a gateway response without CORS while waking. */ }
+    if (!delay || Date.now() + delay >= deadline) break
+    await new Promise(resolve => setTimeout(resolve, delay))
+  }
+  throw new Error('PrepMate is still starting. Please try again in a moment.')
+}
+
+function ready() {
+  if (!enabled || Date.now() - lastReady < 600000) return
+  if (!warming) {
+    const timer = setTimeout(() => onWaiting(true), 3000)
+    warming = probe().finally(() => {
+      clearTimeout(timer)
+      onWaiting(false)
+      warming = null
+    })
+  }
+  return warming
+}
+
+export async function serverFetch(url, options = {}) {
+  const generation = sessionGeneration
+  if (enabled) await ready()
+  if (generation !== sessionGeneration) throw new Error('Your session changed. Please try again.')
+  try {
+    const result = await fetch(url, options)
+    if (result.status < 500) lastReady = Date.now()
+    else if (!result.headers.get('content-type')?.includes('application/json')) lastReady = 0
+    return result
+  } catch (error) {
+    lastReady = 0
+    throw error
+  }
+}
+
 let refreshPromise = null
 let sessionGeneration = 0
 
@@ -28,7 +87,7 @@ async function refreshSession() {
     refreshPromise = (async () => {
       const token = localStorage.getItem('refresh_token')
       if (!token) return false
-      const response = await fetch(`${API_URL}/refresh-session`, {
+      const response = await serverFetch(`${API_URL}/refresh-session`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: token }),
       })
@@ -49,14 +108,14 @@ export async function apiFetch(url, options = {}) {
   const headers = new Headers(options.headers)
   const token = localStorage.getItem('access_token')
   if (token) headers.set('Authorization', `Bearer ${token}`)
-  let response = await fetch(url, { ...options, headers })
+  let response = await serverFetch(url, { ...options, headers })
   if (generation !== sessionGeneration) throw new Error('Your session changed. Please try again.')
   if (response.status === 401) {
     const refreshed = await refreshSession()
     if (generation !== sessionGeneration) throw new Error('Your session changed. Please try again.')
     if (refreshed) {
       headers.set('Authorization', `Bearer ${localStorage.getItem('access_token')}`)
-      response = await fetch(url, { ...options, headers })
+      response = await serverFetch(url, { ...options, headers })
     }
     if (generation !== sessionGeneration) throw new Error('Your session changed. Please try again.')
     if (response.status === 401) {

@@ -2,6 +2,8 @@ import os
 import json
 import time
 import logging
+import random
+import httpx
 from uuid import UUID
 from dotenv import load_dotenv
 from supabase import create_client, ClientOptions
@@ -46,29 +48,45 @@ def operation_error(error):
 
 from google import genai
 
-gemini_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"), http_options={"timeout": 60000})
+gemini_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"), http_options={"timeout": 60000, "retry_options": {"attempts": 1}})
 
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 
-def generate_with_retry(prompt, max_retries=3, *, schema):
-    """Calls Gemini with automatic retry on transient 503 (server overload) errors."""
-    for attempt in range(max_retries):
+def provider_request(model, contents, config, attempts=3):
+    """Retry only provider work. Each attempt is reserved and metered independently."""
+    started = time.monotonic()
+    for attempt in range(min(3, max(1, attempts))):
         try:
-            config = {"response_mime_type": "application/json"}
-            config["response_json_schema" if isinstance(schema, dict) else "response_schema"] = schema
-            response = pilot.generate(gemini_client.models.generate_content, GEMINI_MODEL, prompt, config)
-            return response
-        except Exception as e:
-            if "503" in str(e) and attempt < max_retries - 1:
-                time.sleep(2)
-                continue
-            raise
+            return pilot.generate(gemini_client.models.generate_content, model, contents, config)
+        except HTTPException:
+            raise  # Never bypass local quotas or retry database failures.
+        except Exception as error:
+            code = getattr(error, "code", None)
+            # Older provider wrappers put the HTTP status first in the message.
+            if code is None and isinstance(error, RuntimeError):
+                prefix = str(error).split(" ", 1)[0]
+                if len(prefix) == 3 and prefix.isdecimal():
+                    code = int(prefix)
+            if code not in (408, 429, 500, 502, 503, 504) and not isinstance(error, (httpx.TransportError, TimeoutError)):
+                raise
+            logger.warning("AI attempt %d failed (%s)", attempt + 1, code or type(error).__name__)
+            delay = 2 ** attempt + random.uniform(0, 0.5)
+            if attempt + 1 >= min(3, attempts) or time.monotonic() - started + delay > 45:
+                raise HTTPException(503, "AI feedback is temporarily unavailable. Please try again shortly.",
+                                    headers={"Retry-After": "15"}) from None
+            time.sleep(delay)
+
+
+def generate_with_retry(prompt, max_retries=3, *, schema):
+    config = {"response_mime_type": "application/json"}
+    config["response_json_schema" if isinstance(schema, dict) else "response_schema"] = schema
+    return provider_request(GEMINI_MODEL, prompt, config, max_retries)
 
 
 def parse_json_response(response, schema):
     """Strips markdown code fences if present, then parses the JSON."""
-    response_text = response.text.strip()
+    response_text = (response.text or "").strip()
     if response_text.startswith("```"):
         response_text = response_text.split("```")[1]
         if response_text.startswith("json"):
@@ -83,12 +101,15 @@ from fastapi.exceptions import RequestValidationError
 from pypdf import PdfReader
 import io
 
+from retention_route import register_retention
+
 app = FastAPI()
+register_retention(app, supabase)
 
 @app.get('/health')
 def health():
     # Liveness only: the release checklist separately verifies storage and auth.
-    return {'success': True, 'release': 'placement-v2', 'quick_interview': True}
+    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1}
 
 
 @app.middleware("http")
@@ -903,17 +924,10 @@ def generate_communication(contents, schema, instructions):
     # Keep the complete strict 100-segment limit in local Pydantic validation.
     if schema.__name__ == "Transcription":
         provider_schema["properties"]["segments"].pop("maxItems", None)
-    from google.genai.errors import APIError as GeminiAPIError
-    for attempt in range(3):
-        try:
-            response = pilot.generate(gemini_client.models.generate_content,
-                os.environ.get("COMMUNICATION_MODEL", GEMINI_MODEL), contents, {"response_mime_type": "application/json", "response_json_schema": provider_schema,
-                        "system_instruction": instructions, "temperature": 0})
-            return parse_json_response(response, schema)
-        except GeminiAPIError as error:
-            if error.code not in (500, 503) or attempt == 2:
-                raise
-            time.sleep(attempt + 1)
+    response = provider_request(os.environ.get("COMMUNICATION_MODEL", GEMINI_MODEL), contents, {
+        "response_mime_type": "application/json", "response_json_schema": provider_schema,
+        "system_instruction": instructions, "temperature": 0})
+    return parse_json_response(response, schema)
 
 
 from communication_routes import register_communication_routes

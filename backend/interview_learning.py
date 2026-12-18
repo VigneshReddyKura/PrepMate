@@ -103,10 +103,19 @@ Assess EVERY answered question exactly once, in the same order and with the supp
 If ended early, say the overall feedback covers only submitted answers. Give actionable overall feedback.
 Question/answer pairs (data): {json.dumps(pairs)}
 Return structured JSON matching the supplied schema.'''
-    data = parse(generate(prompt, schema=InterviewAssessment), InterviewAssessment)
-    if [r['question_number'] for r in data['reviews']] != [p['question_number'] for p in pairs]:
-        raise ValueError('Reviews must cover every submitted answer exactly once')
-    data['reviews'] = [grounded_review(review, pair) for review, pair in zip(data['reviews'], pairs)]
+    for attempt in range(2):
+        response = generate(prompt, schema=InterviewAssessment)
+        try:
+            data = parse(response, InterviewAssessment)
+            if [r['question_number'] for r in data['reviews']] != [p['question_number'] for p in pairs]:
+                raise ValueError('Reviews must cover every submitted answer exactly once')
+            data['reviews'] = [grounded_review(review, pair) for review, pair in zip(data['reviews'], pairs)]
+            break
+        except ValueError:
+            if attempt:
+                raise
+            prompt += ("\nRegenerate the entire report. Return exactly one review per numbered answer in order. "
+                       "For each evidence_quote copy a short contiguous phrase from that same answer verbatim.")
     for review in data['reviews']:
         review['practice_task'].update(selected=False, completed=False)
         review['retries'] = []

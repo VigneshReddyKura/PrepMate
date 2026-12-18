@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { API_URL, clearSession } from '../api'
+import { serverFetch, API_URL, clearSession } from '../api'
 import { readRecoveryGrant, recoveryKey } from '../authRecovery'
 export default function ResetPasswordPage() {
   const [grant] = useState(() => readRecoveryGrant(window.location.hash, sessionStorage))
@@ -18,7 +18,7 @@ export default function ResetPasswordPage() {
     if (password.trim().length < 12) { setError('Use at least 12 characters.'); return }
     lock.current = true; setBusy(true); setError('')
     try {
-      const response = await fetch(`${API_URL}/reset-password`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...grant,password})})
+      const response = await serverFetch(`${API_URL}/reset-password`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...grant,password})})
       const result = await response.json()
       if (!response.ok || !result.success) throw new Error(result.error || 'Password recovery failed. Request a new link.')
       try { sessionStorage.removeItem(recoveryKey) } catch { /* Session-only recovery. */ }
