@@ -215,6 +215,12 @@ def register_pilot(app,control,current_user,operation_error):
                     'limits':{'daily_calls':bounded_env('AI_DAILY_CALL_LIMIT',40),'global_daily_calls':bounded_env('AI_GLOBAL_DAILY_CALL_LIMIT',1000)}}
         except Exception as error:return operation_error(error)
 
+    @app.get('/admin/student-pilot')
+    def cohort(authorization: str = Header(None)):
+        owner(authorization)
+        from student_pilot import student_pilot
+        return student_pilot(db)
+
     @app.get('/admin/feedback')
     def reports(authorization:str=Header(None)):
         owner(authorization)

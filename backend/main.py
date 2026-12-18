@@ -109,7 +109,7 @@ register_retention(app, supabase)
 @app.get('/health')
 def health():
     # Liveness only: the release checklist separately verifies storage and auth.
-    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1}
+    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1, 'phase': 2}
 
 
 @app.middleware("http")
@@ -454,6 +454,7 @@ Make it sound like natural spoken language, not a written bio. Avoid generic phr
 
 
 class JDMatchRequest(BaseModel):
+    resume_id: UUID | None = None
     job_description: str = Field(min_length=1, max_length=30000)
 
 
@@ -468,6 +469,12 @@ def match_jd(request: JDMatchRequest, authorization: str = Header(None)):
             return {"success": False, "error": "No resume found. Please upload one first."}
 
         parsed_data = resume_result.data[0]["parsed_data"]
+        if request.resume_id:
+            source = supabase.table('resumes').select('parsed_data').eq('user_id', user_id).eq(
+                'id', str(request.resume_id)).execute().data
+            if not source:
+                raise HTTPException(404, 'Selected resume is no longer available.')
+            parsed_data = {k:v for k,v in source[0]['parsed_data'].items() if k != 'builder_content'}
 
         prompt = f"""Compare this candidate's resume against the job description below. Act as a strict, honest technical recruiter and resume editor.
 

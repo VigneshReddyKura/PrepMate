@@ -1,5 +1,5 @@
 """Saved preparation goals and deterministic, owner-scoped dashboard journeys. No AI calls."""
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 from urllib.parse import urlencode
 
@@ -14,6 +14,17 @@ class Setup(BaseModel):
     stage: Literal['exploring', 'starting', 'practising', 'applying'] = 'starting'
     resume_status: Literal['have', 'build', 'later'] = 'have'
     status: Literal['complete', 'skipped'] = 'complete'
+
+    interview_date: date | None = None
+    daily_minutes: Literal[5, 15, 25] = 15
+    pilot: bool = Field(default=False, strict=True)
+
+    @field_validator('interview_date', mode='before')
+    @classmethod
+    def calendar_date(cls, value):
+        if value is not None and (not isinstance(value, str) or date.fromisoformat(value).isoformat() != value):
+            raise ValueError('Choose a calendar date.')
+        return value
 
     @field_validator('target_role')
     @classmethod
@@ -43,7 +54,13 @@ def register_preparation_settings(app, db, current_user, operation_error):
         user = current_user(authorization)
         try:
             current = read_settings(db, user)
-            settings = request.model_dump(exclude={'expected_version'})
+            settings = request.model_dump(mode='json', exclude={'expected_version'})
+            # Older clients omit the new fields. Preserve them on legacy saves.
+            for key in ('interview_date', 'daily_minutes', 'pilot'):
+                if key not in request.model_fields_set and key in current:
+                    settings[key] = current[key]
+            if settings['pilot']:
+                settings['pilot_since'] = current.get('pilot_since') or datetime.now(timezone.utc).isoformat()
             if {k: v for k, v in current.items() if k != 'version'} == settings:
                 return {'success': True, 'settings': current}
             if request.expected_version != current['version']:
@@ -141,5 +158,12 @@ def dashboard_journey(db, user, resume, plan, interviews, default_action):
                   'to': role_link('/roadmap', goal), 'label': 'Create preparation plan', 'reason': 'Based on your target role'}
     elif action['to'] == '/interview':
         action['to'] = role_link('/interview', goal)
-    return {'settings': settings, 'target_role': goal, 'continue_work': work[:4], 'next_action': action,
+    try:
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
+        activity = db.table('pilot_events').select('kind,occurred_at').eq('user_id', user).gte(
+            'occurred_at', cutoff).order('occurred_at', desc=True).limit(500).execute().data
+        activity = [{'kind': a['kind'], 'occurred_at': a['occurred_at']} for a in activity if a['kind'] != 'page_view']
+    except Exception:
+        activity = None  # An analytics outage must not block access to saved work.
+    return {'recent_activity': activity, 'settings': settings, 'target_role': goal, 'continue_work': work[:4], 'next_action': action,
             'interviews': public_interviews, 'communication': [{k: r.get(k) for k in ('id', 'created_at', 'topic', 'status')} for r in communication]}
