@@ -1,3 +1,4 @@
+import Usefulness from '../components/Usefulness'
 import { useState, useRef, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
@@ -17,6 +18,7 @@ export default function InterviewPage() {
   const [session, setSession] = useState(null)
   const [stage, setStage] = useState(selected ? 'loading' : 'setup')
   const [targetRole, setTargetRole] = useState(() => (params.get('role') || '').slice(0, 200))
+  const [quick, setQuick] = useState(() => params.get('mode') === 'quick')
   const [interviewType, setInterviewType] = useState('technical')
   const [draft, setDraft] = useState({ text: '', requestId: '' })
   const [busy, setBusy] = useState('')
@@ -86,7 +88,12 @@ export default function InterviewPage() {
     const current = () => generation.current === epoch
     try {
       if (kind === 'start') {
-        const data = await post('/start-interview', { target_role: targetRole.trim(), interview_type: interviewType, ...(params.get('job') ? {job_id:params.get('job'),excerpt_id:params.get('excerpt')} : {}) })
+        if (quick) {
+          const health = await requestJSON('/health')
+          if (!current()) return
+          if (!health.quick_interview) throw new Error('Quick practice is currently unavailable. Choose a full interview or try again later.')
+        }
+        const data = await post('/start-interview', { ...(quick ? { quick: true } : {}), target_role: targetRole.trim(), interview_type: interviewType, ...(params.get('job') ? {job_id:params.get('job'),excerpt_id:params.get('excerpt')} : {}) })
         if (current()) setParams({ session: data.session_id })
       } else if (kind === 'answer') {
         const data = await post('/interview-message', { session_id: selected, answer: submitted.content,
@@ -156,8 +163,17 @@ export default function InterviewPage() {
             <select id="interview-type" disabled={!!busy} className={field} value={interviewType} onChange={event => setInterviewType(event.target.value)}>
               <option value="technical">Technical</option><option value="behavioral">Behavioral</option><option value="mixed">Mixed (Technical + Behavioral)</option>
             </select></div>
-          <p className="text-sm text-gray-500">Up to 8 questions. Each submitted answer is saved before the next question is generated. You can return later or finish early for feedback.</p>
-          <button className={primary} disabled={!!busy}>{busy ? 'Preparing your interview…' : 'Start interview'}</button>
+          <fieldset disabled={!!busy}>
+            <legend className="text-sm font-medium mb-2">Interview length</legend>
+            <div className="grid sm:grid-cols-2 gap-2">
+              {[true, false].map(short => <label key={String(short)} className="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 p-3 text-sm has-checked:border-indigo-600 has-checked:bg-indigo-50">
+                <input type="radio" name="length" checked={quick === short} onChange={() => setQuick(short)} className="accent-indigo-600" />
+                <span><strong className="block">{short ? 'Quick practice' : 'Full interview'}</strong>{short ? '3 questions' : 'Up to 8 questions'}</span>
+              </label>)}
+            </div>
+          </fieldset>
+          <p className="text-sm text-gray-500">Each submitted answer is saved before the next question is generated. You can return later or finish early for feedback.</p>
+          <button className={primary} disabled={!!busy}>{busy ? 'Preparing your interview…' : quick ? 'Start quick practice' : 'Start interview'}</button>
         </form>
         <section className="rounded-xl border border-gray-200 bg-white p-5">
           <div className="flex justify-between gap-3"><h2 className="font-semibold">Saved interviews</h2><button disabled={!!busy} className="text-sm text-indigo-700 underline" onClick={() => setReload(n => n + 1)}>Refresh</button></div>
@@ -167,14 +183,14 @@ export default function InterviewPage() {
             : <ul className="mt-3 divide-y divide-gray-100">{history.map(item => <li key={item.id}>
               <button disabled={!!busy} onClick={() => setParams({ session: item.id })} className="w-full py-4 text-left flex flex-wrap justify-between gap-2 hover:text-indigo-700">
                 <span className="min-w-0"><span className="block font-medium break-words">{item.target_role || 'Mock interview'}{item.interview_type ? ` · ${item.interview_type}` : ''}</span>
-                  <span className="block mt-1 text-xs text-gray-500">{formatSavedDateTime(item.created_at) || 'Date unavailable'} · {item.answer_count} answers</span></span>
+                  <span className="block mt-1 text-xs text-gray-500">{formatSavedDateTime(item.created_at) || 'Date unavailable'} · {item.question_limit === 3 ? 'Quick practice · ' : ''}{item.answer_count} answers</span></span>
                 <span className="text-sm">{item.has_feedback ? `View report · ${item.score}/100` : item.completed ? 'Get report →' : 'Continue →'}</span>
               </button></li>)}</ul>}
           {history.length === 50 && <p className="mt-3 text-xs text-gray-500">Showing your latest 50 interviews.</p>}
         </section>
       </>}
       {(stage === 'interview' || stage === 'ending') && session && <section className="rounded-xl border border-gray-200 bg-white overflow-hidden">
-        <div className="border-b border-gray-100 px-5 py-3 text-xs text-gray-500">{view.answers} of 8 answers saved{stage === 'ending' ? ' · Ready for assessment' : ''}</div>
+        <div className="border-b border-gray-100 px-5 py-3 text-xs text-gray-500">{view.answers} of {view.context.question_limit === 3 ? 3 : 8} answers saved{stage === 'ending' ? ' · Ready for assessment' : ''}</div>
         <div className="max-h-[55vh] overflow-y-auto p-4 sm:p-6 space-y-5" aria-label="Interview transcript">
           {view.transcript.map((turn, index) => <div key={index} className={`flex flex-col ${turn.role === 'candidate' ? 'items-end' : 'items-start'}`}>
             <span className="mb-1 text-xs text-gray-500">{turn.role === 'candidate' ? 'You · Saved' : 'Interviewer'}</span>
@@ -213,6 +229,7 @@ export default function InterviewPage() {
         <div className="grid sm:grid-cols-2 gap-5">{[['Strengths', session.feedback.strengths], ['Practise next', session.feedback.areas_to_improve]].map(([title, items]) => <div key={title} className="rounded-xl border border-gray-200 p-4">
           <h3 className="font-semibold mb-3">{title}</h3><ul className="list-disc pl-5 space-y-3 text-sm leading-relaxed">{items.map((text, index) => <li key={index}>{text}</li>)}</ul>
         </div>)}</div>
+        <Usefulness key={session.id} feature="interview" />
         <InterviewLearning key={session.id} session={session} onSession={setSession} />
         <details className="rounded-xl border border-gray-200 p-4"><summary className="cursor-pointer text-sm font-semibold">Review interview transcript</summary>
           <div className="mt-4 space-y-4">{view.transcript.map((turn, index) => <div key={index}><p className="text-xs font-semibold text-indigo-700">{turn.role === 'candidate' ? 'You' : 'Interviewer'}</p><p className="mt-1 text-sm whitespace-pre-wrap break-words">{turn.content}</p></div>)}</div>

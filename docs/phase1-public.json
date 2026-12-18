@@ -1,0 +1,31 @@
+{
+  "checked_at": "2026-12-18T19:15:37.636038+00:00",
+  "expected_release": "placement-v2",
+  "api": "https://prepmate-backend-wjn4.onrender.com",
+  "frontend": "https://prepmate-ruddy.vercel.app",
+  "checks": [
+    {
+      "name": "Quick practice enabled",
+      "passed": false
+    },
+    {
+      "name": "Backend release identity",
+      "passed": false,
+      "status": 503,
+      "release": null
+    },
+    {
+      "name": "Frontend release identity",
+      "passed": false,
+      "status": 200,
+      "release": "pilot-v1"
+    },
+    {
+      "name": "Recovery deep link",
+      "passed": false,
+      "status": 200,
+      "release": "pilot-v1"
+    }
+  ],
+  "release_matches": false
+}

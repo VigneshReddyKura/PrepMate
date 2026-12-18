@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Usefulness from '../components/Usefulness'
 import Layout from '../components/Layout'
 import { useNavigate } from 'react-router-dom'
 import { API_URL, apiFetch, requestJSON } from '../api'
@@ -287,6 +288,7 @@ function ResumePage() {
               <p className="text-sm text-gray-600 mb-6 bg-gray-50/80 p-4 rounded-xl border border-gray-100 leading-relaxed">
                 {displayResume.analysis.overall_impression}
               </p>
+              <Usefulness key={selectedResume} feature="resume" />
 
               {displayResume.analysis.scores && (
                 <div className="mb-8 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
@@ -295,6 +297,7 @@ function ResumePage() {
                       {displayResume.analysis.scores.overall}
                     </div>
                     <div className="text-xs font-medium uppercase tracking-wider opacity-80">Overall Score</div>
+                    <p className="mt-2 text-center text-xs">New analyses weight all four categories equally. This is a practice estimate.</p>
                   </div>
 
                   <div className="col-span-1 md:col-span-2 space-y-4">

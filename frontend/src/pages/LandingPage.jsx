@@ -49,12 +49,12 @@ export default function LandingPage() {
       <div className="border-t border-slate-100 bg-[#f8f8f3]">
         <section className="max-w-6xl mx-auto px-5 py-10 sm:py-16 grid lg:grid-cols-[1.1fr_1fr] items-center gap-10 lg:gap-16">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-teal-800">Placement preparation</p>
-            <h1 className="text-[clamp(1.9rem,9.5vw,3.75rem)] sm:text-6xl lg:text-[clamp(2.7rem,4.4vw,3.6rem)] font-bold tracking-[-0.05em] leading-[1.09] mt-4">Interview practice<br /><span className="font-serif italic font-normal tracking-tight text-teal-800">built around you.</span></h1>
-            <p className="text-slate-600 leading-relaxed mt-5 sm:text-lg max-w-lg">Use your resume and a job description to practise interview questions. Get feedback on each answer, then try again and compare.</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-teal-800">Your personal AI placement coach</p>
+            <h1 className="text-[clamp(1.9rem,9.5vw,3.75rem)] sm:text-6xl lg:text-[clamp(2.7rem,4.4vw,3.6rem)] font-bold tracking-[-0.05em] leading-[1.09] mt-4">Get placement ready.<br /><span className="font-serif italic font-normal tracking-tight text-teal-800">One answer at a time.</span></h1>
+            <p className="text-slate-600 leading-relaxed mt-5 sm:text-lg max-w-lg">Practise three questions based on your resume and target role. See what worked, improve an answer and compare your attempts.</p>
             <div className="flex flex-wrap items-center gap-5 mt-7 text-sm font-semibold">
               <Link to="/login?mode=signup" className="bg-teal-800 text-white rounded-lg px-5 py-3.5 hover:bg-teal-900">Start preparing →</Link>
-              <a href="#example" className="text-teal-900 hover:underline">See an example ↓</a>
+              <a href="#example" className="text-teal-900 hover:underline">Explore a sample interview ↓</a>
             </div>
           </div>
           <InterviewPreview />

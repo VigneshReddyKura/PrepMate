@@ -49,11 +49,15 @@ function Sidebar() {
       {/* Nav */}
       <nav aria-label="Main navigation" className="flex-1 px-3 py-4 space-y-5">
         <NavLink to="/dashboard" onClick={() => setMobileOpen(false)} className={linkClass}>{navItems[0].icon}<span>Dashboard</span></NavLink>
-        {[['Prepare', ['/resume', '/jobs', '/roadmap']], ['Practise', ['/interview', '/communication', '/pitch']], ['Apply', ['/cover-letter']]].map(([name, paths]) => <section key={name} aria-label={name}>
+        {[['Prepare', ['/resume', '/roadmap', '/explore-roles']], ['Practise', ['/interview', '/communication']], ['Apply', ['/jobs', '/cover-letter']]].map(([name, paths]) => <section key={name} aria-label={name}>
           <h2 className="px-3 mb-2 text-[10px] uppercase tracking-widest font-semibold text-gray-400">{name}</h2>
           <div className="space-y-0.5">{paths.map(path => { const item = navItems.find(link => link.to === path); return <NavLink key={path} to={path} onClick={() => setMobileOpen(false)} className={linkClass}>{item.icon}<span>{item.to === '/roadmap' ? 'Preparation plan' : item.to === '/jd-match' ? 'Job match' : item.label}</span></NavLink> })}</div>
         </section>)}
-        <NavLink to="/explore-roles" onClick={() => setMobileOpen(false)} className={linkClass}>{navItems.find(item => item.to === '/explore-roles').icon}<span>Explore Roles</span></NavLink>
+        <details>
+          <summary className="cursor-pointer px-3 py-2 text-sm text-gray-600">More tools</summary>
+          {navItems.filter(item => ['/pitch', '/jd-match'].includes(item.to)).map(item =>
+            <NavLink key={item.to} to={item.to} onClick={() => setMobileOpen(false)} className={linkClass}>{item.icon}{item.label}</NavLink>)}
+        </details>
       </nav>
 
       <div className="px-6 py-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-gray-500"><NavLink to="/feedback" onClick={() => setMobileOpen(false)}>Feedback & support</NavLink><NavLink to="/usage" onClick={() => setMobileOpen(false)}>AI allowance</NavLink></div>

@@ -79,3 +79,15 @@ test('new target-job details recover after leaving without saving',async()=>{
  await waitFor(()=>expect(screen.getByLabelText('Job title').value).toBe('Data Engineer'))
  expect(screen.getByLabelText('Job description').value).toBe('Build data pipelines with Python and SQL.');view.unmount()
 })
+
+test('rating retries use the same ID and send no preparation content', async () => {
+  const { default: Usefulness } = await import('../src/components/Usefulness')
+  fetch.mockResolvedValueOnce(response({error:'Offline'},503)).mockResolvedValueOnce(response({success:true}))
+  mount(<Usefulness feature="communication" />)
+  fireEvent.click(screen.getByText('Helpful'))
+  fireEvent.click(await screen.findByText('Retry rating'))
+  await screen.findByText(/rating was saved/)
+  const bodies = fetch.mock.calls.map(([,options]) => JSON.parse(options.body))
+  expect(bodies[0]).toEqual({id: expect.any(String), feature:'communication', message:'Helpful', category:'useful'})
+  expect(bodies[1]).toEqual(bodies[0])
+})

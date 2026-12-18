@@ -1,5 +1,7 @@
 # PrepMate
 
+See [Phase 1 release notes](docs/phase1.md) for quick practice, updated scoring, verification, retention and deployment settings. Earlier pilot notes describe the prior release.
+
 A resume-centred placement preparation platform built with React, FastAPI, Supabase/PostgreSQL, and Gemini. Students can analyse or build a resume, generate a preparation plan, track its tasks, practise interviews, and return to saved work.
 
 The pilot release adds a simpler dashboard, public landing/privacy pages, password

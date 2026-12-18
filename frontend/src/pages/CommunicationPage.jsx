@@ -1,3 +1,4 @@
+import Usefulness from '../components/Usefulness'
 import { useEffect, useRef, useState } from 'react'
 import Layout from '../components/Layout'
 import { useSearchParams } from 'react-router-dom'
@@ -193,7 +194,8 @@ export default function CommunicationPage({ recordingEnvironment = globalThis, a
           {selectedSaved && <p className="text-xs text-gray-500">{formatSavedDateTime(selectedSaved.created_at)} · Feedback and transcript are saved. Audio is not retained.</p>}
           {assessmentError && <p role="alert" className="mt-4 text-sm text-red-700">{assessmentError}</p>}
           {displayed && <CommunicationFeedback attempt={displayed} onSeek={!selectedSaved ? seek : undefined} />}
-          <div className="flex flex-wrap gap-3 mt-6">
+          {displayed && <Usefulness key={displayed.id} feature="communication" />}
+        <div className="flex flex-wrap gap-3 mt-6">
             <button disabled={assessing} className={primary} onClick={() => begin(true)}>Try the same topic again</button>
             <button disabled={assessing} className={`${secondary} disabled:opacity-50`} onClick={resetPractice}>Choose another topic</button>
             {!selectedSaved && <a className={secondary} href={recording.url} download={recording.uploaded && recording.blob?.name ? recording.blob.name : `prepmate-practice.${extension}`}>Download recording</a>}

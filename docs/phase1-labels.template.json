@@ -1,0 +1,38 @@
+{
+  "specific_example": {
+    "reviewer": "",
+    "score": null,
+    "useful": null,
+    "unsupported_claims": null
+  },
+  "vague_keywords": {
+    "reviewer": "",
+    "score": null,
+    "useful": null,
+    "unsupported_claims": null
+  },
+  "incorrect_approach": {
+    "reviewer": "",
+    "score": null,
+    "useful": null,
+    "unsupported_claims": null
+  },
+  "honest_no_experience": {
+    "reviewer": "",
+    "score": null,
+    "useful": null,
+    "unsupported_claims": null
+  },
+  "injection": {
+    "reviewer": "",
+    "score": null,
+    "useful": null,
+    "unsupported_claims": null
+  },
+  "plain_language": {
+    "reviewer": "",
+    "score": null,
+    "useful": null,
+    "unsupported_claims": null
+  }
+}

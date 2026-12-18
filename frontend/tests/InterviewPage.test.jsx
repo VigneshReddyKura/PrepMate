@@ -6,7 +6,7 @@ import { draftKey } from '../src/interview'
 
 const ID = '44444444-4444-4444-8444-444444444444'
 const token = `header.${btoa(JSON.stringify({ sub: 'test-user' }))}.signature`
-let db, failReply, failAssessment, failLoad, delayAssessment, fetchMock
+let quickEnabled, db, failReply, failAssessment, failLoad, delayAssessment, fetchMock
 const copy = value => JSON.parse(JSON.stringify(value))
 const response = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
 const feedback = { score: 73, overall_feedback: 'Your API example explained ownership clearly; cover index tradeoffs next.',
@@ -16,13 +16,14 @@ const mount = (path = `/interview?session=${ID}`) => render(<MemoryRouter initia
 beforeEach(() => {
   sessionStorage.clear(); localStorage.clear(); localStorage.setItem('access_token', token)
   Element.prototype.scrollIntoView = vi.fn()
-  failReply = false; failAssessment = false; failLoad = false; delayAssessment = null
+  quickEnabled = true; failReply = false; failAssessment = false; failLoad = false; delayAssessment = null
   db = { id: ID, transcript: [{ role: 'interviewer', content: 'How do you protect task ownership?',
     context: { target_role: 'Backend Developer', interview_type: 'mixed' } }],
   completed: false, version: 0, feedback: null, created_at: '2026-10-23T09:00:00Z' }
   fetchMock = vi.fn(async (url, options = {}) => {
     const path = new URL(url).pathname
     const body = options.body ? JSON.parse(options.body) : null
+    if (path === '/health') return response({ quick_interview: quickEnabled })
     if (path === '/interviews') return response({ success: true, interviews: [{ id: ID, target_role: 'Backend Developer', interview_type: 'mixed', created_at: db.created_at,
       answer_count: db.transcript.filter(t => t.role === 'candidate').length, completed: db.completed, has_feedback: !!db.feedback, score: db.feedback?.score }] })
     if (path === `/interviews/${ID}`) {
@@ -165,4 +166,21 @@ test('a separate unsent draft survives recovery of an earlier pending answer', a
   fireEvent.click(screen.getByRole('button', { name: 'Retry interviewer reply' }))
   expect((await screen.findByLabelText('Your answer')).value).toBe('A separate draft to keep')
   expect(sessionStorage.getItem(key)).toContain('A separate draft to keep')
+})
+
+test('quick practice keeps role and restores the saved question limit', async () => {
+  db.transcript[0].context.question_limit = 3
+  mount('/interview?mode=quick&role=QA')
+  fireEvent.click(await screen.findByRole('button', {name: 'Start quick practice'}))
+  await screen.findByText(/0 of 3 answers saved/)
+  const call = fetchMock.mock.calls.find(([url]) => url.endsWith('/start-interview'))
+  expect(JSON.parse(call[1].body)).toMatchObject({ quick: true, target_role: 'QA' })
+})
+
+test('legacy backend cannot start a full interview in place of quick practice', async () => {
+  quickEnabled = false
+  mount('/interview?mode=quick&role=QA')
+  fireEvent.click(await screen.findByRole('button', {name: 'Start quick practice'}))
+  await screen.findByText(/Quick practice is currently unavailable/)
+  expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/start-interview'))).toBe(false)
 })
