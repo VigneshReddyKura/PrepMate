@@ -55,6 +55,31 @@ class LaunchTests(TestCase):
             self.assertEqual(self.auth.auth.resend.call_count, 2)
             self.assertEqual(self.client.post('/resend-confirmation', json={'email':'bad'}).status_code, 422)
 
+    def test_export_and_confirmed_removal_are_scoped(self):
+        self.db.rows['resumes'] = [{'id': i, 'user_id': uid} for i, uid in enumerate([fixture.USER, fixture.OTHER])]
+        admin = self.db.auth.admin
+        with patch.object(main.pilot, 'security_slot'), patch.object(admin, 'delete_user') as delete, \
+                patch.object(admin, 'get_user_by_id') as get:
+            result = self.client.get('/account/export', headers=AUTH)
+            self.assertEqual(result.headers['cache-control'], 'no-store')
+            self.assertEqual(result.json()['work']['resumes'], self.db.rows['resumes'][:1])
+            body = {'password':'synthetic', 'confirmation':'DELETE'}
+            self.assertEqual(self.client.post('/account/delete', json=body).status_code, 401)
+            self.assertEqual(self.client.post('/account/delete', headers=AUTH,
+                             json={**body, 'user_id':fixture.OTHER}).status_code, 422)
+            self.assertEqual(self.client.post('/account/delete', headers=AUTH,
+                             json={**body, 'confirmation':'no'}).status_code, 422)
+            get.return_value.user = SimpleNamespace(id=fixture.USER, email='test@example.org')
+            check = self.auth.auth.sign_in_with_password
+            check.return_value.user.id = fixture.OTHER
+            self.assertEqual(self.client.post('/account/delete', headers=AUTH, json=body).status_code, 403)
+            with patch('account_settings.is_admin', return_value=True):
+                self.assertEqual(self.client.post('/account/delete', headers=AUTH, json=body).status_code, 403)
+            delete.assert_not_called()
+            check.return_value.user.id = fixture.USER
+            self.assertEqual(self.client.post('/account/delete', headers=AUTH, json=body).status_code, 200)
+            delete.assert_called_once_with(fixture.USER)
+
     def test_read_retries_but_writes_are_never_replayed(self):
         calls = []
         def handle(request):

@@ -19,6 +19,7 @@ from typing import Optional
 from pilot import PilotControl, context, register_pilot
 from target_jobs import register_target_jobs, interview_job_context
 from auth_recovery import register_recovery, reset_redirect
+from account_settings import register_account
 
 
 load_dotenv()
@@ -133,7 +134,7 @@ register_retention(app, supabase)
 @app.get('/health')
 def health():
     # Liveness only: the release checklist separately verifies storage and auth.
-    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1, 'phase': 4, 'resume_optional_quick': True}
+    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1, 'phase': 4, 'resume_optional_quick': True, 'student_settings': True}
 
 
 # Cache the probe briefly so public status checks cannot fan out into storage.
@@ -1013,6 +1014,7 @@ from preparation_journey import register_preparation_settings
 register_preparation_settings(app, supabase, get_current_user_id, operation_error)
 
 register_recovery(app, pilot, lambda: new_supabase_client(flow_type="implicit"))
+register_account(app, supabase, get_current_user_id, pilot, lambda: new_supabase_client())
 register_pilot(app, pilot, get_current_user_id, operation_error)
 
 register_target_jobs(app, supabase, get_current_user_id, lambda *args, **kwargs: generate_with_retry(*args, **kwargs), parse_json_response, operation_error)
