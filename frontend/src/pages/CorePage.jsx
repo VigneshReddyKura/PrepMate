@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import LearningPlan, { Recommendation } from '../components/LearningPlan'
 import Layout from '../components/Layout'
 import { requestJSON } from '../api'
 import { accuracy, coreKey, dailyQuestions, readQuiz, sample } from '../core'
@@ -9,7 +10,7 @@ const card='bg-white rounded-2xl border border-stone-200 p-5 sm:p-6 space-y-4'
 const primary='bg-indigo-700 text-white font-semibold px-5 py-3 rounded-xl hover:bg-indigo-800 disabled:opacity-50'
 const secondary='border border-stone-300 bg-white rounded-xl px-4 py-3 font-medium hover:bg-stone-50 disabled:opacity-50'
 const field='block w-full min-w-0 rounded-lg p-2.5 border border-stone-300 bg-white mt-1'
-const tabs=['Practice','Question bank','History']
+const tabs=['Practice','Learning plan','Question bank','History']
 const percent=row=>Math.round(100*row.correct/row.questions.length)+'%'
 
 function Reference({question,solution,choice}) {
@@ -76,13 +77,14 @@ function Quiz({draft,bank,topics,save,submit,busy,pause}){
   </section>
 }
 
-function Review({row,bank,topics,start,close,reserved}){
+function Review({row,bank,topics,start,close,reserved,learning,open}){
   const missed=row.questions.filter((id,i)=>row.choices[i]!==row.solutions[i].answer)
   return <section className="space-y-4">
     <div className={card}>
       <div className="flex flex-wrap justify-between gap-4"><h2 className="text-xl font-semibold">Quiz review</h2><button className="text-indigo-700 underline" onClick={close}>Back to practice</button></div>
       <p className="text-4xl font-bold text-teal-800">{percent(row)}</p>
       <p>{row.correct} of {row.questions.length} correct · {formatSavedDateTime(row.completed_at)}</p>
+      {learning && <button className="font-semibold text-indigo-700 underline text-left" onClick={open}>Open learning plan · {learning.due.length} due now</button>}
       {reserved ? <p>Finish or discard your paused quiz before starting another.</p> :
         <div className="flex flex-wrap gap-2">
           {!!missed.length && <button className={primary} onClick={()=>start(missed)}>Retry mistakes ({missed.length})</button>}
@@ -96,6 +98,7 @@ function Review({row,bank,topics,start,close,reserved}){
         <p className={'font-semibold '+(correct?'text-teal-800':'text-amber-800')}>{correct?'Correct':'Review'} · {topics[question.topic]} · {question.concept}</p>
         <h3 className="font-semibold text-base">{i+1}. {question.prompt}</h3>
         <Reference question={question} solution={row.solutions[i]} choice={row.choices[i]}/>
+        {learning?.items[key] && <p className="text-xs text-gray-600">Current review schedule · {learning.due.includes(key)?'Due now':formatSavedDateTime(learning.items[key].due)}</p>}
       </article>
     })}
   </section>
@@ -103,12 +106,15 @@ function Review({row,bank,topics,start,close,reserved}){
 
 function Workspace({data}){
   const [params]=useSearchParams()
-  const [tab,setTab]=useState(params.get('tab')==='history'?'History':'Practice')
+  const [tab,setTab]=useState(params.get('tab')==='history'?'History':params.get('tab')==='plan'&&data.learning?'Learning plan':'Practice')
   const [topic,setTopic]=useState('')
   const [difficulty,setDifficulty]=useState('')
   const [count,setCount]=useState(5)
   const [search,setSearch]=useState('')
   const [visible,setVisible]=useState(10)
+  const [learning,setLearning]=useState(data.learning)
+  const [refreshing,setRefreshing]=useState(false)
+  const revision=useRef(0)
   const [history,setHistory]=useState(data.history)
   const [result,setResult]=useState(null)
   const [playing,setPlaying]=useState(false)
@@ -129,6 +135,25 @@ function Workspace({data}){
   const daily=dailyQuestions(data.questions)
   const attempted=new Set(history.flatMap(row=>row.questions))
   const jump=()=>document.getElementById('core-title')?.focus()
+  function open(){
+    setResult(null)
+    setDiscard(false)
+    setTab('Learning plan')
+    jump()
+  }
+  async function refresh(){
+    const current=++revision.current
+    setRefreshing(true)
+    setError('')
+    try {
+      const next=await requestJSON('/core')
+      if(current===revision.current){
+        setLearning(next.learning)
+        setHistory(next.history)
+      }
+    }catch(e){if(current===revision.current)setError(e.message)}
+    finally{if(current===revision.current)setRefreshing(false)}
+  }
   function save(next){
     setDraft(next)
     setError('')
@@ -151,10 +176,15 @@ function Workspace({data}){
     setBusy(true)
     setError('')
     try{
-      const {result:row}=id ? await requestJSON('/core/attempts/'+id) : await requestJSON('/core/attempts',{
+      const {result:row,learning:updated}=id ? await requestJSON('/core/attempts/'+id) : await requestJSON('/core/attempts',{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({id:draft.id,version:draft.version,questions:draft.questions,choices:draft.choices})
       })
+      if(updated){
+        revision.current++
+        setRefreshing(false)
+        setLearning(updated)
+      }
       if(!id){
         setHistory(old=>[row,...old.filter(entry=>entry.id!==row.id)].slice(0,data.limit))
         save(null)
@@ -168,11 +198,13 @@ function Workspace({data}){
     {error && <p role="alert" className="rounded-lg bg-red-50 text-red-800 p-4">{error} {playing && 'Your answers are still here. Try submitting again.'}</p>}
     {localError && <p role="alert">Device storage is unavailable. Keep this page open until you submit.</p>}
     {playing ? <Quiz {...{draft,bank,topics,save,busy}} submit={()=>send()} pause={()=>{setPlaying(false);setTab('Practice');jump()}}/> :
-    result ? <Review {...{bank,topics,start}} reserved={!!draft} row={result} close={()=>{setTab('Practice');setResult(null);jump()}}/> :
+    result ? <Review {...{bank,topics,start,learning,open}} reserved={!!draft} row={result} close={()=>{setTab('Practice');setResult(null);jump()}}/> :
     <>
       <div role="group" aria-label="Core tools" className="flex flex-wrap gap-2">
-        {tabs.map(label=><button key={label} disabled={busy} aria-pressed={label===tab} onClick={()=>{setTab(label);setDiscard(false);setError('')}} className={'px-3 py-2 rounded-lg font-semibold '+(label===tab?'bg-teal-900 text-white':'text-gray-700 hover:bg-gray-200')}>{label}</button>)}
+        {tabs.filter(label=>learning||label!=='Learning plan').map(label=><button key={label} disabled={busy} aria-pressed={label===tab} onClick={()=>{setTab(label);setDiscard(false);setError('')}} className={'px-3 py-2 rounded-lg font-semibold '+(label===tab?'bg-teal-900 text-white':'text-gray-700 hover:bg-gray-200')}>{label}</button>)}
       </div>
+      {tab==='Learning plan' && learning && <LearningPlan {...{learning,bank,topics,refresh,refreshing}} start={draft?null:start} resume={()=>{setPlaying(true);jump()}}/>}
+      {tab==='Practice' && learning && !draft && <Recommendation {...{learning,bank,topics,start,open}}/>}
       {tab==='Practice' && (draft ?
         <section className={card}>
           <h2 className="text-lg font-semibold">Continue your quiz</h2>
@@ -189,7 +221,7 @@ function Workspace({data}){
           <p className="text-teal-100">A fresh mix each day. Review the reasoning after submitting and retry anything you missed.</p>
           <button className="px-4 py-3 bg-white text-teal-950 rounded-xl font-semibold" onClick={()=>start(daily)}>Start daily quiz →</button>
         </section>)}
-      {tab!=='History' && !(tab==='Practice' && draft) && <section className={card}>
+      {(tab==='Practice'||tab==='Question bank') && !(tab==='Practice' && draft) && <section className={card}>
         <h2 className="text-lg font-semibold">{tab==='Practice'?'Build a quiz':'Study at your pace'}</h2>
         <div className="grid sm:grid-cols-2 gap-3">
           <label className="min-w-0 font-medium">Topic<select className={field} value={topic} onChange={e=>{setTopic(e.target.value);setVisible(10)}}>
@@ -230,7 +262,7 @@ function Workspace({data}){
           })}
         {busy && <p role="status">Opening review…</p>}
       </section>}
-      {tab!=='Question bank' && <section className={card}>
+      {(tab==='Practice'||tab==='History') && <section className={card}>
         <h2 className="font-semibold text-lg">Your practice so far</h2>
         <div className="grid grid-cols-3 gap-3">{[['Sets',history.length],['Accuracy',accuracy(history)],['Seen',attempted.size+'/'+data.questions.length]].map(([label,value])=>
           <p key={label}><span className="block text-gray-600 text-xs">{label}</span><strong className="text-lg">{value}</strong></p>)}</div>

@@ -4,7 +4,7 @@ import Layout from '../components/Layout'
 import { requestJSON } from '../api'
 import { downloadText } from '../resumeBuilder'
 
-const labels = {interview_completed:'Interview reports',communication_completed:'Speaking sessions',answer_retried:'Answer retries',task_completed:'Plan tasks'}
+const labels = {interview_completed:'Interview reports',communication_completed:'Speaking sessions',answer_retried:'Answer retries',task_completed:'Plan tasks',core_completed:'Core quizzes'}
 const card = 'rounded-2xl bg-white border border-gray-200 p-5 sm:p-6 space-y-4'
 const button = 'rounded-xl bg-indigo-600 text-white font-semibold text-sm px-4 py-2.5 hover:bg-indigo-700 disabled:opacity-50'
 const date = value => new Date(value).toLocaleDateString(undefined,{month:'short',day:'numeric'})
@@ -40,7 +40,7 @@ function Weekly({weeks,limited}) {
   const change = week.total - (previous?.total || 0)
   function download(){
     const lines = ['PrepMate weekly summary',new Date(week.start).toLocaleString()+' – '+new Date(week.end).toLocaleString(),
-      ...Object.entries(labels).map(([key,label])=>label+' — '+week[key]),
+      ...Object.entries(labels).map(([key,label])=>label+' — '+(week[key]??0)),
       'Total tracked activities — '+week.total,
       previous ? 'Previous seven days — '+previous.total : '',
       limited ? 'Limited to the latest 5,000 events.' : '',
@@ -62,10 +62,10 @@ function Weekly({weeks,limited}) {
       </button>)}
     </div>
     <p className="text-sm font-medium">{range(week)} · {week.total} activities {previous && <span className="font-normal text-gray-600">({change>0?'+':''}{change} vs previous week)</span>}</p>
-    <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">{Object.entries(labels).map(([key,label])=>
-      <div key={key} className="border-l-2 border-teal-600 px-3"><dt className="text-gray-600 text-xs">{label}</dt><dd className="font-bold text-xl">{week[key]}</dd></div>)}</dl>
+    <dl className="grid grid-cols-2 sm:grid-cols-5 gap-3">{Object.entries(labels).map(([key,label])=>
+      <div key={key} className="border-l-2 border-teal-600 px-3"><dt className="text-gray-600 text-xs">{label}</dt><dd className="font-bold text-xl">{week[key]??0}</dd></div>)}</dl>
     <p className="rounded-xl bg-teal-50 text-teal-950 p-3 text-sm"><strong>Suggested next step · </strong>{nextStep}</p>
-    <p className="text-xs text-gray-500">Select a bar for a rolling seven-day period. Only tracked, saved actions count. {limited && 'Showing the latest 5,000 actions.'}</p>
+    <p className="text-xs text-gray-500">Select a bar for a rolling seven-day period. Only tracked, saved actions count. Quiz counts use the latest 100 Core sets. {limited && 'Showing the latest 5,000 actions.'}</p>
   </section>
 }
 
@@ -100,6 +100,10 @@ export default function ProgressPage(){
     {error && <p role="alert" className="text-red-700">{error} <button className="underline" onClick={()=>setReload(v=>v+1)}>Reload</button></p>}
     {!data && !error && <p role="status">Loading saved practice…</p>}
     {data && <>
+      {data.core_learning && <Link className="block rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-950" to="/core?tab=plan">
+        <strong>Topic mastery &amp; revision →</strong>
+        <span className="block mt-1">{data.core_learning.seen} questions explored · {data.core_learning.due} due for review · {data.core_learning.repeated} repeated mistakes</span>
+      </Link>}
       <Weekly weeks={data.weeks} limited={data.limited}/>
       <section className={card}>
         <h2 className="font-semibold text-lg">What to work on</h2>

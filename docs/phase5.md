@@ -8,7 +8,7 @@ Students can open /core without a resume. They need a signed-in account and conn
 - Daily five selects five different topics using the local calendar day. A custom quiz samples without replacement and uses all matches if fewer than the requested number are available.
 - Choose one option per question. Each correct choice earns one point. Review every explanation, repeat the set or retry missed questions. Retry scores are separate attempts.
 - One unfinished quiz is stored per account in browser storage. Reload or reopen Core on that device to resume. Discard or use the logout cleanup option to remove it.
-- The latest 100 completed sets are saved with the student's private preparation settings. Older attempts roll off. Accuracy weights all submitted answers equally, including repeats. Coverage counts distinct questions within that history. Core scores stay separate from model feedback and weekly AI practice events.
+- The latest 100 completed sets are saved with the student's private preparation settings. Older attempts roll off. Accuracy weights all submitted answers equally, including repeats. Coverage counts distinct questions within that history. Core scores stay separate from model feedback. Phase 6 adds a Core quiz count to weekly activity. See [the learning plan](phase6.md).
 
 ## Implementation
 

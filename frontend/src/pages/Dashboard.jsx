@@ -98,9 +98,11 @@ export default function Dashboard() {
   return <Layout><div className="max-w-4xl mx-auto space-y-6 pb-6">
     <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Your preparation</h1><p className="text-sm text-gray-500 mt-2">One useful step at a time.</p>
       {data && !firstVisit && <Link className="inline-block py-2 text-sm font-medium text-indigo-700 hover:underline" to={'/interview?mode=quick&role=' + encodeURIComponent(role)}>Quick practice · 3 questions →</Link>}</div>{data && <button className={secondary} onClick={() => setEditing(value => !value)}>{role ? 'Change my goal' : 'Choose my goal'}</button>}</header>
-    <Link to="/core" className="block rounded-2xl border border-teal-200 bg-teal-50 text-teal-950 p-5 hover:bg-teal-100">
-      <span className="font-semibold">Core practice · Daily five →</span>
-      <span className="block text-sm mt-1">Try a short quiz or study by topic. Get explained answers without using AI credits.</span>
+    <Link to={data?.core_learning?.seen?'/core?tab=plan':'/core'} className="block rounded-2xl border border-teal-200 bg-teal-50 text-teal-950 p-5 hover:bg-teal-100">
+      <span className="font-semibold">{data?.core_learning?.seen?'Core practice · Your learning plan →':'Core practice · Daily five →'}</span>
+      <span className="block text-sm mt-1">{data?.core_learning?.seen ?
+        [data.core_learning.due+' due now',data.core_learning.repeated+' repeated mistakes',data.core_learning.recommended?'Next set of '+data.core_learning.recommended:'Caught up'].join(' · ') :
+        'Try a short quiz or study by topic. Get explained answers without using AI credits.'}</span>
     </Link>
     {notice && <p role="status" className="rounded-xl bg-indigo-50 text-indigo-800 p-4 text-sm">{notice}</p>}
     {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4"><p className="text-red-700 text-sm">{error}</p><button onClick={() => setAttempt(a => a + 1)} className="mt-2 text-sm text-red-800 underline">Try again</button></div>}

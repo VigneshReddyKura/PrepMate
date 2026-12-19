@@ -15,16 +15,17 @@ const bank=Object.fromEntries(questions.map(q=>[q.id,q]))
 const topics=Object.fromEntries(questions.map(q=>[q.topic,'Topic '+q.topic]))
 const mount=(path='/core')=>render(<MemoryRouter initialEntries={[path]}><CorePage/></MemoryRouter>)
 const click=name=>fireEvent.click(screen.getByRole('button',{name}))
-let submissions,history,fail
+let submissions,history,fail,learning
 beforeEach(()=>{
   localStorage.setItem('access_token',token)
+  learning=undefined
   submissions=[]
   history=[]
   fail=false
   vi.stubGlobal('fetch',vi.fn(async(url,options)=>{
     const path=new URL(url).pathname
     const response=data=>new Response(JSON.stringify({success:true,...data}))
-    if(path==='/core')return response({questions,topics,version:1,limit:100,history})
+    if(path==='/core')return response({questions,topics,version:1,limit:100,history,learning})
     if(path.startsWith('/core/reference/'))return response({answer:0,explanation:'Reference text'})
     if(path==='/core/attempts'){
       const body=JSON.parse(options.body)
@@ -33,7 +34,7 @@ beforeEach(()=>{
       const result={...body,correct:body.choices.filter(i=>i===0).length,completed_at:new Date().toISOString(),
         solutions:body.questions.map(id=>({id,answer:0,explanation:'Feedback '+id}))}
       history.unshift(result)
-      return response({result})
+      return response({result,learning})
     }
     if(path.startsWith('/core/attempts/'))return response({result:history[0]})
     throw Error('Unexpected request '+path)
@@ -127,4 +128,54 @@ test('daily quiz requires all answers and discarding requires confirmation',asyn
   click('Confirm discard of unsent answers')
   expect(localStorage.getItem(coreKey(token))).toBeNull()
   expect(submissions).toHaveLength(0)
+})
+
+function plan(){
+  return {seen:1,due:['q0'],upcoming:[],repeated:['q0'],recommended:['q0','q1'],
+    items:{q0:{stage:0,attempts:3,misses:2,due:'2026-12-10T12:00:00Z'}},
+    topics:[{topic:'t0',level:'Foundation',seen:1,total:2,mastery:0,due:1,retained:0,practice:['q0','q5']}]}
+}
+
+test('adaptive set explains recommendations and respects paused work',async()=>{
+  learning=plan()
+  mount()
+  await screen.findByText('Why these questions?')
+  fireEvent.click(screen.getByText('Why these questions?'))
+  screen.getByText('Missed last time')
+  click(/Start adaptive set/)
+  screen.getByText('Prompt 0')
+  fireEvent.click(screen.getByLabelText('Beta'))
+  click('Pause quiz')
+  click('Learning plan')
+  expect(screen.queryByText(/Start adaptive set/)).toBeNull()
+  click('Resume quiz')
+  expect(screen.getByLabelText('Beta').checked).toBe(true)
+})
+
+test('repeated misses, due queue and upcoming reviews respond to submission',async()=>{
+  learning=plan()
+  mount('/core?tab=plan')
+  await screen.findByText('Repeated mistakes')
+  screen.getByLabelText('Topic t0 mastery')
+  click('Retry 1 question')
+  fireEvent.click(screen.getByLabelText('Alpha'))
+  learning={...plan(),due:[],repeated:[],upcoming:['q0'],next_due:'2026-12-21T12:00:00Z',
+    items:{q0:{stage:1,attempts:4,misses:2,due:'2026-12-21T12:00:00Z'}},recommended:[]}
+  click('Submit quiz')
+  await screen.findByText('Open learning plan · 0 due now')
+  click(/Open learning plan/)
+  screen.getByText('Upcoming reviews (1)')
+  expect(screen.queryByText('Repeated mistakes')).toBeNull()
+  expect(screen.queryByText(/Start adaptive set/)).toBeNull()
+  expect(submissions[0].questions).toEqual(['q0'])
+})
+
+test('targeted practice follows the suggested topic order',async()=>{
+  learning=plan()
+  mount('/core?tab=plan')
+  await screen.findByText('Topic mastery')
+  click('Practise Topic t0')
+  screen.getByText('Prompt 0')
+  click('Next question')
+  screen.getByText('Prompt 5')
 })
