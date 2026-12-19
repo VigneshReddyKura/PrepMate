@@ -9,13 +9,41 @@ from uuid import UUID
 
 from fastapi import File, Form, Header, HTTPException, UploadFile
 from postgrest.exceptions import APIError
-from communication_assessment import MAX_UPLOAD, RUBRIC_VERSION, assess_audio, compare_attempts
+from communication_assessment import MAX_UPLOAD, RUBRIC_VERSION, assess_audio, compare_attempts, transcribe_audio
 
 logger = logging.getLogger(__name__)
 
 
 def register_communication_routes(app, db, current_user, generate):
     slots = BoundedSemaphore(2)
+
+    @app.post("/interviews/{session_id}/transcribe")
+    def transcribe(session_id: UUID, expected_version: int = Form(..., ge=0),
+                   audio: UploadFile = File(...), authorization: str = Header(None)):
+        user = current_user(authorization)
+        rows = db.table("interview_sessions").select("version,completed,transcript").eq(
+            "user_id", user).eq("id", str(session_id)).execute().data
+        if not rows:
+            raise HTTPException(404, "Interview not found.")
+        session = rows[0]
+        if (session.get("completed") or session.get("version") != expected_version or
+                not session.get("transcript") or session["transcript"][-1]["role"] != "interviewer"):
+            raise HTTPException(409, "The interview changed. Reopen the current question.")
+        if not slots.acquire(blocking=False):
+            raise HTTPException(429, "Audio processing is busy. Try again shortly.")
+        try:
+            data = audio.file.read(MAX_UPLOAD + 1)
+            if not data or len(data) > MAX_UPLOAD:
+                raise HTTPException(422, "Choose a recording up to 10 MB.")
+            transcript, _, _, _ = transcribe_audio(data, generate, limit=15000)
+            return {"success": True, "text": transcript}
+        except HTTPException:
+            raise
+        except Exception as error:
+            logger.warning("Interview transcription failed (%s)", type(error).__name__)
+            raise HTTPException(502, "Could not transcribe this recording. Retry or type your answer.") from None
+        finally:
+            slots.release()
 
     def query():
         return db.table("communication_attempts")

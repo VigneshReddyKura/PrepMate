@@ -1,15 +1,31 @@
 """Owner-private target jobs with source-linked preparation, not hiring predictions."""
 import copy
-from datetime import datetime,timezone
+from datetime import date,datetime,timezone
+from typing import Literal
 import hashlib
 import json
 import re
 from uuid import UUID
 from fastapi import Header,HTTPException
-from pydantic import BaseModel,Field,ConfigDict
+from pydantic import BaseModel,Field,ConfigDict,field_validator
 from schemas import Output
 from cover_letter_routes import resume_facts,provider_schema
 from pilot import PilotControl
+
+class Application(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    expected_version: int = Field(ge=0, strict=True)
+    status: Literal['saved', 'applied', 'assessment', 'interview', 'offer', 'rejected', 'withdrawn']
+    due: date | None = None
+    next_step: str = Field(default='', max_length=300)
+
+    @field_validator('due', mode='before')
+    @classmethod
+    def valid_date(cls, value):
+        if value is not None and (not isinstance(value, str) or date.fromisoformat(value).isoformat() != value):
+            raise ValueError('Choose a calendar date.')
+        return value
+
 
 class NewJob(BaseModel):
     model_config=ConfigDict(str_strip_whitespace=True)
@@ -57,11 +73,29 @@ def interview_job_context(db,identifier,excerpt_id,user):
 
 def register_target_jobs(app,db,current_user,generate,parse,operation_error):
     def result(row):return {'success':True,'job':row}
+    @app.patch('/target-jobs/{identifier}/application')
+    def update_application(identifier: UUID, request: Application, authorization: str = Header(None)):
+        user = current_user(authorization)
+        row = owned_job(db, identifier, user)
+        tracker = request.model_dump(mode='json', exclude={'expected_version'})
+        if row['document'].get('application') == tracker:
+            return result(row)
+        if row['version'] != request.expected_version:
+            raise HTTPException(409, 'Job changed elsewhere. Reopen the saved job before updating.')
+        saved = db.table('target_jobs').update({
+            'document': {**row['document'], 'application': tracker},
+            'version': row['version'] + 1,
+            'updated_at': datetime.now(timezone.utc).isoformat()
+        }).eq('id', str(identifier)).eq('user_id', user).eq('version', row['version']).execute().data
+        if not saved:
+            raise HTTPException(409, 'This job changed. Reload before saving.')
+        return result(saved[0])
+
     @app.get('/target-jobs')
     def jobs(authorization:str=Header(None)):
         user=current_user(authorization)
-        rows=db.table('target_jobs').select('id,title,company,created_at,updated_at').eq('user_id',user).order('updated_at',desc=True).limit(25).execute().data
-        return {'success':True,'jobs':[{k:r.get(k) for k in ('id','title','company','created_at','updated_at')} for r in rows]}
+        rows=db.table('target_jobs').select('id,title,company,created_at,updated_at,application:document->application').eq('user_id',user).order('updated_at',desc=True).limit(200).execute().data
+        return {'success':True,'jobs':[{k:r.get(k) for k in ('id','title','company','created_at','updated_at','application')} for r in rows]}
     @app.post('/target-jobs')
     def create(request:NewJob,authorization:str=Header(None)):
         user=current_user(authorization)

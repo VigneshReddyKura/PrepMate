@@ -198,7 +198,7 @@ Do not calculate delivery or total. Summary describes observed content only.
 No claims about voice or confidence. Repeating a script does not prove mastery."""
 
 
-def assess_audio(data, topic, generate):
+def transcribe_audio(data, generate, limit=18000):
     """generate(contents, schema, instructions) returns parsed JSON."""
     wav, metrics = decode_audio(data)
     from google.genai import types
@@ -216,8 +216,15 @@ def assess_audio(data, topic, generate):
         last_start = segment["start_seconds"]
     transcript = " ".join(s["text"] for s in segments)
     word_count = len(words(transcript))
-    if word_count < 15 or len(transcript) > 18000:
+    if len(transcript) > limit:
+        raise HTTPException(422, "The transcript is too long. Record a shorter answer.")
+    if word_count < 15:
         raise HTTPException(422, "We need at least 15 understandable words for useful feedback. Please record a fuller answer.")
+    return transcript, segments, metrics, word_count
+
+
+def assess_audio(data, topic, generate):
+    transcript, segments, metrics, word_count = transcribe_audio(data, generate)
     feedback = ContentFeedback.model_validate(generate(
         json.dumps({"topic": topic, "segments": segments}, ensure_ascii=False), ContentFeedback, SCORING_INSTRUCTIONS))
     categories = []

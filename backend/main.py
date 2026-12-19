@@ -109,7 +109,7 @@ register_retention(app, supabase)
 @app.get('/health')
 def health():
     # Liveness only: the release checklist separately verifies storage and auth.
-    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1, 'phase': 2}
+    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1, 'phase': 3}
 
 
 @app.middleware("http")
@@ -923,6 +923,8 @@ Avoid generic filler phrases ("I am writing to express my interest"). Open with 
 
 from progress_routes import register_progress_routes
 register_progress_routes(app, supabase, get_current_user_id)
+from progress_insights import register_insights
+register_insights(app, supabase, get_current_user_id)
 
 
 def generate_communication(contents, schema, instructions):
