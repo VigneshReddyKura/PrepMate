@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Usefulness from '../components/Usefulness'
+import ResumeComparison from '../components/ResumeComparison'
 import Layout from '../components/Layout'
 import { useNavigate } from 'react-router-dom'
 import { API_URL, apiFetch, requestJSON } from '../api'
@@ -126,6 +127,7 @@ function ResumePage() {
           </select> : <p className="text-sm text-gray-500">No saved resume yet. Upload a PDF or build your first resume below.</p>}
         {selectedSavedResume && formatSavedDateTime(selectedSavedResume.uploaded_at) && <p className="sm:hidden text-xs text-gray-600 mt-2">{formatSavedDateTime(selectedSavedResume.uploaded_at)}</p>}
         <p className="text-xs text-gray-400 mt-2">Times shown in {displayTimeZone}. Choose a resume below to use it for new preparation.</p>
+        <ResumeComparison rows={history}/>
       </section>
 
       {mode === 'upload' && (

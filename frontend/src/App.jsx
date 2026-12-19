@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Login from './pages/Login'
+import ProgressPage from './pages/ProgressPage'
 import Dashboard from './pages/Dashboard'
 import ResumePage from './pages/ResumePage'
 import ResumeBuilderPage from './pages/ResumeBuilderPage'
@@ -31,6 +32,7 @@ function App() {
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/feedback" element={<ProtectedRoute><FeedbackPage /></ProtectedRoute>} />
+      <Route path="/progress" element={<ProtectedRoute><ProgressPage /></ProtectedRoute>} />
       <Route path="/usage" element={<ProtectedRoute><UsagePage /></ProtectedRoute>} />
       <Route path="/jobs" element={<ProtectedRoute><TargetJobsPage /></ProtectedRoute>} />
       <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />

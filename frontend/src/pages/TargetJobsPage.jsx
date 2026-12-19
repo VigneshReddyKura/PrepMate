@@ -1,3 +1,4 @@
+import { ApplicationEditor, ApplicationList } from '../components/ApplicationTracker'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import JDMatchPage from './JDMatchPage'
@@ -23,6 +24,12 @@ export default function TargetJobsPage({quick=false}){
  async function run(action){if(lock.current)return;const current=generation.current;lock.current=true;setBusy(true);setError('');setNotice('');const commit=fn=>{if(current===generation.current)fn()};try{await action(commit)}catch(e){commit(()=>setError(e.message))}finally{lock.current=false;setBusy(false)}}
  function create(e){e.preventDefault();run(async commit=>{const data=await send('/target-jobs',form);try{localStorage.removeItem(key)}catch{/* Optional recovery. */}commit(()=>{setForm(blank());setParams({job:data.job.id})})})}
  function compare(){run(async commit=>{const signature=JSON.stringify({job:row.id,version:row.version,resumeId});if(lastCompare.current?.signature!==signature)lastCompare.current={signature,body:{request_id:crypto.randomUUID(),expected_version:row.version,resume_id:resumeId}};const data=await send(`/target-jobs/${row.id}/compare`,lastCompare.current.body);commit(()=>{setRow(data.job);lastCompare.current=null;setNotice('Comparison saved. Review the linked source facts before practising.')})})}
+ function updateApplication(values){
+   run(async commit=>{
+     const result=await send('/target-jobs/'+row.id+'/application',{...values,expected_version:row.version},'PATCH')
+     commit(()=>{setRow(result.job);setNotice('Application update saved.')})
+   })
+ }
  function review(item){run(async commit=>{const data=await send(`/target-jobs/${row.id}/excerpts/${item.excerpt_id}`,{expected_version:row.version,reviewed:!item.reviewed},'PATCH');commit(()=>setRow(data.job))})}
  function useDescription(){
    setMatching(false)
@@ -50,8 +57,9 @@ export default function TargetJobsPage({quick=false}){
    <JDMatchPage key={resumeId} jobDescription={form.description} resumeId={resumeId}/>
    <button className={button} onClick={useDescription}>Use this description for a saved job →</button>
  </section>}
- <section><h2 className="font-semibold mb-3">Saved target jobs</h2>{history.length?<div className="border border-gray-200 rounded-xl bg-white divide-y divide-gray-100">{history.map(j=><Link key={j.id} to={`/jobs?job=${j.id}`} className="block p-4 hover:bg-indigo-50"><h3 className="font-medium text-sm">{j.title} →</h3><p className="text-xs text-gray-500 mt-1">{j.company||'Company not specified'} · {formatSavedDateTime(j.updated_at)}</p></Link>)}</div>:<p className="text-sm text-gray-500">Your saved applications will appear here.</p>}</section></>:job?<>
+ <ApplicationList jobs={history}/></>:job?<>
  <section className="rounded-2xl border border-gray-200 bg-white p-5 space-y-4"><div><h2 className="font-semibold text-xl">{job.title}</h2><p className="text-sm text-gray-500 mt-1">{job.company||'Company not specified'}</p></div><details><summary className="cursor-pointer text-sm text-indigo-600">Full saved job description</summary><p className="text-sm text-gray-600 whitespace-pre-wrap break-words mt-3">{job.description}</p></details><label className="block text-sm">Resume to compare<select className={`${field} mt-2`} value={resumeId} disabled={busy} onChange={e=>setResumeId(e.target.value)}><option value="">Choose a saved resume</option>{resumes.map(r=><option key={r.id} value={r.id}>{r.parsed_data.name||'Saved resume'} · {formatSavedDateTime(r.uploaded_at)}</option>)}</select></label><div className="flex flex-wrap items-center gap-3"><button disabled={busy||!resumes.some(r=>r.id===resumeId)} onClick={compare} className={primary}>{busy?'Working…':job.document.mapping.length?'Compare again':'Compare with my resume'}</button><Link to="/resume" className="text-sm text-indigo-600">Add or review a resume →</Link></div><p className="text-xs text-gray-500">The selected comparison does not change your global preparation resume. AI highlights up to 12 job excerpts and links supporting resume facts. Review the full description; this is not a hiring prediction.</p>{job.document.excerpt_total>40&&<p className="text-xs text-amber-700">The first 40 text sections are available to the comparison. Consider saving a shorter description focused on requirements.</p>}</section>
+ <ApplicationEditor key={job.id} job={job} busy={busy} onSave={updateApplication}/>
  <details className="rounded-xl border border-gray-200 bg-white p-5"><summary className="cursor-pointer font-semibold text-sm mb-2">Quick score and bullet suggestions</summary>
    <JDMatchPage key={job.id+resumeId} jobDescription={job.description} resumeId={resumeId}/>
  </details>

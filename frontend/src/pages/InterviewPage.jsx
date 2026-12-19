@@ -1,6 +1,7 @@
 import Usefulness from '../components/Usefulness'
 import { useState, useRef, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import VoiceAnswer from '../components/VoiceAnswer'
 import Layout from '../components/Layout'
 import InterviewLearning from '../components/InterviewLearning'
 import { requestJSON } from '../api'
@@ -20,6 +21,7 @@ export default function InterviewPage() {
   const [targetRole, setTargetRole] = useState(() => (params.get('role') || '').slice(0, 200))
   const [quick, setQuick] = useState(() => params.get('mode') === 'quick')
   const [interviewType, setInterviewType] = useState('technical')
+  const [voiceActive,setVoiceActive] = useState(false)
   const [draft, setDraft] = useState({ text: '', requestId: '' })
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
@@ -79,7 +81,7 @@ export default function InterviewPage() {
   }
 
   async function act(kind) {
-    if (operation.current) return
+    if (operation.current || voiceActive) return
     if (kind === 'start' && !targetRole.trim()) { setMessage('Enter a target role to begin.'); return }
     operation.current = true
     const epoch = generation.current
@@ -204,17 +206,19 @@ export default function InterviewPage() {
             <button className={primary} disabled={!!busy} onClick={() => act('answer')}>Retry interviewer reply</button>
             {draft.text && <p className="text-sm text-gray-600">Your separate unsent draft is kept for the next question. <button className="underline" disabled={!!busy} onClick={() => saveDraft({ text: '', requestId: '' })}>Clear unsent draft</button></p>}
           </> : <>
+            <VoiceAnswer key={selected + ':' + session.version} sessionId={selected} version={session.version} disabled={!!busy}
+              draft={draft.text} onActive={setVoiceActive} onUse={text => saveDraft({text,requestId:crypto.randomUUID()})}/>
             <label htmlFor="interview-answer" className="block text-sm font-medium">Your answer</label>
             <textarea id="interview-answer" rows={4} maxLength={15000} disabled={!!busy} className={`${field} resize-y`} value={draft.text}
               placeholder="Explain your reasoning and include a concrete example…"
               onChange={event => saveDraft({ text: event.target.value, requestId: crypto.randomUUID() })}
               onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && draft.text.trim() && !busy) { event.preventDefault(); act('answer') } }} />
-            <div className="flex flex-wrap items-center gap-3"><button className={primary} disabled={!!busy || !draft.text.trim()} onClick={() => act('answer')}>Send answer</button>
+            <div className="flex flex-wrap items-center gap-3"><button className={primary} disabled={voiceActive || !!busy || !draft.text.trim()} onClick={() => act('answer')}>Send answer</button>
               <span className="text-xs text-gray-500">Ctrl + Enter to send · {draft.text.length}/15,000</span></div>
           </>)}
           {stage === 'ending' && <p className="text-sm text-gray-600">Your answers are saved. Generate your score and actionable feedback; you can retry if assessment fails.</p>}
           {(stage === 'ending' || view.answers > 0) && <div>
-            <button className={stage === 'ending' ? primary : secondary} disabled={!!busy || (stage === 'interview' && !!draft.text.trim())} onClick={() => act('assess')}>
+            <button className={stage === 'ending' ? primary : secondary} disabled={voiceActive || !!busy || (stage === 'interview' && !!draft.text.trim())} onClick={() => act('assess')}>
               {busy === 'assess' ? 'Preparing report…' : stage === 'ending' ? 'Assess my interview' : 'Finish interview & assess'}
             </button>
             {stage === 'interview' && <p className="mt-2 text-xs text-gray-500">Finishing closes the interview. Feedback covers submitted answers only.{draft.text.trim() ? ' Send or clear your draft first.' : ''}</p>}

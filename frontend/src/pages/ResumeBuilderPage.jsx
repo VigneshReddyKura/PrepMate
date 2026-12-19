@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import ResumeComparison from '../components/ResumeComparison'
 import Layout from '../components/Layout'
 import ResumeDocument from '../components/ResumeDocument'
 import { requestJSON } from '../api'
@@ -195,7 +196,7 @@ export default function ResumeBuilderPage() {
           {suggestion.follow_up && <p className="text-sm font-medium">Add more detail: {suggestion.follow_up}</p>}
           <button className={primary} disabled={!!busy || !suggestionMatches} onClick={applySuggestion}>Apply suggested bullets</button>{!suggestionMatches && <p className="text-xs">This suggestion belongs to a different draft state or has already been applied. Save and request a fresh suggestion.</p>}
         </section>}
-        <section className="rounded-xl border border-gray-200 bg-white p-5 space-y-3"><h2 className="font-semibold">Saved versions</h2><p className="text-xs text-gray-500">The latest 30 saved versions are kept. Restoring changes this draft only.</p>{[...row.document.versions].reverse().map(v => <div key={v.id} className="flex justify-between items-center gap-3 text-sm"><span>{v.label}<span className="block text-xs text-gray-500">{formatSavedDateTime(v.created_at)}</span></span><button className={button} disabled={!!busy || dirty || conflict} onClick={() => restore(v.id)}>Restore</button></div>)}</section>
+        <section className="rounded-xl border border-gray-200 bg-white p-5 space-y-3"><h2 className="font-semibold">Saved versions</h2><p className="text-xs text-gray-500">The latest 30 saved versions are kept. Restoring changes this draft only.</p><ResumeComparison rows={[...row.document.versions].reverse()}/>{[...row.document.versions].reverse().map(v => <div key={v.id} className="flex justify-between items-center gap-3 text-sm"><span>{v.label}<span className="block text-xs text-gray-500">{formatSavedDateTime(v.created_at)}</span></span><button className={button} disabled={!!busy || dirty || conflict} onClick={() => restore(v.id)}>Restore</button></div>)}</section>
         </div>
         <div className="min-w-0 space-y-5 lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto"><section id="resume-preview" className="rounded-xl border border-gray-200 bg-white p-5 scroll-mt-36"><h2 className="font-semibold mb-2">Live preview</h2><p className="text-xs text-gray-500 mb-4">Private notes stay in the editor. Check page breaks in the print dialog.</p><ResumeDocument content={content} /></section>
           <section id="resume-review" className="rounded-xl border border-gray-200 bg-white p-5 space-y-3 scroll-mt-36"><h2 className="font-semibold">6. Review and use</h2>

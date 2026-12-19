@@ -22,6 +22,10 @@ beforeEach(() => {
   completed: false, version: 0, feedback: null, created_at: '2026-10-23T09:00:00Z' }
   fetchMock = vi.fn(async (url, options = {}) => {
     const path = new URL(url).pathname
+    if (path === '/interviews/'+ID+'/transcribe') {
+      expect(options.body.get('expected_version')).toBe('0')
+      return response({success:true,text:'A spoken example'})
+    }
     const body = options.body ? JSON.parse(options.body) : null
     if (path === '/health') return response({ quick_interview: quickEnabled })
     if (path === '/interviews') return response({ success: true, interviews: [{ id: ID, target_role: 'Backend Developer', interview_type: 'mixed', created_at: db.created_at,
@@ -183,4 +187,25 @@ test('legacy backend cannot start a full interview in place of quick practice', 
   fireEvent.click(await screen.findByRole('button', {name: 'Start quick practice'}))
   await screen.findByText(/Quick practice is currently unavailable/)
   expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/start-interview'))).toBe(false)
+})
+
+test('audio requires explicit transcription and review before appending to a typed draft', async () => {
+  const create=URL.createObjectURL, revoke=URL.revokeObjectURL
+  URL.createObjectURL=vi.fn(()=> 'blob:demo')
+  URL.revokeObjectURL=vi.fn()
+  try {
+    mount()
+    const draft=await screen.findByLabelText('Your answer')
+    fireEvent.change(draft,{target:{value:'Existing text'}})
+    fireEvent.change(screen.getByLabelText('Upload audio'),{target:{files:[new File(['test'],'sample.wav')]}})
+    expect(fetchMock.mock.calls.some(([url])=>url.endsWith('/transcribe'))).toBe(false)
+    fireEvent.click(await screen.findByText('Transcribe'))
+    const transcript=await screen.findByLabelText('Review transcript')
+    expect(draft.value).toBe('Existing text')
+    fireEvent.change(transcript,{target:{value:'Corrected example'}})
+    fireEvent.click(screen.getByText('Append to typed answer'))
+    expect(draft.value).toBe('Existing text\nCorrected example')
+    expect(fetchMock.mock.calls.some(([url])=>url.endsWith('/interview-message'))).toBe(false)
+    expect(URL.revokeObjectURL).toHaveBeenCalled()
+  } finally {cleanup();URL.createObjectURL=create;URL.revokeObjectURL=revoke}
 })

@@ -45,3 +45,15 @@ test('a newly uploaded resume opens for review without silently replacing the pr
   expect(calls.some(c => c.path === '/preparation-resume' && c.method === 'POST')).toBe(false)
   expect(screen.getByRole('button', { name: 'Use for preparation' }).disabled).toBe(false)
 })
+
+test('comparison shows extracted differences without changing the preparation resume',async()=>{
+  mount()
+  const toggle=await screen.findByText('Compare saved versions')
+  fireEvent.click(toggle)
+  await screen.findByText('Removed (1)')
+  expect(screen.getByText('Added (1)')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Before'),{target:{value:'newer'}})
+  expect(screen.getByText('Choose two different versions.')).toBeTruthy()
+  expect(active).toBe('older')
+  expect(calls.some(c=>c.method==='POST')).toBe(false)
+})
