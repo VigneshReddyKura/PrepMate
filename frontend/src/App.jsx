@@ -1,24 +1,40 @@
+import { lazy, Suspense, Component } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import ResearchPage from './pages/ResearchPage'
 import Login from './pages/Login'
-import ProgressPage from './pages/ProgressPage'
-import Dashboard from './pages/Dashboard'
-import ResumePage from './pages/ResumePage'
-import ResumeBuilderPage from './pages/ResumeBuilderPage'
-import RoadmapPage from './pages/RoadmapPage'
 import ProtectedRoute from './components/ProtectedRoute'
-import ExploreRolesPage from './pages/ExploreRolesPage'
-import PitchPage from './pages/PitchPage'
-import InterviewPage from './pages/InterviewPage'
-import CoverLetterPage from './pages/CoverLetterPage'
-import CommunicationPage from './pages/CommunicationPage'
 import LandingPage from './pages/LandingPage'
 import PrivacyPage from './pages/PrivacyPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
-import FeedbackPage from './pages/FeedbackPage'
-import UsagePage from './pages/UsagePage'
-import AdminPage from './pages/AdminPage'
-import TargetJobsPage from './pages/TargetJobsPage'
+
+const AccountPage = lazy(() => import('./pages/AccountPage'))
+const ResearchPage = lazy(() => import('./pages/ResearchPage'))
+const ProgressPage = lazy(() => import('./pages/ProgressPage'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const ResumePage = lazy(() => import('./pages/ResumePage'))
+const ResumeBuilderPage = lazy(() => import('./pages/ResumeBuilderPage'))
+const RoadmapPage = lazy(() => import('./pages/RoadmapPage'))
+const ExploreRolesPage = lazy(() => import('./pages/ExploreRolesPage'))
+const PitchPage = lazy(() => import('./pages/PitchPage'))
+const InterviewPage = lazy(() => import('./pages/InterviewPage'))
+const CoverLetterPage = lazy(() => import('./pages/CoverLetterPage'))
+const CommunicationPage = lazy(() => import('./pages/CommunicationPage'))
+const FeedbackPage = lazy(() => import('./pages/FeedbackPage'))
+const UsagePage = lazy(() => import('./pages/UsagePage'))
+const AdminPage = lazy(() => import('./pages/AdminPage'))
+const TargetJobsPage = lazy(() => import('./pages/TargetJobsPage'))
+
+class PageBoundary extends Component {
+  state = {failed:false}
+  static getDerivedStateFromError(){return {failed:true}}
+  render(){
+    if (!this.state.failed) return this.props.children
+    return <main className="p-8 max-w-xl mx-auto space-y-4">
+      <h1 className="text-xl font-semibold">This page couldn’t load</h1>
+      <p>Check your connection and reload PrepMate. Your saved work is still in your account.</p>
+      <button className="rounded-lg bg-indigo-700 px-4 py-3 text-white" onClick={()=>window.location.reload()}>Reload this page</button>
+    </main>
+  }
+}
 
 function RecoveryEntry() {
   const location = useLocation()
@@ -28,13 +44,15 @@ function RecoveryEntry() {
 }
 function App() {
   return (
-    <><RecoveryEntry /><Routes>
+    <PageBoundary><RecoveryEntry />
+      <Suspense fallback={<p role="status" className="p-8 text-sm text-gray-600">Loading your workspace…</p>}><Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/feedback" element={<ProtectedRoute><FeedbackPage /></ProtectedRoute>} />
       <Route path="/progress" element={<ProtectedRoute><ProgressPage /></ProtectedRoute>} />
       <Route path="/research" element={<ProtectedRoute><ResearchPage /></ProtectedRoute>} />
+      <Route path="/account" element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
       <Route path="/usage" element={<ProtectedRoute><UsagePage /></ProtectedRoute>} />
       <Route path="/jobs" element={<ProtectedRoute><TargetJobsPage /></ProtectedRoute>} />
       <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
@@ -107,7 +125,7 @@ function App() {
   }/>
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
-    </Routes></>
+    </Routes></Suspense></PageBoundary>
   )
 }
 

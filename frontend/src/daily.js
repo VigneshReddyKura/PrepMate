@@ -31,7 +31,7 @@ export function dailyPlan(data, now = new Date()) {
     if (!item) continue
     const [kind,title,to,cost = 10] = item
     if (minutes + cost > budget || items.some(i => i.kind === kind)) continue
-    if ((!resume && item === interview) || (!data.roadmap && kind === 'task_completed')) continue
+    if (!data.roadmap && kind === 'task_completed') continue
     items.push({kind,title,to,cost,done:done.has(kind)})
     minutes += cost
   }

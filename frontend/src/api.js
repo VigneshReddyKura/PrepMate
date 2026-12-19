@@ -149,7 +149,9 @@ export async function requestJSON(path, options = {}) {
   try { data = await response.json() }
   catch { throw new Error('PrepMate is temporarily unavailable. Please try again.') }
   if (!response.ok || data.success === false) {
-    throw new Error(data.error || 'Something went wrong. Please try again.')
+    const id = response.status >= 500 && response.headers.get('x-request-id')
+    const reason = data.error || 'Something went wrong. Please try again.'
+    throw new Error(id ? reason + ' Support ID ' + id : reason)
   }
   return data
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { clearMyDrafts } from '../studentSession'
 import { clearSession } from '../api'
 import { NavLink, useNavigate } from 'react-router-dom'
 
@@ -6,7 +7,17 @@ function Sidebar() {
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
 
+  const [erase,setErase] = useState(false)
+  const [draftWarning,setDraftWarning] = useState('')
   const handleLogout = () => {
+    if (erase) {
+      try {
+        if (!clearMyDrafts(localStorage.getItem('access_token'),[localStorage,sessionStorage])) throw new Error()
+      } catch {
+        setDraftWarning('Could not clear all drafts. Uncheck to log out and clear browser data manually.')
+        return
+      }
+    }
     clearSession()
     navigate('/login')
   }
@@ -61,9 +72,14 @@ function Sidebar() {
         </details>
       </nav>
 
-      <div className="px-6 py-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-gray-500"><NavLink to="/feedback" onClick={() => setMobileOpen(false)}>Feedback & support</NavLink><NavLink to="/research" onClick={() => setMobileOpen(false)}>Shape PrepMate</NavLink><NavLink to="/usage" onClick={() => setMobileOpen(false)}>AI allowance</NavLink></div>
+      <div className="px-6 py-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-gray-500"><NavLink to="/account" onClick={() => setMobileOpen(false)}>Account &amp; privacy</NavLink><NavLink to="/feedback" onClick={() => setMobileOpen(false)}>Feedback & support</NavLink><NavLink to="/research" onClick={() => setMobileOpen(false)}>Shape PrepMate</NavLink><NavLink to="/usage" onClick={() => setMobileOpen(false)}>AI allowance</NavLink></div>
       {/* Logout */}
       <div className="px-3 py-3 border-t border-gray-100">
+        <label className="flex items-start gap-2 text-xs text-gray-600 px-3 py-2 cursor-pointer">
+          <input type="checkbox" role="switch" checked={erase} onChange={e=>{setErase(e.target.checked);setDraftWarning('')}}/>
+          Clear my unsaved drafts on this device when I log out
+        </label>
+        {draftWarning && <p role="alert" className="text-xs text-red-700">{draftWarning}</p>}
         <button
           onClick={handleLogout}
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all duration-200"

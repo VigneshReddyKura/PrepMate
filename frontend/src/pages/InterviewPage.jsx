@@ -144,7 +144,7 @@ export default function InterviewPage() {
           <h1 className="text-2xl font-bold text-gray-900">Mock Interview</h1>
           <p className="mt-1 text-sm text-gray-500">{selected
             ? `${view.context.target_role || 'Saved interview'}${view.context.interview_type ? ` · ${view.context.interview_type}` : ''}`
-            : 'Practise with questions tailored to your resume and target role.'}</p>
+            : 'Choose quick practice with or without a resume, or a full interview using your saved resume.'}</p>
           {session?.created_at && <p className="mt-1 text-xs text-gray-500">{formatSavedDateTime(session.created_at) || 'Date unavailable'}</p>}
         </div>
         {selected && <button disabled={!!busy} className={secondary} onClick={() => setParams({})}>All interviews</button>}
@@ -174,6 +174,7 @@ export default function InterviewPage() {
               </label>)}
             </div>
           </fieldset>
+          {!params.get('job') && <p className="text-sm text-teal-800">{quick ? 'We use your selected resume when available. Otherwise, questions focus on the role.' : 'A full interview requires a saved resume. Choose quick practice to start without one.'}</p>}
           <p className="text-sm text-gray-500">Each submitted answer is saved before the next question is generated. You can return later or finish early for feedback.</p>
           <button className={primary} disabled={!!busy}>{busy ? 'Preparing your interview…' : quick ? 'Start quick practice' : 'Start interview'}</button>
         </form>

@@ -54,6 +54,7 @@ export default function LandingPage() {
             <p className="text-slate-600 leading-relaxed mt-5 sm:text-lg max-w-lg">Practise three questions based on your resume and target role. See what worked, improve an answer and compare your attempts.</p>
             <div className="flex flex-wrap items-center gap-5 mt-7 text-sm font-semibold">
               <Link to="/login?mode=signup" className="bg-teal-800 text-white rounded-lg px-5 py-3.5 hover:bg-teal-900">Start preparing →</Link>
+              <Link to="/interview?mode=quick" className="text-teal-900 underline">Try 3 questions without a resume</Link>
               <a href="#example" className="text-teal-900 hover:underline">Explore a sample interview ↓</a>
             </div>
           </div>
