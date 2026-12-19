@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://prepmate-ruddy.vercel.app/sitemap.xml

@@ -61,7 +61,7 @@ function Sidebar() {
         </details>
       </nav>
 
-      <div className="px-6 py-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-gray-500"><NavLink to="/feedback" onClick={() => setMobileOpen(false)}>Feedback & support</NavLink><NavLink to="/usage" onClick={() => setMobileOpen(false)}>AI allowance</NavLink></div>
+      <div className="px-6 py-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-gray-500"><NavLink to="/feedback" onClick={() => setMobileOpen(false)}>Feedback & support</NavLink><NavLink to="/research" onClick={() => setMobileOpen(false)}>Shape PrepMate</NavLink><NavLink to="/usage" onClick={() => setMobileOpen(false)}>AI allowance</NavLink></div>
       {/* Logout */}
       <div className="px-3 py-3 border-t border-gray-100">
         <button

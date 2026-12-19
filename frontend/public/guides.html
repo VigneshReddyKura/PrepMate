@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus placement interview preparation for freshers | PrepMate</title>
+<meta name="description" content="Practise a 60-second self-introduction, explain a college project with evidence and follow a seven-day placement interview plan. Free examples and exercises.">
+<link rel="canonical" href="https://prepmate-ruddy.vercel.app/guides.html">
+<link rel="icon" href="/favicon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172b2b;background:#f9faf7;font:1rem/1.65 system-ui,sans-serif}
+main,header,footer{max-width:50rem;margin:auto;padding:1.4rem}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+a{color:#075f56;text-underline-offset:.22rem;font-weight:600}header a:first-child{font-size:1.25rem;text-decoration:none}
+h1,h2{letter-spacing:-.035em;line-height:1.13;text-wrap:balance}h1{font-size:clamp(2.4rem,7vw,4rem);margin:.4em 0}h2{font-size:1.85rem}
+small{font-weight:700;color:#08635a;letter-spacing:.13em;text-transform:uppercase}
+section{padding:2.6rem 0;border-bottom:1px solid #cedbd6}nav{justify-content:start;margin-top:2rem}
+blockquote,aside{margin:1.5rem 0;padding:1.4rem;background:#e0f4eb;border-radius:1rem}aside{background:#fff1d4}
+ol{padding-left:1.4rem}li{margin:.8rem 0}summary{cursor:pointer;font-weight:600}details{padding:1rem 0}
+@media print{header,nav,footer,section>a{display:none}section{break-before:page}section:first-of-type{break-before:auto}}
+</style>
+</head>
+<body>
+<header><a href="/">PrepMate</a><a href="/login">Open practice →</a></header>
+<main>
+<small>Campus placement field guide</small>
+<h1>Prepare for your first software interview</h1>
+<p>Use these exercises with a timer and a notebook. The examples describe fictional projects. Replace them with your own decisions, evidence and results.</p>
+<nav aria-label="Jump to an exercise"><a href="#intro">Self-introduction</a><a href="#project">Project walkthrough</a><a href="#week">Seven-day plan</a></nav>
+<section id="intro">
+<small>01 &nbsp; / &nbsp; Speaking practice</small>
+<h2>Tell me about yourself in 60 seconds</h2>
+<p>Choose one detail you want the interviewer to ask about. Build your introduction around that detail.</p>
+<ol>
+<li><strong>First 10 seconds.</strong> State your current course or experience and the role you want.</li>
+<li><strong>Next 35 seconds.</strong> Explain one problem you worked on, your contribution and how you checked the result.</li>
+<li><strong>Final 15 seconds.</strong> Connect the work to a responsibility in the job description.</li>
+</ol>
+<blockquote>“I’m Anu, a final-year computer science student interested in backend development. During our college festival, two volunteers sometimes assigned the same seat. I built the reservation endpoint for our team’s booking tool. I added a database constraint and tested two simultaneous requests for the last seat. One succeeded and the other received a clear message to choose another seat. I’d like to work on your order processing team because I enjoyed reasoning about what happens when requests arrive together.”</blockquote>
+<aside><strong>Try it twice.</strong> Record one take. Remove a generic claim like “I’m hardworking” and replace it with an action. Repeat and time yourself. Keep a natural pace.</aside>
+<a href="/pitch">Build your introduction in PrepMate →</a>
+</section>
+<section id="project">
+<small>02 &nbsp; / &nbsp; Technical practice</small>
+<h2>How to explain a final-year project</h2>
+<p>Sketch the path from a user action to the saved result. Pick one decision on that path and explain the alternative you considered.</p>
+<blockquote>“Our group built a study planner. I owned the reminders. My first version sent duplicates when a scheduled job ran twice. I recorded a unique reminder key for each task and due date. Running the same job twice in a test produced one reminder. I still needed to handle a failure between reserving the key and sending the notification.”</blockquote>
+<p>Answer these follow-ups aloud before opening the prompts.</p>
+<details><summary>Why did you choose that approach?</summary>Compare two options under the same conditions. For example, a process-local set forgets previous work on restart. A stored key survives restarts but adds a database operation.</details>
+<details><summary>How do you know it worked?</summary>Describe the input, expected outcome and observation. If you only tested locally, say so. Avoid invented user counts or performance gains.</details>
+<details><summary>What would you improve next?</summary>Name one failure case. Describe how you would reproduce it and what a successful fix would look like.</details>
+<aside><strong>Check your answer.</strong> Could a listener identify your individual contribution, one design choice, a real test and a remaining limitation?</aside>
+<a href="/interview">Practise a mock interview →</a>
+</section>
+<section id="week">
+<small>03 &nbsp; / &nbsp; Preparation schedule</small>
+<h2>A seven-day placement preparation plan</h2>
+<p>Reserve 25 minutes a day. Use five minutes to recall yesterday’s work, fifteen to practise and five to write down what needs another attempt.</p>
+<ol>
+<li><strong>Choose a role.</strong> Highlight three requirements in one vacancy. Match each to evidence you can discuss or a gap to practise.</li>
+<li><strong>Introduce yourself.</strong> Save your first 60-second take. Write down the first point where you lost your train of thought.</li>
+<li><strong>Explain a project.</strong> Draw the flow and practise the three follow-ups above.</li>
+<li><strong>Reason through code.</strong> Find the first non-repeated character in a string. Try an empty string and one with all duplicates. Explain the time and memory tradeoff of counting characters first.</li>
+<li><strong>Prepare a teamwork story.</strong> Describe a disagreement, the evidence you used, what you decided together and what you learned.</li>
+<li><strong>Run a mock interview.</strong> Ask a friend to interrupt with “Why?” once. Pick the least specific answer to revise.</li>
+<li><strong>Compare attempts.</strong> Repeat the introduction and weakest answer. Mark one clearer decision, one stronger example and one open question for next week.</li>
+</ol>
+<a href="/roadmap">Create a personal preparation plan →</a>
+</section>
+</main>
+<footer><a href="/">PrepMate home</a><a href="/privacy">Privacy</a><a href="#intro">Back to exercises ↑</a></footer>
+</body></html>
