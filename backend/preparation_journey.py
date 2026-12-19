@@ -61,23 +61,30 @@ def register_preparation_settings(app, db, current_user, operation_error):
                     settings[key] = current[key]
             if settings['pilot']:
                 settings['pilot_since'] = current.get('pilot_since') or datetime.now(timezone.utc).isoformat()
-            if {k: v for k, v in current.items() if k != 'version'} == settings:
-                return {'success': True, 'settings': current}
-            if request.expected_version != current['version']:
-                raise HTTPException(409, 'Your preparation goal changed in another tab. Reload the saved goal before trying again.')
-            row = {'user_id': user, 'settings': settings, 'version': current['version'] + 1,
-                   'updated_at': datetime.now(timezone.utc).isoformat()}
-            if current['version']:
-                rows = db.table('preparation_settings').update(row).eq('user_id', user).eq('version', current['version']).execute().data
-                if not rows: raise HTTPException(409, 'Your preparation goal changed elsewhere. Reload before saving.')
-            else:
-                try:
-                    db.table('preparation_settings').insert(row).execute()
-                except APIError as error:
-                    if error.code == '23505': raise HTTPException(409, 'Your preparation goal was saved elsewhere. Reload before saving.')
-                    raise
-            return {'success': True, 'settings': {'version': row['version'], **settings}}
+            for key in ('research', 'college', 'college_since'):
+                if key in current:
+                    settings[key] = current[key]
+            return write_settings(db, user, current, settings, request.expected_version)
         except Exception as error: return operation_error(error)
+
+
+def write_settings(db, user, current, settings, expected_version):
+    if {k: v for k, v in current.items() if k != 'version'} == settings:
+        return {'success': True, 'settings': current}
+    if expected_version != current['version']:
+        raise HTTPException(409, 'Your preparation settings changed in another tab. Reload the saved settings before trying again.')
+    row = {'user_id': user, 'settings': settings, 'version': current['version'] + 1,
+           'updated_at': datetime.now(timezone.utc).isoformat()}
+    if current['version']:
+        rows = db.table('preparation_settings').update(row).eq('user_id', user).eq('version', current['version']).execute().data
+        if not rows: raise HTTPException(409, 'Your preparation settings changed elsewhere. Reload before saving.')
+    else:
+        try:
+            db.table('preparation_settings').insert(row).execute()
+        except APIError as error:
+            if error.code == '23505': raise HTTPException(409, 'Your preparation settings were saved elsewhere. Reload before saving.')
+            raise
+    return {'success': True, 'settings': {'version': row['version'], **settings}}
 
 
 def role_link(path, role):

@@ -67,19 +67,23 @@ def summarize(members, sessions, events, now):
                     for k, total in counts.most_common()])
 
 
-def student_pilot(db):
+def student_pilot(db, college=None):
     now = datetime.now(timezone.utc)
     # Stay within 90-day telemetry retention. Never return partial rates on overflow.
     since = (now - timedelta(days=90)).isoformat()
-    rows = db.table('preparation_settings').select('user_id,settings->>pilot_since').gte(
-        'settings->>pilot_since', since).limit(101).execute().data
+    key = 'college_since' if college else 'pilot_since'
+    query = db.table('preparation_settings').select(f'user_id,settings->>{key}').gte(
+        f'settings->>{key}', since)
+    if college:
+        query = query.eq('settings->>college', college)
+    rows = query.limit(101).execute().data
     if len(rows) > 100:
         raise HTTPException(503, 'Cohort exceeds the pilot reporting limit.')
     members = {}
     for row in rows:
         uid = row['user_id']
         if db.rpc('pilot_excluded', {'uid': uid}).execute().data is False:
-            members[uid] = timestamp(row['pilot_since'])
+            members[uid] = timestamp(row[key])
     if not members:
         return summarize({}, [], [], now)
     start = min(members.values()).isoformat()
