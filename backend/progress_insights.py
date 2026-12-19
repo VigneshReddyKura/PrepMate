@@ -3,6 +3,8 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Header
+from adaptive_learning import overview
+from preparation_journey import read_settings
 from interview_learning import RUBRIC_VERSION
 from communication_assessment import RUBRIC_VERSION as SPEAKING_VERSION
 
@@ -12,7 +14,7 @@ LABELS = {'relevance': 'Relevance and accuracy', 'reasoning': 'Reasoning',
 ACTIONS = ('interview_completed', 'communication_completed', 'answer_retried', 'task_completed')
 
 
-def weekly(events, now):
+def weekly(events, now, quizzes=()):
     counts = [Counter() for _ in range(8)]
     for event in events:
         kind = event['kind']
@@ -22,9 +24,13 @@ def weekly(events, now):
         age = now - stamp
         if timedelta() <= age < timedelta(days=56):
             counts[age.days // 7][kind] += 1
+    for quiz in quizzes:
+        age = now - datetime.fromisoformat(quiz['completed_at'].replace('Z', '+00:00'))
+        if timedelta() <= age < timedelta(days=56):
+            counts[age.days // 7]['core_completed'] += 1
     return [{'end': (now - timedelta(weeks=i)).isoformat(),
              'start': (now - timedelta(weeks=i+1)).isoformat(),
-             'total': sum(counts[i].values()), **{k: counts[i][k] for k in ACTIONS}}
+             'total': sum(counts[i].values()), 'core_completed': counts[i]['core_completed'], **{k: counts[i][k] for k in ACTIONS}}
             for i in reversed(range(8))]
 
 
@@ -113,5 +119,7 @@ def register_insights(app, db, current_user):
             events.extend(rows)
             if len(rows) < 500:
                 break
-        return {'success': True, 'weeks': weekly(events, now), 'limited': len(events) == 5000,
+        settings = read_settings(db, user)
+        return {'success': True, 'weeks': weekly(events, now, settings.get('core_history', [])),
+                'core_learning': overview(settings, now), 'limited': len(events) == 5000,
                 **summarize(interviews, speaking)}

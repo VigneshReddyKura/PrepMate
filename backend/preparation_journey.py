@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 from fastapi import Header, HTTPException
 from pydantic import BaseModel, Field, field_validator, model_validator
 from postgrest.exceptions import APIError
+from adaptive_learning import overview
 
 
 class Setup(BaseModel):
@@ -49,6 +50,7 @@ def register_preparation_settings(app, db, current_user, operation_error):
     def get_settings(authorization: str = Header(None)):
         settings = read_settings(db, current_user(authorization))
         settings.pop('core_history', None)
+        settings.pop('core_checkpoint', None)
         return {'success': True, 'settings': settings}
 
     @app.put('/preparation-settings')
@@ -63,11 +65,12 @@ def register_preparation_settings(app, db, current_user, operation_error):
                     settings[key] = current[key]
             if settings['pilot']:
                 settings['pilot_since'] = current.get('pilot_since') or datetime.now(timezone.utc).isoformat()
-            for key in ('research', 'college', 'college_since', 'core_history'):
+            for key in ('research', 'college', 'college_since', 'core_history', 'core_checkpoint'):
                 if key in current:
                     settings[key] = current[key]
             result = write_settings(db, user, current, settings, request.expected_version)
             result['settings'].pop('core_history', None)
+            result['settings'].pop('core_checkpoint', None)
             return result
         except Exception as error: return operation_error(error)
 
@@ -97,7 +100,9 @@ def role_link(path, role):
 
 def dashboard_journey(db, user, resume, plan, interviews, default_action):
     settings = read_settings(db, user)
+    learning = overview(settings)
     settings.pop('core_history', None)
+    settings.pop('core_checkpoint', None)
     goal = settings['target_role'] or ((plan or {}).get('roadmap_data') or {}).get('target_role') or (resume or {}).get('parsed_data', {}).get('target_role') or ''
     work = []
     ongoing = db.table('interview_sessions').select('id,created_at,completed,feedback').eq('user_id', user).eq(
@@ -177,5 +182,5 @@ def dashboard_journey(db, user, resume, plan, interviews, default_action):
         activity = [{'kind': a['kind'], 'occurred_at': a['occurred_at']} for a in activity if a['kind'] != 'page_view']
     except Exception:
         activity = None  # An analytics outage must not block access to saved work.
-    return {'recent_activity': activity, 'settings': settings, 'target_role': goal, 'continue_work': work[:4], 'next_action': action,
+    return {'core_learning': learning, 'recent_activity': activity, 'settings': settings, 'target_role': goal, 'continue_work': work[:4], 'next_action': action,
             'interviews': public_interviews, 'communication': [{k: r.get(k) for k in ('id', 'created_at', 'topic', 'status')} for r in communication]}
