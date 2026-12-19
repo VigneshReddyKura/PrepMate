@@ -79,16 +79,23 @@ class PilotControl:
         try:
             header = request.headers.get('authorization','')
             # Public auth endpoints use isolated auth clients and never inherit a student's session.
-            if header and request.url.path not in ('/login','/signup','/forgot-password','/reset-password','/refresh-session'):
+            if header and request.url.path not in ('/login','/signup','/resend-confirmation','/forgot-password','/reset-password','/refresh-session'):
                 ctx.user_id = await run_in_threadpool(verify,header); ctx.bearer = header
-            if request.url.path in ('/login','/signup','/forgot-password','/reset-password','/refresh-session'):
+            if request.url.path in ('/login','/signup','/resend-confirmation','/forgot-password','/reset-password','/refresh-session'):
                 await run_in_threadpool(self.security_slot,'auth-ip',ctx.ip,60,600)
             response = await call_next(request)
+            response.headers['X-Request-ID'] = ctx.id
             return response
         except HTTPException as error:
             response = JSONResponse({'success':False,'error':error.detail},status_code=error.status_code,headers=error.headers)
+            response.headers['X-Request-ID'] = ctx.id
             return response
         finally:
+            status = response.status_code if response else 500
+            if status >= 500 or status == 429:
+                route = getattr(request.scope.get('route'), 'path', ctx.feature)
+                log.warning('request_failed id=%s method=%s route=%s status=%d ms=%d',
+                            ctx.id, request.method, route, status, int((time.monotonic()-started)*1000))
             if ctx.user_id or ctx.feature == 'account':
                 try:
                     await run_in_threadpool(lambda:self.db.table('app_requests').insert({'id':ctx.id,'user_id':ctx.user_id,'feature':ctx.feature,
@@ -101,7 +108,9 @@ class PilotControl:
         if not secret: raise HTTPException(503,'Security checks are temporarily unavailable. Please try again.')
         key = kind + ':' + hmac.new(secret.encode(),str(value).strip().lower().encode(),hashlib.sha256).hexdigest()
         try: allowed = self.db.rpc('take_security_slot',{'p_key':key,'p_limit':limit,'p_seconds':seconds}).execute().data
-        except Exception: raise HTTPException(503,'Security checks are temporarily unavailable. Please try again.')
+        except Exception as error:
+            log.error("Rate check unavailable (%s) id=%s", type(error).__name__, getattr(context.get(), "id", None))
+            raise HTTPException(503,'Security checks are temporarily unavailable. Please try again.')
         if allowed is not True: raise HTTPException(429,'Too many requests. Please wait before trying again.',headers={'Retry-After':str(seconds)})
 
     def generate(self,provider,model,contents,config):

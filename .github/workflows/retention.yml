@@ -15,16 +15,18 @@ jobs:
   retention:
     if: github.repository == 'VigneshReddyKura/PrepMate' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - name: Wake API and request scheduled cleanup or manual preview
         shell: bash
         run: |
           set -euo pipefail
           api=https://prepmate-backend-wjn4.onrender.com
-          curl -fsS --max-time 75 --retry 4 --retry-max-time 180 --retry-all-errors "$api/health" | jq -e '.resilience == 1'
+          curl -fsS --max-time 75 --retry 5 --retry-delay 40 --retry-max-time 300 --retry-all-errors -o ready.json "$api/ready"
+          jq -e '.ready == true' ready.json
           endpoint="$api/maintenance/retention"
           token=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$endpoint" | jq -er .value)
           echo "::add-mask::$token"
-          curl -fsS --max-time 120 -X POST -H "X-Workflow-Token: $token" "$endpoint" |
-            jq -e --arg event "$GITHUB_EVENT_NAME" 'select(.applied == ($event == "schedule") and (.tables | length == 4))'
+          # Cleanup is idempotent. Retry transient HTTP failures only, never authorization failures.
+          curl -fsS --max-time 90 --retry 2 --retry-delay 20 --retry-max-time 150 -o result.json -X POST -H "X-Workflow-Token: $token" "$endpoint"
+          jq -e --arg event "$GITHUB_EVENT_NAME" 'select(.applied == ($event == "schedule") and (.tables | length == 4))' result.json

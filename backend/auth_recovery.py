@@ -33,6 +33,20 @@ def reset_redirect():
     return base+'/reset-password'
 
 def register_recovery(app,control,auth_client):
+    @app.post('/resend-confirmation')
+    def resend_confirmation(request: ForgotPassword):
+        email = request.email.strip().lower()
+        if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email):
+            raise HTTPException(422, 'Enter a valid email address.')
+        control.security_slot('confirmation-email', email, 3, 3600)
+        destination = reset_redirect().removesuffix('/reset-password') + '/login'
+        try:
+            auth_client().auth.resend({'type': 'signup', 'email': email,
+                                      'options': {'email_redirect_to': destination}})
+        except Exception as error:
+            log.warning('Confirmation resend not confirmed (%s)', type(error).__name__)
+        return {'success': True, 'message': 'If confirmation is pending, check your inbox and spam folder for the link.'}
+
     @app.post('/forgot-password')
     def forgot_password(request:ForgotPassword):
         email=request.email.strip().lower()
