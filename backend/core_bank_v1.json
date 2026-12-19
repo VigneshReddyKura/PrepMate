@@ -1,0 +1,1452 @@
+{
+  "arrays": {
+    "label": "Arrays & algorithms",
+    "items": [
+      {
+        "id": "arrays-1",
+        "concept": "Indexing",
+        "difficulty": "Foundation",
+        "prompt": "In a zero-based array of length 12, what is the last valid index?",
+        "options": [
+          "11",
+          "12",
+          "10",
+          "13"
+        ],
+        "answer": 0,
+        "explanation": "Counting from zero puts the final element at length minus one."
+      },
+      {
+        "id": "arrays-2",
+        "concept": "Traversal",
+        "difficulty": "Foundation",
+        "prompt": "How many comparisons does a linear search make for a missing value in a list of 25 elements?",
+        "options": [
+          "24",
+          "5",
+          "25",
+          "1"
+        ],
+        "answer": 2,
+        "explanation": "A miss requires inspecting every element. There is no early match."
+      },
+      {
+        "id": "arrays-3",
+        "concept": "Binary search",
+        "difficulty": "Foundation",
+        "prompt": "Which property enables standard binary search on an array of integers?",
+        "options": [
+          "All values are positive",
+          "Sorted order",
+          "An even length",
+          "Unique values"
+        ],
+        "answer": 1,
+        "explanation": "Order lets a comparison eliminate half the remaining range. Duplicate values are allowed."
+      },
+      {
+        "id": "arrays-4",
+        "concept": "Two pointers",
+        "difficulty": "Foundation",
+        "prompt": "Two pointers start at opposite ends of an ascending array. The sum is below the target. Which move can increase it?",
+        "options": [
+          "Move the right pointer left",
+          "Stop immediately",
+          "Move the left pointer right",
+          "Keep both fixed"
+        ],
+        "answer": 2,
+        "explanation": "The left value needs to increase. Decreasing the larger value cannot rescue the current left endpoint."
+      },
+      {
+        "id": "arrays-5",
+        "concept": "Prefix sums",
+        "difficulty": "Intermediate",
+        "prompt": "P[k] sums the first k values. Which expression sums indexes 2 through 5 inclusive?",
+        "options": [
+          "P[5] − P[2]",
+          "P[6] − P[3]",
+          "P[6] − P[2]",
+          "P[5] − P[1]"
+        ],
+        "answer": 2,
+        "explanation": "Include index 5 by taking six values, then remove exactly the first two."
+      },
+      {
+        "id": "arrays-6",
+        "concept": "Complexity",
+        "difficulty": "Intermediate",
+        "prompt": "A loop doubles i from 1 while i is less than n. Each step costs constant time. How does the work grow?",
+        "options": [
+          "Θ(n)",
+          "Θ(log n)",
+          "Θ(n²)",
+          "Θ(1)"
+        ],
+        "answer": 1,
+        "explanation": "After k steps i equals 2 to the power k. Doubling n adds roughly one iteration."
+      },
+      {
+        "id": "arrays-7",
+        "concept": "Sliding window",
+        "difficulty": "Intermediate",
+        "prompt": "A window covers indexes 3 through 6. How do you slide its sum one place right?",
+        "options": [
+          "Subtract a[3] and add a[6]",
+          "Subtract a[4] and add a[7]",
+          "Add a[7] only",
+          "Subtract a[3] and add a[7]"
+        ],
+        "answer": 3,
+        "explanation": "Index 3 leaves the window and index 7 enters it. The other three terms stay."
+      },
+      {
+        "id": "arrays-8",
+        "concept": "Stable sorting",
+        "difficulty": "Intermediate",
+        "prompt": "Tickets already follow arrival order. A sort by priority must preserve arrival order within ties. Which property guarantees this?",
+        "options": [
+          "Constant extra space",
+          "Random pivots",
+          "Stability",
+          "In-place swapping"
+        ],
+        "answer": 2,
+        "explanation": "A stable sort preserves the input order of records with equal keys."
+      },
+      {
+        "id": "arrays-9",
+        "concept": "Subarrays",
+        "difficulty": "Challenge",
+        "prompt": "For [−5, −2, −8], what is the largest sum of a nonempty contiguous subarray?",
+        "options": [
+          "0",
+          "−15",
+          "−5",
+          "−2"
+        ],
+        "answer": 3,
+        "explanation": "Every additional negative value reduces the sum. Returning zero would incorrectly allow an empty subarray."
+      },
+      {
+        "id": "arrays-10",
+        "concept": "Upper bound",
+        "difficulty": "Challenge",
+        "prompt": "For sorted [1, 3, 3, 3, 8], which zero-based index is the first element strictly greater than 3?",
+        "options": [
+          "1",
+          "3",
+          "5",
+          "4"
+        ],
+        "answer": 3,
+        "explanation": "Move past all values equal to 3. This is the upper bound, whereas a lower bound would stop at index 1."
+      }
+    ]
+  },
+  "structures": {
+    "label": "Data structures",
+    "items": [
+      {
+        "id": "structures-1",
+        "concept": "Stack",
+        "difficulty": "Foundation",
+        "prompt": "Push A, B and C onto a stack in order. Which value is popped first?",
+        "options": [
+          "A",
+          "B",
+          "The stack is empty",
+          "C"
+        ],
+        "answer": 3,
+        "explanation": "A stack removes the most recent entry first."
+      },
+      {
+        "id": "structures-2",
+        "concept": "Queue",
+        "difficulty": "Foundation",
+        "prompt": "A printer must serve jobs in arrival order. Which structure directly matches this policy?",
+        "options": [
+          "Stack",
+          "FIFO queue",
+          "Max heap by file size",
+          "Unordered set"
+        ],
+        "answer": 1,
+        "explanation": "Enqueue at the back and dequeue from the front to preserve arrival order."
+      },
+      {
+        "id": "structures-3",
+        "concept": "Hash maps",
+        "difficulty": "Foundation",
+        "prompt": "Which structure directly associates a student ID with its latest score?",
+        "options": [
+          "Stack of scores",
+          "Set of IDs",
+          "Queue of names",
+          "Hash map"
+        ],
+        "answer": 3,
+        "explanation": "A map stores key and value pairs, so updating an existing ID can replace its score."
+      },
+      {
+        "id": "structures-4",
+        "concept": "Linked lists",
+        "difficulty": "Foundation",
+        "prompt": "Given a node in a singly linked list, how much time does inserting a new node immediately after it take?",
+        "options": [
+          "Θ(1)",
+          "Θ(log n)",
+          "Θ(n)",
+          "Θ(n²)"
+        ],
+        "answer": 0,
+        "explanation": "Only two links need updating. Finding the node would be a separate cost."
+      },
+      {
+        "id": "structures-5",
+        "concept": "Heaps",
+        "difficulty": "Intermediate",
+        "prompt": "A binary min heap holds distinct numbers. Where must the smallest number be?",
+        "options": [
+          "At the deepest leaf",
+          "At the last array slot",
+          "At the root",
+          "At the right child of the root"
+        ],
+        "answer": 2,
+        "explanation": "Every parent is no larger than its children. Sibling order is unrestricted."
+      },
+      {
+        "id": "structures-6",
+        "concept": "Graphs",
+        "difficulty": "Intermediate",
+        "prompt": "Which traversal finds minimum edge counts from a source in an unweighted graph?",
+        "options": [
+          "Depth-first search without revisits",
+          "Inorder traversal",
+          "Breadth-first search",
+          "Heap sort"
+        ],
+        "answer": 2,
+        "explanation": "A FIFO frontier explores vertices in increasing distance layers."
+      },
+      {
+        "id": "structures-7",
+        "concept": "Trees",
+        "difficulty": "Intermediate",
+        "prompt": "Which traversal of a binary search tree with distinct keys lists keys in ascending order?",
+        "options": [
+          "Root, left, right",
+          "Left, root, right",
+          "Right, root, left",
+          "Left, right, root"
+        ],
+        "answer": 1,
+        "explanation": "All left keys are smaller and all right keys are greater, so visiting the root between them produces sorted output."
+      },
+      {
+        "id": "structures-8",
+        "concept": "Hash collisions",
+        "difficulty": "Intermediate",
+        "prompt": "Two different keys map to the same bucket in a chained hash table. What should lookup do?",
+        "options": [
+          "Replace the first key",
+          "Compare keys within that bucket",
+          "Return the first value unconditionally",
+          "Reject both keys"
+        ],
+        "answer": 1,
+        "explanation": "A bucket match only narrows the search. Equality distinguishes entries sharing that bucket."
+      },
+      {
+        "id": "structures-9",
+        "concept": "Topological order",
+        "difficulty": "Challenge",
+        "prompt": "Dependencies require A before B, A before C, and C before D. Which order is valid?",
+        "options": [
+          "B A C D",
+          "A D C B",
+          "A C D B",
+          "C A B D"
+        ],
+        "answer": 2,
+        "explanation": "A must precede both children. Once C is processed, D can appear before B."
+      },
+      {
+        "id": "structures-10",
+        "concept": "Amortized cost",
+        "difficulty": "Challenge",
+        "prompt": "A dynamic array doubles its capacity when full. What is the amortized work per append over n appends starting empty?",
+        "options": [
+          "Θ(log n)",
+          "Θ(1)",
+          "Θ(n)",
+          "Θ(n log n)"
+        ],
+        "answer": 1,
+        "explanation": "The total copies across growth steps form a geometric sum bounded by a constant times n. A single resize can still cost linear time."
+      }
+    ]
+  },
+  "sql": {
+    "label": "SQL & databases",
+    "items": [
+      {
+        "id": "sql-1",
+        "concept": "Filtering",
+        "difficulty": "Foundation",
+        "prompt": "Which clause filters individual rows before grouping in SQL?",
+        "options": [
+          "HAVING",
+          "WHERE",
+          "ORDER BY",
+          "LIMIT"
+        ],
+        "answer": 1,
+        "explanation": "WHERE selects input rows. HAVING tests groups after aggregation."
+      },
+      {
+        "id": "sql-2",
+        "concept": "Keys",
+        "difficulty": "Foundation",
+        "prompt": "What does a primary key require of its values?",
+        "options": [
+          "Always numeric",
+          "Always sequential",
+          "Unique and non-null",
+          "Always generated by the database"
+        ],
+        "answer": 2,
+        "explanation": "A primary key identifies each row. Text and composite keys can do this too."
+      },
+      {
+        "id": "sql-3",
+        "concept": "Nulls",
+        "difficulty": "Foundation",
+        "prompt": "Which predicate selects rows whose mentor column has no value?",
+        "options": [
+          "mentor IS NULL",
+          "mentor = NULL",
+          "mentor <> NULL",
+          "mentor = 0"
+        ],
+        "answer": 0,
+        "explanation": "Comparisons to NULL yield unknown. Use IS NULL to test for missing data."
+      },
+      {
+        "id": "sql-4",
+        "concept": "Joins",
+        "difficulty": "Foundation",
+        "prompt": "Which join keeps every student even when no application matches, with students on the left?",
+        "options": [
+          "INNER JOIN",
+          "CROSS JOIN",
+          "RIGHT JOIN only",
+          "LEFT JOIN"
+        ],
+        "answer": 3,
+        "explanation": "A left join preserves unmatched left rows and fills missing right columns with NULL."
+      },
+      {
+        "id": "sql-5",
+        "concept": "Aggregation",
+        "difficulty": "Intermediate",
+        "prompt": "The score column contains 8, NULL and 10. What does COUNT(score) return?",
+        "options": [
+          "3",
+          "18",
+          "9",
+          "2"
+        ],
+        "answer": 3,
+        "explanation": "COUNT(column) ignores NULL. COUNT(*) would count all three rows."
+      },
+      {
+        "id": "sql-6",
+        "concept": "Groups",
+        "difficulty": "Intermediate",
+        "prompt": "Which clause keeps only departments with more than four employees after GROUP BY department?",
+        "options": [
+          "HAVING COUNT(*) > 4",
+          "WHERE COUNT(*) > 4",
+          "ORDER BY COUNT(*)",
+          "LIMIT 4"
+        ],
+        "answer": 0,
+        "explanation": "The group count exists after aggregation. WHERE cannot filter on that group aggregate."
+      },
+      {
+        "id": "sql-7",
+        "concept": "Transactions",
+        "difficulty": "Intermediate",
+        "prompt": "A transfer debits one account and credits another. Which property ensures both changes commit together or neither does?",
+        "options": [
+          "Durability",
+          "Ordering",
+          "Atomicity",
+          "Indexing"
+        ],
+        "answer": 2,
+        "explanation": "Atomicity treats the transaction as one unit. Durability concerns committed data surviving failures."
+      },
+      {
+        "id": "sql-8",
+        "concept": "Indexes",
+        "difficulty": "Intermediate",
+        "prompt": "What is a typical cost of adding a B-tree index to a frequently updated column?",
+        "options": [
+          "Every read becomes slower",
+          "All duplicates disappear",
+          "Updates become impossible",
+          "More storage and write work"
+        ],
+        "answer": 3,
+        "explanation": "The database must maintain index entries as indexed values change."
+      },
+      {
+        "id": "sql-9",
+        "concept": "Join cardinality",
+        "difficulty": "Challenge",
+        "prompt": "An inner join matches two orders for customer X with three addresses for X using only customer ID. How many rows for X result?",
+        "options": [
+          "2",
+          "3",
+          "6",
+          "5"
+        ],
+        "answer": 2,
+        "explanation": "Each of two orders matches every one of three addresses. Joining on a more specific key can prevent unintended multiplication."
+      },
+      {
+        "id": "sql-10",
+        "concept": "Window functions",
+        "difficulty": "Challenge",
+        "prompt": "Scores are 95, 95 and 90 in descending order. What ranks does SQL RANK() assign?",
+        "options": [
+          "1, 1, 2",
+          "1, 1, 3",
+          "1, 2, 3",
+          "0, 0, 2"
+        ],
+        "answer": 1,
+        "explanation": "RANK leaves gaps after ties. DENSE_RANK would give the third student rank 2."
+      }
+    ]
+  },
+  "python": {
+    "label": "Python",
+    "items": [
+      {
+        "id": "python-1",
+        "concept": "Ranges",
+        "difficulty": "Foundation",
+        "prompt": "What does list(range(2, 8, 2)) produce?",
+        "options": [
+          "[2, 4, 6, 8]",
+          "[2, 4, 6]",
+          "[2, 3, 4, 5, 6, 7]",
+          "[4, 6, 8]"
+        ],
+        "answer": 1,
+        "explanation": "The start is included, the stop is excluded and the step is two."
+      },
+      {
+        "id": "python-2",
+        "concept": "Mutability",
+        "difficulty": "Foundation",
+        "prompt": "Which built-in Python type supports adding an element with append()?",
+        "options": [
+          "list",
+          "tuple",
+          "str",
+          "frozenset"
+        ],
+        "answer": 0,
+        "explanation": "Lists are mutable sequences. A tuple cannot grow after creation."
+      },
+      {
+        "id": "python-3",
+        "concept": "Slicing",
+        "difficulty": "Foundation",
+        "prompt": "What is 'campus'[1:4]?",
+        "options": [
+          "camp",
+          "amp",
+          "ampu",
+          "mpu"
+        ],
+        "answer": 1,
+        "explanation": "The slice includes positions 1, 2 and 3, stopping before 4."
+      },
+      {
+        "id": "python-4",
+        "concept": "Dictionaries",
+        "difficulty": "Foundation",
+        "prompt": "What does {}.get('score', 7) return?",
+        "options": [
+          "7",
+          "None",
+          "KeyError",
+          "0"
+        ],
+        "answer": 0,
+        "explanation": "The second argument to get supplies a fallback when the key is absent."
+      },
+      {
+        "id": "python-5",
+        "concept": "Aliasing",
+        "difficulty": "Intermediate",
+        "prompt": "After a = [1], b = a and b.append(2), what is a?",
+        "options": [
+          "[1]",
+          "[2]",
+          "[1, 2]",
+          "None"
+        ],
+        "answer": 2,
+        "explanation": "Both variables reference the same list. Assignment alone makes no copy."
+      },
+      {
+        "id": "python-6",
+        "concept": "Comprehensions",
+        "difficulty": "Intermediate",
+        "prompt": "What is [x*x for x in range(5) if x % 2] ?",
+        "options": [
+          "[0, 4, 16]",
+          "[1, 3]",
+          "[1, 4, 9, 16]",
+          "[1, 9]"
+        ],
+        "answer": 3,
+        "explanation": "The condition keeps odd inputs 1 and 3 before squaring them."
+      },
+      {
+        "id": "python-7",
+        "concept": "Generators",
+        "difficulty": "Intermediate",
+        "prompt": "A function contains yield and no decorators. What does calling it return in Python 3?",
+        "options": [
+          "A list of every result",
+          "The first yielded value",
+          "A generator object",
+          "A thread"
+        ],
+        "answer": 2,
+        "explanation": "Calling creates a generator. Iteration starts executing the body."
+      },
+      {
+        "id": "python-8",
+        "concept": "Division",
+        "difficulty": "Intermediate",
+        "prompt": "What does −7 // 3 evaluate to in Python 3, using the usual minus operator?",
+        "options": [
+          "−2",
+          "−3",
+          "2",
+          "3"
+        ],
+        "answer": 1,
+        "explanation": "Floor division rounds down toward negative infinity. Truncation toward zero would produce −2."
+      },
+      {
+        "id": "python-9",
+        "concept": "Defaults",
+        "difficulty": "Challenge",
+        "prompt": "A function defined as def add(x, items=[]): items.append(x); return len(items) is called as add(1) then add(2). What is the second result?",
+        "options": [
+          "1",
+          "2",
+          "0",
+          "TypeError"
+        ],
+        "answer": 1,
+        "explanation": "The default list is created once when the function is defined. Use None and create a list inside for a fresh default."
+      },
+      {
+        "id": "python-10",
+        "concept": "Nested lists",
+        "difficulty": "Challenge",
+        "prompt": "After rows = [[0]] * 3 and rows[0][0] = 7, how many inner lists display 7?",
+        "options": [
+          "1",
+          "3",
+          "0",
+          "2"
+        ],
+        "answer": 1,
+        "explanation": "Repetition copies references to one inner list. A comprehension creates independent lists."
+      }
+    ]
+  },
+  "oop": {
+    "label": "Object-oriented design",
+    "items": [
+      {
+        "id": "oop-1",
+        "concept": "Encapsulation",
+        "difficulty": "Foundation",
+        "prompt": "A bank account exposes deposit() and withdraw() but keeps its balance private. Which idea does this illustrate?",
+        "options": [
+          "Recursion",
+          "Scheduling",
+          "Serialization",
+          "Encapsulation"
+        ],
+        "answer": 3,
+        "explanation": "The account controls changes to its own state and can reject invalid withdrawals."
+      },
+      {
+        "id": "oop-2",
+        "concept": "Classes",
+        "difficulty": "Foundation",
+        "prompt": "Two Student objects have different names. Where should each name normally live?",
+        "options": [
+          "An instance field",
+          "A shared class constant",
+          "A global variable",
+          "A static utility method"
+        ],
+        "answer": 0,
+        "explanation": "Instance fields let objects carry different values without overwriting one another."
+      },
+      {
+        "id": "oop-3",
+        "concept": "Composition",
+        "difficulty": "Foundation",
+        "prompt": "A Car contains an Engine object. Which relationship best describes this design?",
+        "options": [
+          "Is-a",
+          "Overrides",
+          "Implements a loop",
+          "Has-a"
+        ],
+        "answer": 3,
+        "explanation": "The car uses an engine as a component. A car is not a kind of engine."
+      },
+      {
+        "id": "oop-4",
+        "concept": "Abstraction",
+        "difficulty": "Foundation",
+        "prompt": "Which design hides storage details from a caller saving a resume?",
+        "options": [
+          "A public database connection field",
+          "SQL repeated in every screen",
+          "A save(resume) interface",
+          "Requiring callers to know table indexes"
+        ],
+        "answer": 2,
+        "explanation": "A stable operation lets the storage implementation change behind it."
+      },
+      {
+        "id": "oop-5",
+        "concept": "Overriding",
+        "difficulty": "Intermediate",
+        "prompt": "In Java, a subclass supplies a new implementation of an inherited public instance method with the same signature and return type. What is this?",
+        "options": [
+          "Overloading",
+          "Boxing",
+          "Overriding",
+          "Casting"
+        ],
+        "answer": 2,
+        "explanation": "Overriding changes inherited behavior. Overloading needs a different parameter list."
+      },
+      {
+        "id": "oop-6",
+        "concept": "Overloading",
+        "difficulty": "Intermediate",
+        "prompt": "Which change alone creates a valid overload of a Java method named send(String text)?",
+        "options": [
+          "Change only its return type",
+          "Rename the text parameter",
+          "Change only its visibility",
+          "Add send(String text, int retries)"
+        ],
+        "answer": 3,
+        "explanation": "The extra parameter changes the signature. Return type alone cannot distinguish calls."
+      },
+      {
+        "id": "oop-7",
+        "concept": "Polymorphism",
+        "difficulty": "Intermediate",
+        "prompt": "A list contains several implementations of Shape. Calling area() on each invokes the appropriate implementation. What explains this?",
+        "options": [
+          "Field hiding",
+          "Loop unrolling",
+          "Runtime polymorphism",
+          "Object serialization"
+        ],
+        "answer": 2,
+        "explanation": "Dynamic dispatch selects the implementation of an overridden instance method using the actual object."
+      },
+      {
+        "id": "oop-8",
+        "concept": "Cohesion",
+        "difficulty": "Intermediate",
+        "prompt": "A report class calculates scores, sends email and renders PDFs. Which refactor separates reasons to change?",
+        "options": [
+          "Make every method static",
+          "Extract delivery and rendering into separate collaborators",
+          "Rename the class ReportManager",
+          "Expose its internal fields"
+        ],
+        "answer": 1,
+        "explanation": "Scoring rules, message delivery and document layout can change independently."
+      },
+      {
+        "id": "oop-9",
+        "concept": "Dependency injection",
+        "difficulty": "Challenge",
+        "prompt": "A service constructs a real clock internally, making date tests unreliable. Which change enables deterministic tests without altering system time?",
+        "options": [
+          "Increase test delays",
+          "Pass a clock through the constructor",
+          "Read the time twice",
+          "Cache the first production date forever"
+        ],
+        "answer": 1,
+        "explanation": "Injecting a clock lets tests supply a fixed instant while production uses a real clock."
+      },
+      {
+        "id": "oop-10",
+        "concept": "Substitution",
+        "difficulty": "Challenge",
+        "prompt": "A base contract promises valid calls to save() succeed. A read-only subclass always rejects save(). What design change best preserves that promise?",
+        "options": [
+          "Silently discard writes",
+          "Return success without saving",
+          "Give writable objects a separate write interface",
+          "Require callers to check the concrete type"
+        ],
+        "answer": 2,
+        "explanation": "Separating capabilities prevents a read-only object from being passed where successful writes are promised."
+      }
+    ]
+  },
+  "systems": {
+    "label": "Operating systems",
+    "items": [
+      {
+        "id": "systems-1",
+        "concept": "Threads",
+        "difficulty": "Foundation",
+        "prompt": "Which resource is normally shared by threads within one process?",
+        "options": [
+          "Instruction pointer",
+          "Call stack",
+          "Heap memory",
+          "CPU register state"
+        ],
+        "answer": 2,
+        "explanation": "Threads share the process address space but have their own execution contexts."
+      },
+      {
+        "id": "systems-2",
+        "concept": "Scheduling",
+        "difficulty": "Foundation",
+        "prompt": "What does a ready process typically wait for?",
+        "options": [
+          "A file read to complete",
+          "A network response to arrive",
+          "CPU time",
+          "A lock currently held by another thread"
+        ],
+        "answer": 2,
+        "explanation": "Ready means runnable. A process waiting on an external event is blocked."
+      },
+      {
+        "id": "systems-3",
+        "concept": "Memory",
+        "difficulty": "Foundation",
+        "prompt": "What does a page table primarily map?",
+        "options": [
+          "Processes to file names",
+          "Virtual pages to physical frames",
+          "Threads to function names",
+          "Sockets to URLs"
+        ],
+        "answer": 1,
+        "explanation": "Address translation locates a resident page using its frame mapping and the offset."
+      },
+      {
+        "id": "systems-4",
+        "concept": "Synchronization",
+        "difficulty": "Foundation",
+        "prompt": "Which primitive is designed to allow one thread at a time into a critical section?",
+        "options": [
+          "Cache",
+          "Mutex",
+          "Page table",
+          "Timer"
+        ],
+        "answer": 1,
+        "explanation": "A mutex serializes access when all participants use the same lock correctly."
+      },
+      {
+        "id": "systems-5",
+        "concept": "Round robin",
+        "difficulty": "Intermediate",
+        "prompt": "A, B and C arrive in that order at time zero and each needs 4 ms. With a 2 ms quantum and no overhead, when does C first run?",
+        "options": [
+          "2 ms",
+          "4 ms",
+          "6 ms",
+          "8 ms"
+        ],
+        "answer": 1,
+        "explanation": "A runs from 0 to 2 and B from 2 to 4. Both return to the queue behind C."
+      },
+      {
+        "id": "systems-6",
+        "concept": "Race conditions",
+        "difficulty": "Intermediate",
+        "prompt": "Two threads each read counter 5, add one locally and store 6. What happened?",
+        "options": [
+          "Deadlock",
+          "Starvation",
+          "Page fault",
+          "Lost update"
+        ],
+        "answer": 3,
+        "explanation": "Both writes used the same old value. An atomic increment would preserve both changes."
+      },
+      {
+        "id": "systems-7",
+        "concept": "Deadlock",
+        "difficulty": "Intermediate",
+        "prompt": "Thread A holds X and waits for Y. Thread B holds Y and waits for X. Both wait indefinitely. What is this?",
+        "options": [
+          "Deadlock",
+          "Context switch",
+          "Preemption",
+          "Cache miss"
+        ],
+        "answer": 0,
+        "explanation": "Each thread waits for a resource the other cannot release while waiting."
+      },
+      {
+        "id": "systems-8",
+        "concept": "Page faults",
+        "difficulty": "Intermediate",
+        "prompt": "Accessing a valid page that is currently on disk typically triggers what event?",
+        "options": [
+          "Syntax error",
+          "Page fault",
+          "Process creation",
+          "Timer interrupt"
+        ],
+        "answer": 1,
+        "explanation": "The OS must bring the page into memory before the instruction can continue."
+      },
+      {
+        "id": "systems-9",
+        "concept": "Replacement",
+        "difficulty": "Challenge",
+        "prompt": "Three empty frames use least recently used replacement. Pages are accessed A, B, C, A, D. Which page does D evict?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 1,
+        "explanation": "The second access to A refreshes its recency. B now has the oldest last access."
+      },
+      {
+        "id": "systems-10",
+        "concept": "Locks",
+        "difficulty": "Challenge",
+        "prompt": "All threads acquire multiple distinct locks in the same strict global order. Which necessary deadlock condition does this prevent for those locks?",
+        "options": [
+          "Circular wait",
+          "Mutual exclusion",
+          "Resource ownership",
+          "Non-preemption"
+        ],
+        "answer": 0,
+        "explanation": "A cycle would require the lock order to increase strictly and then return to the starting lock."
+      }
+    ]
+  },
+  "network": {
+    "label": "Networking",
+    "items": [
+      {
+        "id": "network-1",
+        "concept": "DNS",
+        "difficulty": "Foundation",
+        "prompt": "A browser needs the IP address associated with a host name. Which system normally supplies it?",
+        "options": [
+          "DHCP",
+          "SMTP",
+          "NTP",
+          "DNS"
+        ],
+        "answer": 3,
+        "explanation": "DNS resolves names. DHCP typically supplies network configuration to a device."
+      },
+      {
+        "id": "network-2",
+        "concept": "Transport",
+        "difficulty": "Foundation",
+        "prompt": "Which transport provides an ordered reliable byte stream?",
+        "options": [
+          "TCP",
+          "UDP",
+          "IP",
+          "ICMP"
+        ],
+        "answer": 0,
+        "explanation": "TCP tracks sequence numbers and retransmits missing data. It does not preserve application message boundaries."
+      },
+      {
+        "id": "network-3",
+        "concept": "Ports",
+        "difficulty": "Foundation",
+        "prompt": "Which port is the conventional default for an HTTPS URL without an explicit port?",
+        "options": [
+          "80",
+          "22",
+          "25",
+          "443"
+        ],
+        "answer": 3,
+        "explanation": "HTTPS defaults to 443. Port 80 is the usual default for plain HTTP."
+      },
+      {
+        "id": "network-4",
+        "concept": "Routing",
+        "difficulty": "Foundation",
+        "prompt": "Which device typically forwards IP packets between separate networks?",
+        "options": [
+          "Passive hub",
+          "Repeater",
+          "Router",
+          "Patch panel"
+        ],
+        "answer": 2,
+        "explanation": "A router uses destination IP prefixes and a routing table to select the next hop."
+      },
+      {
+        "id": "network-5",
+        "concept": "Latency",
+        "difficulty": "Intermediate",
+        "prompt": "A single request takes 40 ms to reach a server. Processing takes 10 ms and the response travels 40 ms. Ignore other delays. What is the total?",
+        "options": [
+          "90 ms",
+          "50 ms",
+          "80 ms",
+          "40 ms"
+        ],
+        "answer": 0,
+        "explanation": "Count both travel directions and server work, giving 40 + 10 + 40."
+      },
+      {
+        "id": "network-6",
+        "concept": "Subnetting",
+        "difficulty": "Intermediate",
+        "prompt": "How many total IPv4 addresses are represented by a /26 prefix?",
+        "options": [
+          "62",
+          "64",
+          "26",
+          "128"
+        ],
+        "answer": 1,
+        "explanation": "Six bits remain, giving 2⁶ addresses. The question includes reserved network and broadcast addresses."
+      },
+      {
+        "id": "network-7",
+        "concept": "HTTP status",
+        "difficulty": "Intermediate",
+        "prompt": "A gateway waited for an upstream service and timed out. Which HTTP status describes this most precisely?",
+        "options": [
+          "404",
+          "201",
+          "504",
+          "304"
+        ],
+        "answer": 2,
+        "explanation": "504 identifies a gateway timeout. A missing resource gives 404."
+      },
+      {
+        "id": "network-8",
+        "concept": "Datagrams",
+        "difficulty": "Intermediate",
+        "prompt": "A UDP audio application needs to detect missing packets. What should it add to each datagram?",
+        "options": [
+          "An extra DNS lookup",
+          "A longer host name",
+          "An HTTP redirect",
+          "A sequence number"
+        ],
+        "answer": 3,
+        "explanation": "A gap in sequence numbers reveals possible loss or reordering. UDP provides no ordered stream."
+      },
+      {
+        "id": "network-9",
+        "concept": "Routing prefixes",
+        "difficulty": "Challenge",
+        "prompt": "A router has routes for 10.0.0.0/8, 10.1.0.0/16 and 10.1.2.0/24. Which matching prefix normally wins for 10.1.2.9?",
+        "options": [
+          "10.1.0.0/16",
+          "10.1.2.0/24",
+          "10.0.0.0/8",
+          "The default route"
+        ],
+        "answer": 1,
+        "explanation": "Longest prefix matching selects the most specific matching route."
+      },
+      {
+        "id": "network-10",
+        "concept": "Throughput",
+        "difficulty": "Challenge",
+        "prompt": "A 12 megabyte file crosses an ideal 8 megabit per second bottleneck. Using decimal units and ignoring overhead, how long does it take?",
+        "options": [
+          "1.5 seconds",
+          "96 seconds",
+          "12 seconds",
+          "8 seconds"
+        ],
+        "answer": 2,
+        "explanation": "Multiply 12 megabytes by eight to get 96 megabits, then divide by eight megabits per second."
+      }
+    ]
+  },
+  "web": {
+    "label": "Web & JavaScript",
+    "items": [
+      {
+        "id": "web-1",
+        "concept": "HTML",
+        "difficulty": "Foundation",
+        "prompt": "Which native HTML element is best for an action that opens a dialog without navigating?",
+        "options": [
+          "button",
+          "span",
+          "article",
+          "img"
+        ],
+        "answer": 0,
+        "explanation": "A button supplies focus and keyboard activation. Set type to button when inside a form."
+      },
+      {
+        "id": "web-2",
+        "concept": "CSS",
+        "difficulty": "Foundation",
+        "prompt": "Which CSS property controls the gap between flex items without adding outer margins?",
+        "options": [
+          "gap",
+          "padding",
+          "outline",
+          "z-index"
+        ],
+        "answer": 0,
+        "explanation": "The gap property inserts space between neighboring items in a flex layout."
+      },
+      {
+        "id": "web-3",
+        "concept": "JSON",
+        "difficulty": "Foundation",
+        "prompt": "Which string is valid JSON representing an object with a numeric score?",
+        "options": [
+          "{\"score\":8}",
+          "{score:8}",
+          "{'score':8}",
+          "{\"score\":8,}"
+        ],
+        "answer": 0,
+        "explanation": "JSON property names need double quotes and a trailing comma is invalid."
+      },
+      {
+        "id": "web-4",
+        "concept": "Equality",
+        "difficulty": "Foundation",
+        "prompt": "What does JavaScript evaluate 0 === false to?",
+        "options": [
+          "true",
+          "undefined",
+          "TypeError",
+          "false"
+        ],
+        "answer": 3,
+        "explanation": "Strict equality compares without converting the number to a Boolean."
+      },
+      {
+        "id": "web-5",
+        "concept": "Arrays",
+        "difficulty": "Intermediate",
+        "prompt": "In JavaScript, which operation creates a new array of transformed values?",
+        "options": [
+          "items.forEach(fn)",
+          "items.push(fn)",
+          "items.map(fn)",
+          "items.sort(fn)"
+        ],
+        "answer": 2,
+        "explanation": "map collects callback results. forEach returns undefined and sort modifies the array."
+      },
+      {
+        "id": "web-6",
+        "concept": "HTTP methods",
+        "difficulty": "Intermediate",
+        "prompt": "Which method is designed to replace a resource at a known URL with idempotent semantics?",
+        "options": [
+          "POST",
+          "CONNECT",
+          "GET",
+          "PUT"
+        ],
+        "answer": 3,
+        "explanation": "Repeated identical PUT requests are intended to have the same resource effect as one request."
+      },
+      {
+        "id": "web-7",
+        "concept": "Async code",
+        "difficulty": "Intermediate",
+        "prompt": "What is logged by console.log('A'); Promise.resolve().then(() => console.log('B')); console.log('C')?",
+        "options": [
+          "A C B",
+          "A B C",
+          "B A C",
+          "C B A"
+        ],
+        "answer": 0,
+        "explanation": "The promise reaction runs as a microtask after the current synchronous script finishes."
+      },
+      {
+        "id": "web-8",
+        "concept": "React state",
+        "difficulty": "Intermediate",
+        "prompt": "A React component stores an array in state. How should it append a new item when the update depends on prior state?",
+        "options": [
+          "items.push(item) only",
+          "setItems(items.push(item))",
+          "items = item",
+          "setItems(old => [...old, item])"
+        ],
+        "answer": 3,
+        "explanation": "The functional update uses the latest state and returns a new array. push returns the new length."
+      },
+      {
+        "id": "web-9",
+        "concept": "Closures",
+        "difficulty": "Challenge",
+        "prompt": "A standard for loop uses var i = 0 and runs while i < 3 with i++. Each iteration schedules a timer that later logs i. What three values appear?",
+        "options": [
+          "0 1 2",
+          "1 2 3",
+          "3 3 3",
+          "0 0 0"
+        ],
+        "answer": 2,
+        "explanation": "The callbacks share one var binding. The loop finishes before the timers run. A let binding would be distinct per iteration."
+      },
+      {
+        "id": "web-10",
+        "concept": "Events",
+        "difficulty": "Challenge",
+        "prompt": "A click on a child button bubbles to its parent. Which event property still refers to the original button in the parent listener, assuming the button itself was clicked?",
+        "options": [
+          "event.currentTarget",
+          "event.type",
+          "event.timeStamp",
+          "event.target"
+        ],
+        "answer": 3,
+        "explanation": "The target identifies where dispatch started. currentTarget identifies the element handling the event now."
+      }
+    ]
+  },
+  "aptitude": {
+    "label": "Quantitative aptitude",
+    "items": [
+      {
+        "id": "aptitude-1",
+        "concept": "Percentages",
+        "difficulty": "Foundation",
+        "prompt": "A student answers 36 of 45 questions correctly. What is the accuracy?",
+        "options": [
+          "75%",
+          "80%",
+          "85%",
+          "90%"
+        ],
+        "answer": 1,
+        "explanation": "Divide 36 by 45 to get 0.8, then multiply by 100."
+      },
+      {
+        "id": "aptitude-2",
+        "concept": "Ratios",
+        "difficulty": "Foundation",
+        "prompt": "A team splits 40 tasks in the ratio 3 to 5. How many go to the smaller share?",
+        "options": [
+          "20",
+          "24",
+          "25",
+          "15"
+        ],
+        "answer": 3,
+        "explanation": "Each of eight parts has five tasks. Three parts give 15."
+      },
+      {
+        "id": "aptitude-3",
+        "concept": "Averages",
+        "difficulty": "Foundation",
+        "prompt": "The average of 10, 16 and x is 15. What is x?",
+        "options": [
+          "19",
+          "15",
+          "17",
+          "21"
+        ],
+        "answer": 0,
+        "explanation": "The total must be 45. Subtract the known sum of 26."
+      },
+      {
+        "id": "aptitude-4",
+        "concept": "Speed",
+        "difficulty": "Foundation",
+        "prompt": "A train travels 150 km in 2.5 hours. What is its average speed?",
+        "options": [
+          "50 km/h",
+          "60 km/h",
+          "75 km/h",
+          "90 km/h"
+        ],
+        "answer": 1,
+        "explanation": "Average speed equals total distance divided by elapsed time."
+      },
+      {
+        "id": "aptitude-5",
+        "concept": "Work rates",
+        "difficulty": "Intermediate",
+        "prompt": "One worker finishes a task in 6 hours and another in 3 hours. At constant independent rates, how long together?",
+        "options": [
+          "2 hours",
+          "3 hours",
+          "4.5 hours",
+          "9 hours"
+        ],
+        "answer": 0,
+        "explanation": "Their combined hourly rate is 1/6 + 1/3 = 1/2 of the task."
+      },
+      {
+        "id": "aptitude-6",
+        "concept": "Probability",
+        "difficulty": "Intermediate",
+        "prompt": "A bag holds three blue and two red tokens. Two are drawn uniformly without replacement. What is the probability both are blue?",
+        "options": [
+          "3/10",
+          "9/25",
+          "3/5",
+          "1/5"
+        ],
+        "answer": 0,
+        "explanation": "The chance is 3/5 times 2/4. The second draw has fewer tokens available."
+      },
+      {
+        "id": "aptitude-7",
+        "concept": "Successive changes",
+        "difficulty": "Intermediate",
+        "prompt": "A price rises 20% and then falls 20%. What is the net change?",
+        "options": [
+          "No change",
+          "4% increase",
+          "8% decrease",
+          "4% decrease"
+        ],
+        "answer": 3,
+        "explanation": "Start at 100. The price rises to 120 and then falls by 24 to 96."
+      },
+      {
+        "id": "aptitude-8",
+        "concept": "Combinations",
+        "difficulty": "Intermediate",
+        "prompt": "How many distinct pairs can be selected from six students if order does not matter?",
+        "options": [
+          "30",
+          "15",
+          "12",
+          "36"
+        ],
+        "answer": 1,
+        "explanation": "There are 6 × 5 ordered picks. Divide by two because each pair appeared twice."
+      },
+      {
+        "id": "aptitude-9",
+        "concept": "Weighted averages",
+        "difficulty": "Challenge",
+        "prompt": "Ten students average 60 points and thirty average 80. What is the combined average?",
+        "options": [
+          "70",
+          "75",
+          "72",
+          "78"
+        ],
+        "answer": 1,
+        "explanation": "Add the weighted totals 600 and 2400. Divide 3000 by 40 students."
+      },
+      {
+        "id": "aptitude-10",
+        "concept": "Conditional probability",
+        "difficulty": "Challenge",
+        "prompt": "Two fair six-sided dice are rolled. Given the sum is 8, what is the probability at least one die shows 3?",
+        "options": [
+          "1/6",
+          "1/5",
+          "1/3",
+          "2/5"
+        ],
+        "answer": 3,
+        "explanation": "The ordered outcomes are (2,6), (3,5), (4,4), (5,3) and (6,2). Two satisfy the condition."
+      }
+    ]
+  },
+  "practice": {
+    "label": "Testing & teamwork",
+    "items": [
+      {
+        "id": "practice-1",
+        "concept": "Unit tests",
+        "difficulty": "Foundation",
+        "prompt": "Which test most directly isolates a function that calculates a discount?",
+        "options": [
+          "Run the entire checkout in a browser",
+          "Survey customers",
+          "Call the function with fixed inputs and compare outputs",
+          "Measure server load"
+        ],
+        "answer": 2,
+        "explanation": "A focused function test removes unrelated dependencies and pinpoints failures."
+      },
+      {
+        "id": "practice-2",
+        "concept": "Version control",
+        "difficulty": "Foundation",
+        "prompt": "Which Git command shows changes in the working tree relative to the staging area for tracked files?",
+        "options": [
+          "git log",
+          "git branch",
+          "git diff",
+          "git fetch"
+        ],
+        "answer": 2,
+        "explanation": "Plain git diff shows unstaged edits. Use git diff --cached for staged changes against HEAD."
+      },
+      {
+        "id": "practice-3",
+        "concept": "Behavioral answers",
+        "difficulty": "Foundation",
+        "prompt": "In the STAR structure for interview stories, what does the final R represent?",
+        "options": [
+          "Reason",
+          "Role",
+          "Result",
+          "Request"
+        ],
+        "answer": 2,
+        "explanation": "Finish with what changed because of your actions and how you know."
+      },
+      {
+        "id": "practice-4",
+        "concept": "Bug reports",
+        "difficulty": "Foundation",
+        "prompt": "A teammate cannot reproduce a defect. What addition makes the report most useful?",
+        "options": [
+          "A longer title only",
+          "A guess about who caused it",
+          "Exact steps, environment and expected versus observed result",
+          "The total number of users"
+        ],
+        "answer": 2,
+        "explanation": "Reproduction steps and environment let others repeat the observation and compare it with the intended behavior."
+      },
+      {
+        "id": "practice-5",
+        "concept": "Boundaries",
+        "difficulty": "Intermediate",
+        "prompt": "An input accepts integers from 1 through 100 inclusive. Which set checks both limits and their immediate invalid neighbors?",
+        "options": [
+          "1, 2, 99, 100",
+          "10, 20, 30, 40",
+          "0, 1, 100, 101",
+          "−1, 0, 101, 102"
+        ],
+        "answer": 2,
+        "explanation": "Each boundary needs an accepted value and a rejected value just outside it."
+      },
+      {
+        "id": "practice-6",
+        "concept": "Regression tests",
+        "difficulty": "Intermediate",
+        "prompt": "A rounding bug is fixed. Which test best protects against the same defect returning?",
+        "options": [
+          "A screenshot of the new code",
+          "A test that fails on the original case and passes after the fix",
+          "A test that ignores decimals",
+          "A test of the login page"
+        ],
+        "answer": 1,
+        "explanation": "Reproducing the original failure demonstrates the test can detect that defect."
+      },
+      {
+        "id": "practice-7",
+        "concept": "Project interviews",
+        "difficulty": "Intermediate",
+        "prompt": "You worked on one endpoint in a team project. Which answer most clearly identifies your own contribution?",
+        "options": [
+          "I implemented the search endpoint and tested empty queries",
+          "We built the whole platform",
+          "It used a modern stack",
+          "The team was very productive"
+        ],
+        "answer": 0,
+        "explanation": "A concrete action and a verification step separate individual work from the group outcome."
+      },
+      {
+        "id": "practice-8",
+        "concept": "Testing strategy",
+        "difficulty": "Intermediate",
+        "prompt": "A discount service passes unit tests but sends a field name the billing API rejects. Which test addresses the gap most directly?",
+        "options": [
+          "A faster unit test of arithmetic",
+          "A spelling check on documentation",
+          "A screen color comparison",
+          "A contract test against the expected billing schema"
+        ],
+        "answer": 3,
+        "explanation": "A contract test verifies that the producer and consumer agree on field names and types."
+      },
+      {
+        "id": "practice-9",
+        "concept": "Experiments",
+        "difficulty": "Challenge",
+        "prompt": "A team changes its cache and database index together. Latency falls. What test best isolates the cache effect?",
+        "options": [
+          "Compare two unrelated endpoints",
+          "Compare cache on and off with the same index and workload",
+          "Remove both changes together",
+          "Test only the fastest request"
+        ],
+        "answer": 1,
+        "explanation": "Holding other conditions fixed separates the cache contribution from the index change."
+      },
+      {
+        "id": "practice-10",
+        "concept": "Evidence",
+        "difficulty": "Challenge",
+        "prompt": "An interviewer asks for impact. You measured load time locally on one laptop. Which claim stays within the evidence?",
+        "options": [
+          "All customers saved a second",
+          "Production revenue rose by a third",
+          "Every device is faster now",
+          "In my local test the same page fell from 3 s to 2 s"
+        ],
+        "answer": 3,
+        "explanation": "State the environment, measurement and scope. A local test alone cannot establish a production-wide effect."
+      }
+    ]
+  }
+}

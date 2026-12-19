@@ -20,6 +20,7 @@ from pilot import PilotControl, context, register_pilot
 from target_jobs import register_target_jobs, interview_job_context
 from auth_recovery import register_recovery, reset_redirect
 from account_settings import register_account
+from core_practice import register_core
 
 
 load_dotenv()
@@ -73,13 +74,20 @@ def operation_error(error):
 
 from google import genai
 
-gemini_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"), http_options={"timeout": 60000, "retry_options": {"attempts": 1}})
+try:
+    gemini_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"), http_options={"timeout": 60000, "retry_options": {"attempts": 1}})
+except ValueError:
+    # Missing provider credentials must not prevent access to saved work or Core.
+    logger.warning("AI configuration unavailable. Core practice remains enabled.")
+    gemini_client = None
 
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 
 def provider_request(model, contents, config, attempts=3):
     """Retry only provider work. Each attempt is reserved and metered independently."""
+    if gemini_client is None:
+        raise HTTPException(503, "AI is unavailable. Use Core practice or try again later.")
     started = time.monotonic()
     for attempt in range(min(3, max(1, attempts))):
         try:
@@ -134,7 +142,7 @@ register_retention(app, supabase)
 @app.get('/health')
 def health():
     # Liveness only: the release checklist separately verifies storage and auth.
-    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1, 'phase': 4, 'resume_optional_quick': True, 'student_settings': True}
+    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1, 'phase': 5, 'core_bank': 1, 'resume_optional_quick': True, 'student_settings': True}
 
 
 # Cache the probe briefly so public status checks cannot fan out into storage.
@@ -1014,6 +1022,7 @@ from preparation_journey import register_preparation_settings
 register_preparation_settings(app, supabase, get_current_user_id, operation_error)
 
 register_recovery(app, pilot, lambda: new_supabase_client(flow_type="implicit"))
+register_core(app, supabase, get_current_user_id)
 register_account(app, supabase, get_current_user_id, pilot, lambda: new_supabase_client())
 register_pilot(app, pilot, get_current_user_id, operation_error)
 

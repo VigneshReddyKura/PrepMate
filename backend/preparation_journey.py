@@ -47,7 +47,9 @@ def read_settings(db, user):
 def register_preparation_settings(app, db, current_user, operation_error):
     @app.get('/preparation-settings')
     def get_settings(authorization: str = Header(None)):
-        return {'success': True, 'settings': read_settings(db, current_user(authorization))}
+        settings = read_settings(db, current_user(authorization))
+        settings.pop('core_history', None)
+        return {'success': True, 'settings': settings}
 
     @app.put('/preparation-settings')
     def save_settings(request: Setup, authorization: str = Header(None)):
@@ -61,10 +63,12 @@ def register_preparation_settings(app, db, current_user, operation_error):
                     settings[key] = current[key]
             if settings['pilot']:
                 settings['pilot_since'] = current.get('pilot_since') or datetime.now(timezone.utc).isoformat()
-            for key in ('research', 'college', 'college_since'):
+            for key in ('research', 'college', 'college_since', 'core_history'):
                 if key in current:
                     settings[key] = current[key]
-            return write_settings(db, user, current, settings, request.expected_version)
+            result = write_settings(db, user, current, settings, request.expected_version)
+            result['settings'].pop('core_history', None)
+            return result
         except Exception as error: return operation_error(error)
 
 
@@ -93,6 +97,7 @@ def role_link(path, role):
 
 def dashboard_journey(db, user, resume, plan, interviews, default_action):
     settings = read_settings(db, user)
+    settings.pop('core_history', None)
     goal = settings['target_role'] or ((plan or {}).get('roadmap_data') or {}).get('target_role') or (resume or {}).get('parsed_data', {}).get('target_role') or ''
     work = []
     ongoing = db.table('interview_sessions').select('id,created_at,completed,feedback').eq('user_id', user).eq(
