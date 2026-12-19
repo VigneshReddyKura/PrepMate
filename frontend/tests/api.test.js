@@ -141,3 +141,17 @@ test('a temporary dashboard 500 recovers once, without retrying mutations', asyn
   await assert.rejects(api.requestJSON('/dashboard-summary'),/Unavailable/)
   assert.equal(count,5)
 })
+
+test('parallel job and resume reads recover independently and PATCH is never replayed', async () => {
+  const {api} = await setup()
+  const calls = {}
+  globalThis.fetch = async (url, options) => {
+    const key = (options.method || 'GET') + new URL(url).pathname
+    calls[key] = (calls[key] || 0) + 1
+    return calls[key] === 1 ? response(500,{error:'Unavailable'}) : response(200,{success:true})
+  }
+  await Promise.all(['/target-jobs/test-id','/resumes','/preparation-resume','/progress-insights'].map(path => api.requestJSON(path)))
+  assert.deepEqual(Object.values(calls), [2,2,2,2])
+  await assert.rejects(api.requestJSON('/target-jobs/test-id',{method:'PATCH'}), /Unavailable/)
+  assert.equal(calls['PATCH/target-jobs/test-id'], 1)
+})
