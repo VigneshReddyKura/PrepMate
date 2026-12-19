@@ -55,6 +55,7 @@ export default function LandingPage() {
             <div className="flex flex-wrap items-center gap-5 mt-7 text-sm font-semibold">
               <Link to="/login?mode=signup" className="bg-teal-800 text-white rounded-lg px-5 py-3.5 hover:bg-teal-900">Start preparing →</Link>
               <Link to="/interview?mode=quick" className="text-teal-900 underline">Try 3 questions without a resume</Link>
+              <Link to="/core" className="text-teal-900 underline">Practise with free quizzes</Link>
               <a href="#example" className="text-teal-900 hover:underline">Explore a sample interview ↓</a>
             </div>
           </div>

@@ -96,6 +96,7 @@ export default function ProgressPage(){
   return <Layout><div className="max-w-5xl mx-auto space-y-5">
     <header><h1 className="font-bold text-2xl sm:text-3xl">Your progress</h1>
       <p className="text-gray-600 mt-2 text-sm">Review your week and choose what to practise next.</p></header>
+    <Link className="block rounded-xl p-4 text-sm bg-teal-50 text-teal-900 font-semibold" to="/core?tab=history">Core quiz history · Review answers and retry mistakes →</Link>
     {error && <p role="alert" className="text-red-700">{error} <button className="underline" onClick={()=>setReload(v=>v+1)}>Reload</button></p>}
     {!data && !error && <p role="status">Loading saved practice…</p>}
     {data && <>

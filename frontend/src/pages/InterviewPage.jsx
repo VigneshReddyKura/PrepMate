@@ -1,6 +1,6 @@
 import Usefulness from '../components/Usefulness'
 import { useState, useRef, useEffect } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import VoiceAnswer from '../components/VoiceAnswer'
 import Layout from '../components/Layout'
 import InterviewLearning from '../components/InterviewLearning'
@@ -157,6 +157,7 @@ export default function InterviewPage() {
       {stage === 'loading' && <p role="status">Loading your saved interview…</p>}
       {stage === 'load-error' && <button className={primary} onClick={() => setReload(n => n + 1)}>Retry loading</button>}
       {stage === 'setup' && <>
+        <Link className="block text-sm text-teal-800 underline" to="/core">Prefer a quiz? Core practice works without AI →</Link>
         {params.get('job') && params.get('excerpt') && <p className="text-sm rounded-xl bg-indigo-50 text-indigo-800 p-4">This interview will focus on the saved job requirement you selected, using the resume from that comparison.</p>}
         <form className="rounded-xl border border-gray-200 bg-white p-6 space-y-5 max-w-xl" onSubmit={event => { event.preventDefault(); act('start') }}>
           <div><label htmlFor="target-role" className="block text-sm font-medium mb-2">Target role</label>

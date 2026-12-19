@@ -1,0 +1,130 @@
+import { beforeEach,afterEach,expect,test,vi } from 'vitest'
+import { cleanup,fireEvent,render,screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import CorePage from '../src/pages/CorePage'
+import { accuracy, coreKey, dailyQuestions, readQuiz, sample } from '../src/core'
+import { clearMyDrafts } from '../src/studentSession'
+
+const tokenFor=sub=>'a.'+btoa(JSON.stringify({sub}))+'.b'
+const token=tokenFor('alice')
+const questions=Array.from({length:10},(_,i)=>({
+  id:'q'+i,topic:'t'+(i%5),difficulty:i<5?'Foundation':'Challenge',concept:'Concept '+i,
+  prompt:'Prompt '+i,options:['Alpha','Beta','Gamma','Delta']
+}))
+const bank=Object.fromEntries(questions.map(q=>[q.id,q]))
+const topics=Object.fromEntries(questions.map(q=>[q.topic,'Topic '+q.topic]))
+const mount=(path='/core')=>render(<MemoryRouter initialEntries={[path]}><CorePage/></MemoryRouter>)
+const click=name=>fireEvent.click(screen.getByRole('button',{name}))
+let submissions,history,fail
+beforeEach(()=>{
+  localStorage.setItem('access_token',token)
+  submissions=[]
+  history=[]
+  fail=false
+  vi.stubGlobal('fetch',vi.fn(async(url,options)=>{
+    const path=new URL(url).pathname
+    const response=data=>new Response(JSON.stringify({success:true,...data}))
+    if(path==='/core')return response({questions,topics,version:1,limit:100,history})
+    if(path.startsWith('/core/reference/'))return response({answer:0,explanation:'Reference text'})
+    if(path==='/core/attempts'){
+      const body=JSON.parse(options.body)
+      submissions.push(body)
+      if(fail)return new Response(JSON.stringify({success:false,error:'Unavailable'}),{status:503})
+      const result={...body,correct:body.choices.filter(i=>i===0).length,completed_at:new Date().toISOString(),
+        solutions:body.questions.map(id=>({id,answer:0,explanation:'Feedback '+id}))}
+      history.unshift(result)
+      return response({result})
+    }
+    if(path.startsWith('/core/attempts/'))return response({result:history[0]})
+    throw Error('Unexpected request '+path)
+  }))
+})
+afterEach(()=>{cleanup();localStorage.clear();vi.unstubAllGlobals()})
+
+test('daily mix is stable, uses five topics and samples without replacement',()=>{
+  const today=new Date(2026,11,20)
+  const set=dailyQuestions(questions,today)
+  expect(set).toEqual(dailyQuestions(questions,today))
+  expect(new Set(set.map(id=>bank[id].topic)).size).toBe(5)
+  expect(new Set(sample(questions,10)).size).toBe(10)
+  expect(accuracy([{correct:1,questions:['q1']},{correct:1,questions:['q1','q2','q3']}])).toBe('50%')
+})
+
+test('draft validation isolates accounts and logout cleans only this student',()=>{
+  const key=coreKey(token)
+  const other=coreKey(tokenFor('bob'))
+  const draft={id:crypto.randomUUID(),version:1,index:0,questions:['q0'],choices:[0]}
+  localStorage.setItem(key,JSON.stringify(draft))
+  expect(readQuiz(localStorage,key,bank,1)).toEqual(draft)
+  expect(readQuiz(localStorage,other,bank,1)).toBeNull()
+  expect(readQuiz(localStorage,key,bank,2)).toBeNull()
+  localStorage.setItem(other,'bad')
+  expect(readQuiz(localStorage,other,bank,1)).toBeNull()
+  clearMyDrafts(token,[localStorage])
+  expect(localStorage.getItem(key)).toBeNull()
+  expect(localStorage.getItem(other)).toBe('bad')
+})
+
+test('study filters and reference answers never create attempts',async()=>{
+  mount()
+  await screen.findByText('Build a quiz')
+  click('Question bank')
+  fireEvent.change(screen.getByLabelText('Search questions or concepts'),{target:{value:'concept 7'}})
+  screen.getByText('Prompt 7')
+  expect(screen.queryByText('Prompt 1')).toBeNull()
+  click('Show answer')
+  await screen.findByText('Reference text')
+  click('Hide answer')
+  expect(screen.queryByText('Reference text')).toBeNull()
+  expect(submissions).toHaveLength(0)
+})
+
+test('pause, reload, failed save, retry, history review and mistakes only',async()=>{
+  mount()
+  await screen.findByText('Build a quiz')
+  fireEvent.change(screen.getByLabelText('Topic'),{target:{value:'t1'}})
+  click('Start quiz · 2 questions')
+  fireEvent.click(screen.getByLabelText('Beta'))
+  click('Next question')
+  click('Pause quiz')
+  cleanup()
+  mount()
+  await screen.findByText('Resume quiz')
+  click('Resume quiz')
+  fireEvent.click(screen.getByLabelText('Alpha'))
+  fail=true
+  click('Submit quiz')
+  await screen.findByText(/Unavailable/)
+  expect(submissions).toHaveLength(1)
+  fail=false
+  click('Submit quiz')
+  await screen.findByText('Quiz review')
+  expect(submissions[0]).toEqual(submissions[1])
+  expect(localStorage.getItem(coreKey(token))).toBeNull()
+  cleanup()
+  mount('/core?tab=history')
+  await screen.findByText('Quiz history')
+  click(/Review →/)
+  await screen.findByText('Retry mistakes (1)')
+  click('Retry mistakes (1)')
+  screen.getByText(bank[submissions[0].questions[0]].prompt)
+  expect(screen.getByLabelText('Beta').checked).toBe(false)
+  fireEvent.click(screen.getByLabelText('Alpha'))
+  click('Submit quiz')
+  await screen.findByText('100%')
+  expect(submissions[2].id).not.toBe(submissions[0].id)
+})
+
+test('daily quiz requires all answers and discarding requires confirmation',async()=>{
+  mount()
+  await screen.findByText('Build a quiz')
+  click(/Start daily quiz/)
+  click('Question 5, unanswered')
+  click('Go to unanswered')
+  screen.getByText(/Question 1 of 5/)
+  click('Pause quiz')
+  click('Discard quiz')
+  click('Confirm discard of unsent answers')
+  expect(localStorage.getItem(coreKey(token))).toBeNull()
+  expect(submissions).toHaveLength(0)
+})

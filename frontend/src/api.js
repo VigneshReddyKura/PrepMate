@@ -132,7 +132,7 @@ export async function requestJSON(path, options = {}) {
     const generation = sessionGeneration
     response = await apiFetch(`${API_URL}${path}`, options)
     // One retry for read-only views that depend on storage. Never replay writes.
-    const retryable = /^\/(dashboard-summary|placement-research|progress-insights|resumes|preparation-resume|target-jobs(?:\/[\w-]+)?|interviews(?:\/[\w-]+)?)$/.test(path)
+    const retryable = /^\/(core(?:\/(?:attempts|reference)\/[\w-]+)?|dashboard-summary|placement-research|progress-insights|resumes|preparation-resume|target-jobs(?:\/[\w-]+)?|interviews(?:\/[\w-]+)?)$/.test(path)
     if (retryable && (options.method || 'GET') === 'GET' &&
         [500, 502, 503, 504].includes(response.status)) {
       await new Promise(resolve => setTimeout(resolve, 300))
