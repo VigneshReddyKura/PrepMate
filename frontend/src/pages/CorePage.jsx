@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import CareerPaths from '../components/CareerPaths'
 import LearningPlan, { Recommendation } from '../components/LearningPlan'
 import Layout from '../components/Layout'
 import { requestJSON } from '../api'
@@ -10,7 +11,7 @@ const card='bg-white rounded-2xl border border-stone-200 p-5 sm:p-6 space-y-4'
 const primary='bg-indigo-700 text-white font-semibold px-5 py-3 rounded-xl hover:bg-indigo-800 disabled:opacity-50'
 const secondary='border border-stone-300 bg-white rounded-xl px-4 py-3 font-medium hover:bg-stone-50 disabled:opacity-50'
 const field='block w-full min-w-0 rounded-lg p-2.5 border border-stone-300 bg-white mt-1'
-const tabs=['Practice','Learning plan','Question bank','History']
+const tabs=['Practice','Learning plan','Career paths','Question bank','History']
 const percent=row=>Math.round(100*row.correct/row.questions.length)+'%'
 
 function Reference({question,solution,choice}) {
@@ -77,11 +78,11 @@ function Quiz({draft,bank,topics,save,submit,busy,pause}){
   </section>
 }
 
-function Review({row,bank,topics,start,close,reserved,learning,open}){
+function Review({row,bank,topics,start,close,reserved,learning,open,fromPath}){
   const missed=row.questions.filter((id,i)=>row.choices[i]!==row.solutions[i].answer)
   return <section className="space-y-4">
     <div className={card}>
-      <div className="flex flex-wrap justify-between gap-4"><h2 className="text-xl font-semibold">Quiz review</h2><button className="text-indigo-700 underline" onClick={close}>Back to practice</button></div>
+      <div className="flex flex-wrap justify-between gap-4"><h2 className="text-xl font-semibold">Quiz review</h2><button className="text-indigo-700 underline" onClick={close}>{fromPath?'Back to career path':'Back to practice'}</button></div>
       <p className="text-4xl font-bold text-teal-800">{percent(row)}</p>
       <p>{row.correct} of {row.questions.length} correct · {formatSavedDateTime(row.completed_at)}</p>
       {learning && <button className="font-semibold text-indigo-700 underline text-left" onClick={open}>Open learning plan · {learning.due.length} due now</button>}
@@ -106,7 +107,9 @@ function Review({row,bank,topics,start,close,reserved,learning,open}){
 
 function Workspace({data}){
   const [params]=useSearchParams()
-  const [tab,setTab]=useState(params.get('tab')==='history'?'History':params.get('tab')==='plan'&&data.learning?'Learning plan':'Practice')
+  const [curriculum,setCurriculum]=useState(data.curriculum)
+  const [drafts,setDrafts]=useState({})
+  const [tab,setTab]=useState(params.get('tab')==='paths' && data.curriculum?'Career paths':params.get('tab')==='history'?'History':params.get('tab')==='plan'&&data.learning?'Learning plan':'Practice')
   const [topic,setTopic]=useState('')
   const [difficulty,setDifficulty]=useState('')
   const [count,setCount]=useState(5)
@@ -150,6 +153,7 @@ function Workspace({data}){
       if(current===revision.current){
         setLearning(next.learning)
         setHistory(next.history)
+        setCurriculum(next.curriculum)
       }
     }catch(e){if(current===revision.current)setError(e.message)}
     finally{if(current===revision.current)setRefreshing(false)}
@@ -198,11 +202,13 @@ function Workspace({data}){
     {error && <p role="alert" className="rounded-lg bg-red-50 text-red-800 p-4">{error} {playing && 'Your answers are still here. Try submitting again.'}</p>}
     {localError && <p role="alert">Device storage is unavailable. Keep this page open until you submit.</p>}
     {playing ? <Quiz {...{draft,bank,topics,save,busy}} submit={()=>send()} pause={()=>{setPlaying(false);setTab('Practice');jump()}}/> :
-    result ? <Review {...{bank,topics,start,learning,open}} reserved={!!draft} row={result} close={()=>{setTab('Practice');setResult(null);jump()}}/> :
+    result ? <Review {...{bank,topics,start,learning,open}} reserved={!!draft} row={result} close={()=>{if(tab!=='Career paths')setTab('Practice');setResult(null);jump()}} fromPath={tab==='Career paths'}/> :
     <>
       <div role="group" aria-label="Core tools" className="flex flex-wrap gap-2">
-        {tabs.filter(label=>learning||label!=='Learning plan').map(label=><button key={label} disabled={busy} aria-pressed={label===tab} onClick={()=>{setTab(label);setDiscard(false);setError('')}} className={'px-3 py-2 rounded-lg font-semibold '+(label===tab?'bg-teal-900 text-white':'text-gray-700 hover:bg-gray-200')}>{label}</button>)}
+        {tabs.filter(label=>(learning||label!=='Learning plan')&&(curriculum||label!=='Career paths')).map(label=><button key={label} disabled={busy||refreshing} aria-pressed={label===tab} onClick={()=>{setTab(label);setDiscard(false);setError('')}} className={'px-3 py-2 rounded-lg font-semibold '+(label===tab?'bg-teal-900 text-white':'text-gray-700 hover:bg-gray-200')}>{label}</button>)}
       </div>
+      {tab==='Career paths' && curriculum && <CareerPaths {...{curriculum,learning,topics,bank,drafts,setDrafts,busy,setBusy}}
+        update={setCurriculum} start={draft?null:start}/>}
       {tab==='Learning plan' && learning && <LearningPlan {...{learning,bank,topics,refresh,refreshing}} start={draft?null:start} resume={()=>{setPlaying(true);jump()}}/>}
       {tab==='Practice' && learning && !draft && <Recommendation {...{learning,bank,topics,start,open}}/>}
       {tab==='Practice' && (draft ?

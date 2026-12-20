@@ -49,7 +49,7 @@ export default function AccountPage(){
     <h1 className="text-2xl font-semibold">Account & privacy</h1>
     <section className={card}>
       <h2 className="text-lg font-semibold">Your saved work</h2>
-      <p>Download a JSON copy of your profile, preferences, resumes, plans, Core quiz history and learning records, practice sessions, jobs, cover letters and feedback reports. This includes private text. Save it on a device you trust.</p>
+      <p>Download a JSON copy of your profile, preferences, resumes, plans, Core quiz history, learning records, career path and passed coding exercises, practice sessions, jobs, cover letters and feedback reports. This includes private text. Save it on a device you trust.</p>
       <button disabled={busy} className="bg-indigo-700 text-white font-semibold px-4 py-3 rounded-lg" onClick={download}>Download my work</button>
       <p>On shared computers, use the draft cleanup switch above Log Out and close all PrepMate tabs. Downloads stay on the device.</p>
       <div className="flex gap-4 flex-wrap text-indigo-700 underline"><Link to="/privacy">Data and privacy</Link><Link to="/research">Survey and college pilot</Link><Link to="/feedback?feature=account">Account support</Link></div>

@@ -104,6 +104,10 @@ export default function Dashboard() {
         [data.core_learning.due+' due now',data.core_learning.repeated+' repeated mistakes',data.core_learning.recommended?'Next set of '+data.core_learning.recommended:'Caught up'].join(' · ') :
         'Try a short quiz or study by topic. Get explained answers without using AI credits.'}</span>
     </Link>
+    {data?.core_learning && <Link to="/core?tab=paths" className="block rounded-2xl border border-indigo-200 p-5 text-indigo-950 hover:bg-indigo-50">
+      <span className="font-semibold">Career paths and coding exercises</span>
+      <span className="block text-sm mt-1">Practise software engineering, data analysis or QA automation with quizzes and Python exercises.</span>
+    </Link>}
     {notice && <p role="status" className="rounded-xl bg-indigo-50 text-indigo-800 p-4 text-sm">{notice}</p>}
     {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4"><p className="text-red-700 text-sm">{error}</p><button onClick={() => setAttempt(a => a + 1)} className="mt-2 text-sm text-red-800 underline">Try again</button></div>}
     {!data && !error ? <div role="status" className="h-64 rounded-2xl bg-gray-100 animate-pulse"><span className="sr-only">Loading your preparation</span></div> : data && <>
