@@ -108,6 +108,10 @@ export default function Dashboard() {
       <span className="font-semibold">Career paths and coding exercises</span>
       <span className="block text-sm mt-1">Practise software engineering, data analysis or QA automation with quizzes and Python exercises.</span>
     </Link>}
+    {data?.core_learning && <Link to="/core?tab=mocks" className="block rounded-2xl bg-teal-950 text-white p-5 hover:bg-teal-900">
+      <span className="font-semibold">Timed placement mocks</span>
+      <span className="block text-sm mt-1">Choose a track, answer 10 questions in 10 minutes and compare scores.</span>
+    </Link>}
     {notice && <p role="status" className="rounded-xl bg-indigo-50 text-indigo-800 p-4 text-sm">{notice}</p>}
     {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4"><p className="text-red-700 text-sm">{error}</p><button onClick={() => setAttempt(a => a + 1)} className="mt-2 text-sm text-red-800 underline">Try again</button></div>}
     {!data && !error ? <div role="status" className="h-64 rounded-2xl bg-gray-100 animate-pulse"><span className="sr-only">Loading your preparation</span></div> : data && <>

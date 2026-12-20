@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import TimedMocks from '../components/TimedMocks'
 import CareerPaths from '../components/CareerPaths'
 import LearningPlan, { Recommendation } from '../components/LearningPlan'
 import Layout from '../components/Layout'
@@ -11,7 +12,7 @@ const card='bg-white rounded-2xl border border-stone-200 p-5 sm:p-6 space-y-4'
 const primary='bg-indigo-700 text-white font-semibold px-5 py-3 rounded-xl hover:bg-indigo-800 disabled:opacity-50'
 const secondary='border border-stone-300 bg-white rounded-xl px-4 py-3 font-medium hover:bg-stone-50 disabled:opacity-50'
 const field='block w-full min-w-0 rounded-lg p-2.5 border border-stone-300 bg-white mt-1'
-const tabs=['Practice','Learning plan','Career paths','Question bank','History']
+const tabs=['Practice','Learning plan','Career paths','Timed mocks','Question bank','History']
 const percent=row=>Math.round(100*row.correct/row.questions.length)+'%'
 
 function Reference({question,solution,choice}) {
@@ -109,7 +110,8 @@ function Workspace({data}){
   const [params]=useSearchParams()
   const [curriculum,setCurriculum]=useState(data.curriculum)
   const [drafts,setDrafts]=useState({})
-  const [tab,setTab]=useState(params.get('tab')==='paths' && data.curriculum?'Career paths':params.get('tab')==='history'?'History':params.get('tab')==='plan'&&data.learning?'Learning plan':'Practice')
+  const [mockActive,setMockActive]=useState(data.mocks?.active)
+  const [tab,setTab]=useState(params.get('tab')==='mocks' && data.mocks?'Timed mocks':params.get('tab')==='paths' && data.curriculum?'Career paths':params.get('tab')==='history'?'History':params.get('tab')==='plan'&&data.learning?'Learning plan':'Practice')
   const [topic,setTopic]=useState('')
   const [difficulty,setDifficulty]=useState('')
   const [count,setCount]=useState(5)
@@ -205,8 +207,10 @@ function Workspace({data}){
     result ? <Review {...{bank,topics,start,learning,open}} reserved={!!draft} row={result} close={()=>{if(tab!=='Career paths')setTab('Practice');setResult(null);jump()}} fromPath={tab==='Career paths'}/> :
     <>
       <div role="group" aria-label="Core tools" className="flex flex-wrap gap-2">
-        {tabs.filter(label=>(learning||label!=='Learning plan')&&(curriculum||label!=='Career paths')).map(label=><button key={label} disabled={busy||refreshing} aria-pressed={label===tab} onClick={()=>{setTab(label);setDiscard(false);setError('')}} className={'px-3 py-2 rounded-lg font-semibold '+(label===tab?'bg-teal-900 text-white':'text-gray-700 hover:bg-gray-200')}>{label}</button>)}
+        {tabs.filter(label=>(learning||label!=='Learning plan')&&(curriculum||label!=='Career paths')&&(data.mocks||label!=='Timed mocks')).map(label=><button key={label} disabled={busy||refreshing} aria-pressed={label===tab} onClick={()=>{setTab(label);setDiscard(false);setError('')}} className={'px-3 py-2 rounded-lg font-semibold '+(label===tab?'bg-teal-900 text-white':'text-gray-700 hover:bg-gray-200')}>{label}</button>)}
       </div>
+      {tab==='Timed mocks' && data.mocks && <TimedMocks {...{topics,bank,busy,setBusy,setMockActive}} start={draft?null:start}/>}
+      {mockActive && tab!=='Timed mocks' && <button disabled={busy} className={secondary} onClick={()=>setTab('Timed mocks')}>Resume timed mock or view result</button>}
       {tab==='Career paths' && curriculum && <CareerPaths {...{curriculum,learning,topics,bank,drafts,setDrafts,busy,setBusy}}
         update={setCurriculum} start={draft?null:start}/>}
       {tab==='Learning plan' && learning && <LearningPlan {...{learning,bank,topics,refresh,refreshing}} start={draft?null:start} resume={()=>{setPlaying(true);jump()}}/>}

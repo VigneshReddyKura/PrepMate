@@ -84,11 +84,11 @@ export default function CareerPaths({curriculum, update, learning, topics, bank,
     </div>
     {!start && <p>Resume or discard your paused quiz in Practice before starting a new quiz. Coding exercises are still available.</p>}
     {!active && error && <p role="alert">{error}</p>}
-    {steps.map(({key,quiz,correct,done},i)=><article key={key} className={'bg-white p-5 rounded-2xl border '+(next?.key===key?'border-teal-500':'border-stone-200')}>
-      <h3 className="text-lg font-semibold">{i+1}. {topics[key]} {done && '✓'}</h3>
-      <p className="mt-1 text-gray-600">{correct} correct · {labs[key].title} {passed.includes(key)?'· Passed':''}</p>
+    {[...steps,...(curriculum.extra?.[selected]||[]).map(key=>({key}))].map(({key,quiz,correct,done},i)=><article key={key} className={'bg-white p-5 rounded-2xl border '+(next?.key===key?'border-teal-500':'border-stone-200')}>
+      <h3 className="text-lg font-semibold">{quiz ? (i+1)+'. '+topics[key] : 'Bonus exercise'} {done && '✓'}</h3>
+      <p className="mt-1 text-gray-600">{quiz ? correct+' correct' : 'Optional'} · {labs[key].title} {passed.includes(key)?'· Passed':''}</p>
       <div className="flex flex-wrap gap-2 mt-4">
-        {start && <button disabled={busy} className={action+'bg-teal-800 text-white'} onClick={()=>start(quiz)}>Quiz · {topics[key]}</button>}
+        {start && quiz && <button disabled={busy} className={action+'bg-teal-800 text-white'} onClick={()=>start(quiz)}>Quiz · {topics[key]}</button>}
         <button disabled={busy} aria-expanded={active===key} className={action+'text-indigo-800 bg-indigo-50'} onClick={()=>open(active===key?'':key)}>
           {active===key?'Close exercise':'Code · '+labs[key].title}
         </button>

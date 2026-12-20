@@ -100,6 +100,7 @@ export default function ProgressPage(){
     {error && <p role="alert" className="text-red-700">{error} <button className="underline" onClick={()=>setReload(v=>v+1)}>Reload</button></p>}
     {!data && !error && <p role="status">Loading saved practice…</p>}
     {data && <>
+      {data.core_learning && <Link className="block rounded-xl p-4 text-sm font-semibold bg-teal-950 text-white" to="/core?tab=mocks">Compare timed mock scores and review missed questions</Link>}
       {data.core_learning && <Link className="block rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-950" to="/core?tab=plan">
         <strong>Topic mastery &amp; revision →</strong>
         <span className="block mt-1">{data.core_learning.seen} questions explored · {data.core_learning.due} due for review · {data.core_learning.repeated} repeated mistakes</span>
