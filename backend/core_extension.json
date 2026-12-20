@@ -1,0 +1,582 @@
+{
+  "tracing": {
+    "label": "Program tracing",
+    "items": [
+      {
+        "id": "tracing-1",
+        "concept": "Loop totals",
+        "difficulty": "Foundation",
+        "prompt": "Starting at 2, add each value in [3, 0, 4]. What is the final total?",
+        "options": [
+          "7",
+          "5",
+          "9",
+          "11"
+        ],
+        "answer": 2,
+        "explanation": "The initial accumulator counts too. 2 + 3 + 0 + 4 gives 9."
+      },
+      {
+        "id": "tracing-2",
+        "concept": "Branch order",
+        "difficulty": "Foundation",
+        "prompt": "For x = 8, if x > 5 returns 1, elif x > 7 returns 2, else returns 3. What is returned?",
+        "options": [
+          "1",
+          "2",
+          "3",
+          "0"
+        ],
+        "answer": 0,
+        "explanation": "The first condition is true, so the second is never reached."
+      },
+      {
+        "id": "tracing-3",
+        "concept": "Counters",
+        "difficulty": "Foundation",
+        "prompt": "How many values in [2, -3, 0, 4, -1] satisfy x >= 0?",
+        "options": [
+          "2",
+          "4",
+          "5",
+          "3"
+        ],
+        "answer": 3,
+        "explanation": "Zero qualifies alongside both positive numbers."
+      },
+      {
+        "id": "tracing-4",
+        "concept": "Remainders",
+        "difficulty": "Foundation",
+        "prompt": "A loop sums x % 2 for x in [1, 2, 5, 8, 9]. What is the sum?",
+        "options": [
+          "2",
+          "3",
+          "25",
+          "5"
+        ],
+        "answer": 1,
+        "explanation": "Each odd value contributes one and each even value contributes zero."
+      },
+      {
+        "id": "tracing-5",
+        "concept": "Running maximum",
+        "difficulty": "Intermediate",
+        "prompt": "An algorithm starts best at 0 and replaces it only with larger values. What does it report for [-9, -2, -5]?",
+        "options": [
+          "-2",
+          "0",
+          "-9",
+          "-5"
+        ],
+        "answer": 1,
+        "explanation": "No negative value beats zero. Start at the first item for a true maximum."
+      },
+      {
+        "id": "tracing-6",
+        "concept": "Early exit",
+        "difficulty": "Intermediate",
+        "prompt": "A loop adds values from [4, 2, 0, 7] until the first zero, then stops. What is the sum?",
+        "options": [
+          "13",
+          "4",
+          "0",
+          "6"
+        ],
+        "answer": 3,
+        "explanation": "Only 4 and 2 are processed before the stop signal."
+      },
+      {
+        "id": "tracing-7",
+        "concept": "Updates",
+        "difficulty": "Intermediate",
+        "prompt": "In Python, a, b = 2, 3 then a, b = b, a + b. What is a * b?",
+        "options": [
+          "15",
+          "10",
+          "18",
+          "6"
+        ],
+        "answer": 0,
+        "explanation": "Both right-hand expressions use the old values. The pair becomes 3 and 5."
+      },
+      {
+        "id": "tracing-8",
+        "concept": "Nested loops",
+        "difficulty": "Intermediate",
+        "prompt": "For each i in range(4), the inner loop runs i times. How many inner iterations occur?",
+        "options": [
+          "4",
+          "10",
+          "6",
+          "16"
+        ],
+        "answer": 2,
+        "explanation": "The inner counts are zero, one, two and three."
+      },
+      {
+        "id": "tracing-9",
+        "concept": "State transitions",
+        "difficulty": "Challenge",
+        "prompt": "A flag starts false. For each of [3, 4, 6, 9, 10], toggle it if even, then count one if true. What count results?",
+        "options": [
+          "2",
+          "3",
+          "4",
+          "1"
+        ],
+        "answer": 0,
+        "explanation": "The states after each value are false, true, false, false and true."
+      },
+      {
+        "id": "tracing-10",
+        "concept": "Prefix sums",
+        "difficulty": "Challenge",
+        "prompt": "Starting from zero, add each of [3, -5, 4, 1] to a running total and sum those four running totals. What is produced?",
+        "options": [
+          "3",
+          "5",
+          "8",
+          "6"
+        ],
+        "answer": 3,
+        "explanation": "The totals are 3, -2, 2 and 3. Their sum is 6."
+      }
+    ]
+  },
+  "metrics": {
+    "label": "Data analysis",
+    "items": [
+      {
+        "id": "metrics-1",
+        "concept": "Mean",
+        "difficulty": "Foundation",
+        "prompt": "Three requests took 20, 40 and 90 ms. What was the mean in ms?",
+        "options": [
+          "40",
+          "60",
+          "50",
+          "75"
+        ],
+        "answer": 2,
+        "explanation": "Divide the total of 150 ms by three requests."
+      },
+      {
+        "id": "metrics-2",
+        "concept": "Median",
+        "difficulty": "Foundation",
+        "prompt": "What is the median of the sample [2, 50, 4, 8]?",
+        "options": [
+          "4",
+          "8",
+          "16",
+          "6"
+        ],
+        "answer": 3,
+        "explanation": "Sort first, then average the middle values 4 and 8."
+      },
+      {
+        "id": "metrics-3",
+        "concept": "Conversion",
+        "difficulty": "Foundation",
+        "prompt": "Of 240 visitors, 36 signed up. What percentage converted?",
+        "options": [
+          "12",
+          "15",
+          "18",
+          "20"
+        ],
+        "answer": 1,
+        "explanation": "Divide signups by visitors and multiply by 100."
+      },
+      {
+        "id": "metrics-4",
+        "concept": "Missing data",
+        "difficulty": "Foundation",
+        "prompt": "Only recorded ratings count. What is the average of [4, missing, 2, 0]?",
+        "options": [
+          "2",
+          "3",
+          "1.5",
+          "4"
+        ],
+        "answer": 0,
+        "explanation": "Exclude the missing record but keep the observed zero. Divide 6 by 3."
+      },
+      {
+        "id": "metrics-5",
+        "concept": "Weighted mean",
+        "difficulty": "Intermediate",
+        "prompt": "One group of 10 averages 80 and another of 30 averages 60. What is the overall mean?",
+        "options": [
+          "65",
+          "70",
+          "75",
+          "60"
+        ],
+        "answer": 0,
+        "explanation": "The total is 800 + 1800 across 40 students."
+      },
+      {
+        "id": "metrics-6",
+        "concept": "Relative growth",
+        "difficulty": "Intermediate",
+        "prompt": "A rate rises from 20% to 25%. What is the relative increase in percent?",
+        "options": [
+          "5",
+          "25",
+          "20",
+          "125"
+        ],
+        "answer": 1,
+        "explanation": "The five percentage point change is one quarter of the original rate."
+      },
+      {
+        "id": "metrics-7",
+        "concept": "Precision",
+        "difficulty": "Intermediate",
+        "prompt": "An alert flags 16 incidents and 12 are real. Four other real incidents were missed. What is precision in percent?",
+        "options": [
+          "60",
+          "80",
+          "75",
+          "50"
+        ],
+        "answer": 2,
+        "explanation": "Precision uses confirmed alerts divided by all alerts, so 12 over 16."
+      },
+      {
+        "id": "metrics-8",
+        "concept": "Moving average",
+        "difficulty": "Intermediate",
+        "prompt": "For [8, 5, 2, 11, 5], what is the final trailing three-value average?",
+        "options": [
+          "5",
+          "7",
+          "8",
+          "6"
+        ],
+        "answer": 3,
+        "explanation": "Only the last three values contribute. Their sum is 18."
+      },
+      {
+        "id": "metrics-9",
+        "concept": "Percentiles",
+        "difficulty": "Challenge",
+        "prompt": "For 12 sorted values 2, 4, 6, …, 24, what is the nearest-rank 90th percentile using ceil(0.9 × n) and one-based ranks?",
+        "options": [
+          "20",
+          "24",
+          "21",
+          "22"
+        ],
+        "answer": 3,
+        "explanation": "Round 10.8 up to rank 11. The eleventh value is 22."
+      },
+      {
+        "id": "metrics-10",
+        "concept": "Combining rates",
+        "difficulty": "Challenge",
+        "prompt": "Group A converts 8 of 10 and group B converts 18 of 90. What percent of all visitors convert?",
+        "options": [
+          "50",
+          "26",
+          "36",
+          "20"
+        ],
+        "answer": 1,
+        "explanation": "Combine numerators and denominators before dividing. There are 26 conversions in 100 visits."
+      }
+    ]
+  },
+  "testing": {
+    "label": "Test design",
+    "items": [
+      {
+        "id": "testing-1",
+        "concept": "Bounds",
+        "difficulty": "Foundation",
+        "prompt": "For valid ages 18 through 60 inclusive, how many of [17, 18, 59, 60, 61] should pass?",
+        "options": [
+          "2",
+          "4",
+          "3",
+          "5"
+        ],
+        "answer": 2,
+        "explanation": "Both endpoints pass, along with the interior value 59."
+      },
+      {
+        "id": "testing-2",
+        "concept": "Test matrix",
+        "difficulty": "Foundation",
+        "prompt": "Test three browsers at two screen widths. How many distinct browser-width pairs exist?",
+        "options": [
+          "6",
+          "5",
+          "9",
+          "3"
+        ],
+        "answer": 0,
+        "explanation": "Each browser needs two runs, giving three times two."
+      },
+      {
+        "id": "testing-3",
+        "concept": "Retries",
+        "difficulty": "Foundation",
+        "prompt": "An operation allows three retries after the initial attempt. How many calls occur if all fail?",
+        "options": [
+          "3",
+          "2",
+          "5",
+          "4"
+        ],
+        "answer": 3,
+        "explanation": "The initial call is separate from the three retries."
+      },
+      {
+        "id": "testing-4",
+        "concept": "Coverage",
+        "difficulty": "Foundation",
+        "prompt": "A suite executes 45 of 60 executable lines. What is line coverage in percent?",
+        "options": [
+          "60",
+          "45",
+          "75",
+          "80"
+        ],
+        "answer": 2,
+        "explanation": "Executed lines divided by executable lines gives 45 over 60."
+      },
+      {
+        "id": "testing-5",
+        "concept": "Overlapping suites",
+        "difficulty": "Intermediate",
+        "prompt": "A smoke suite covers 12 cases and regression covers 20. Five cases appear in both. How many distinct cases are covered?",
+        "options": [
+          "32",
+          "22",
+          "25",
+          "27"
+        ],
+        "answer": 3,
+        "explanation": "Subtract the five shared cases once to avoid counting them twice."
+      },
+      {
+        "id": "testing-6",
+        "concept": "Invalid combinations",
+        "difficulty": "Intermediate",
+        "prompt": "For 3 roles, 4 actions and 2 regions, one role cannot use one action in either region. How many valid combinations remain?",
+        "options": [
+          "23",
+          "22",
+          "20",
+          "18"
+        ],
+        "answer": 1,
+        "explanation": "There are 24 combinations before excluding two invalid triples."
+      },
+      {
+        "id": "testing-7",
+        "concept": "Timeout boundary",
+        "difficulty": "Intermediate",
+        "prompt": "A request times out at elapsed >= 500 ms. How many of [498, 499, 500, 501, 600] time out?",
+        "options": [
+          "2",
+          "3",
+          "4",
+          "1"
+        ],
+        "answer": 1,
+        "explanation": "Equality triggers the timeout, so 500, 501 and 600 qualify."
+      },
+      {
+        "id": "testing-8",
+        "concept": "Failure rate",
+        "difficulty": "Intermediate",
+        "prompt": "Eight tests fail, 72 pass and 20 are skipped. What percentage of executed tests fail?",
+        "options": [
+          "10",
+          "8",
+          "12",
+          "20"
+        ],
+        "answer": 0,
+        "explanation": "Skipped tests did not run. Divide eight by the 80 executed tests."
+      },
+      {
+        "id": "testing-9",
+        "concept": "Independent runs",
+        "difficulty": "Challenge",
+        "prompt": "An independent run fails with probability 0.2. What is the probability of at least one failure in two runs, as a percent?",
+        "options": [
+          "40",
+          "4",
+          "36",
+          "64"
+        ],
+        "answer": 2,
+        "explanation": "Both runs pass with probability 0.8 squared. Take the complement."
+      },
+      {
+        "id": "testing-10",
+        "concept": "Mutation score",
+        "difficulty": "Challenge",
+        "prompt": "Of 50 mutants, 5 are equivalent. Tests kill 36. Excluding equivalents, what is the mutation score in percent?",
+        "options": [
+          "80",
+          "72",
+          "90",
+          "75"
+        ],
+        "answer": 0,
+        "explanation": "Only 45 mutants count, and 36 divided by 45 is 0.8."
+      }
+    ]
+  },
+  "capacity": {
+    "label": "Performance & capacity",
+    "items": [
+      {
+        "id": "capacity-1",
+        "concept": "Throughput",
+        "difficulty": "Foundation",
+        "prompt": "A service completes 450 jobs in 15 seconds. What is the average jobs per second?",
+        "options": [
+          "15",
+          "45",
+          "60",
+          "30"
+        ],
+        "answer": 3,
+        "explanation": "Divide completed jobs by the measured time in seconds."
+      },
+      {
+        "id": "capacity-2",
+        "concept": "Serial latency",
+        "difficulty": "Foundation",
+        "prompt": "Three sequential stages take 12, 25 and 8 ms. What is total latency in ms with no overhead?",
+        "options": [
+          "25",
+          "45",
+          "37",
+          "20"
+        ],
+        "answer": 1,
+        "explanation": "Sequential stages contribute the sum of their individual times."
+      },
+      {
+        "id": "capacity-3",
+        "concept": "Parallel latency",
+        "difficulty": "Foundation",
+        "prompt": "Three independent calls start together and take 12, 25 and 8 ms. How many ms until all finish?",
+        "options": [
+          "25",
+          "45",
+          "12",
+          "8"
+        ],
+        "answer": 0,
+        "explanation": "Completion waits for the slowest call when calls fully overlap."
+      },
+      {
+        "id": "capacity-4",
+        "concept": "Storage",
+        "difficulty": "Foundation",
+        "prompt": "How many KiB are needed for 128 records of 32 bytes with no overhead?",
+        "options": [
+          "2",
+          "8",
+          "4",
+          "16"
+        ],
+        "answer": 2,
+        "explanation": "The records use 4096 bytes. Each KiB contains 1024 bytes."
+      },
+      {
+        "id": "capacity-5",
+        "concept": "Batching",
+        "difficulty": "Intermediate",
+        "prompt": "An API accepts up to 40 records per call. What is the minimum calls for 161 records?",
+        "options": [
+          "4",
+          "6",
+          "8",
+          "5"
+        ],
+        "answer": 3,
+        "explanation": "Four full batches hold 160 and the final record needs a fifth call."
+      },
+      {
+        "id": "capacity-6",
+        "concept": "Queue growth",
+        "difficulty": "Intermediate",
+        "prompt": "An empty queue receives 50 jobs per second and processes 38 per second continuously. What backlog remains after 10 seconds?",
+        "options": [
+          "120",
+          "12",
+          "380",
+          "500"
+        ],
+        "answer": 0,
+        "explanation": "The backlog grows by 12 jobs each second for ten seconds."
+      },
+      {
+        "id": "capacity-7",
+        "concept": "Workers",
+        "difficulty": "Intermediate",
+        "prompt": "Each worker handles 20 jobs per second at full load. How many workers are needed for 90 jobs per second at no more than 75% load per worker?",
+        "options": [
+          "5",
+          "7",
+          "6",
+          "8"
+        ],
+        "answer": 2,
+        "explanation": "Each worker can take 15 jobs per second at the target utilisation."
+      },
+      {
+        "id": "capacity-8",
+        "concept": "Cache latency",
+        "difficulty": "Intermediate",
+        "prompt": "80% of requests take 5 ms and the rest take 55 ms including lookup. What is mean latency in ms?",
+        "options": [
+          "30",
+          "15",
+          "11",
+          "16"
+        ],
+        "answer": 1,
+        "explanation": "Multiply each latency by its share and add 4 and 11."
+      },
+      {
+        "id": "capacity-9",
+        "concept": "Speedup",
+        "difficulty": "Challenge",
+        "prompt": "A 100 ms task spends 80 ms in a stage made four times faster. How long in ms does the whole task now take?",
+        "options": [
+          "25",
+          "40",
+          "20",
+          "35"
+        ],
+        "answer": 1,
+        "explanation": "The accelerated stage takes 20 ms and the unchanged part still takes 20 ms."
+      },
+      {
+        "id": "capacity-10",
+        "concept": "Pipeline",
+        "difficulty": "Challenge",
+        "prompt": "Two stages take 3 and 5 ms per item on separate workers. With ideal pipelining and no overhead, when in ms does item 6 finish from an empty start?",
+        "options": [
+          "48",
+          "30",
+          "33",
+          "38"
+        ],
+        "answer": 2,
+        "explanation": "The first completes at 8 ms. Five further items leave at 5 ms intervals."
+      }
+    ]
+  }
+}

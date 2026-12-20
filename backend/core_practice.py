@@ -6,6 +6,7 @@ from fastapi import Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from typing import Annotated
 
+from coding_lab import PATHS, Solution, assess, curriculum
 from adaptive_learning import BANK, TOPICS, plan, replay
 from preparation_journey import read_settings, write_settings
 
@@ -73,12 +74,44 @@ def save_attempt(db, user, attempt):
     raise HTTPException(409, 'Another tab is updating your work. Try submitting again.')
 
 
+def save_progress(db, user, *, path=None, passed=None):
+    for _ in range(3):
+        current = read_settings(db, user)
+        data = {k: v for k, v in current.items() if k != 'version'}
+        if path:
+            data['core_path'] = path
+        if passed:
+            data['core_passed'] = sorted(set(data.get('core_passed', [])) | {passed})
+        try:
+            write_settings(db, user, current, data, current['version'])
+            return curriculum(data)
+        except HTTPException as error:
+            if error.status_code != 409:
+                raise
+    raise HTTPException(409, 'Your progress changed elsewhere. Please try again.')
+
+
 def register_core(app, db, current_user):
+    @app.put('/core/path/{key}')
+    def choose_path(key: str, authorization: str = Header(None)):
+        user = current_user(authorization)
+        if key not in PATHS:
+            raise HTTPException(404, 'Unknown career path.')
+        return {'success': True, 'curriculum': save_progress(db, user, path=key)}
+
+    @app.post('/core/labs/{key}')
+    def run_lab(key: str, solution: Solution, authorization: str = Header(None)):
+        user = current_user(authorization)
+        result = assess(key, solution)
+        if result['passed']:
+            result['curriculum'] = save_progress(db, user, passed=key)
+        return {'success': True, **result}
+
     @app.get('/core')
     def catalog(authorization: str = Header(None)):
         settings = read_settings(db, current_user(authorization))
         history = settings.get('core_history', [])
-        return {'success': True, 'version': VERSION, 'questions': PUBLIC, 'learning': plan(settings),
+        return {'success': True, 'version': VERSION, 'questions': PUBLIC, 'curriculum': curriculum(settings), 'learning': plan(settings),
                 'topics': {key: value['label'] for key, value in TOPICS.items()},
                 'history': [summary(row) for row in history], 'limit': HISTORY_LIMIT}
 

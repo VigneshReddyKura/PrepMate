@@ -142,7 +142,7 @@ register_retention(app, supabase)
 @app.get('/health')
 def health():
     # Liveness only: the release checklist separately verifies storage and auth.
-    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1, 'phase': 6, 'core_bank': 1, 'adaptive_learning': 1, 'resume_optional_quick': True, 'student_settings': True}
+    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1, 'phase': 7, 'career_paths': 1, 'core_bank': 1, 'adaptive_learning': 1, 'resume_optional_quick': True, 'student_settings': True}
 
 
 # Cache the probe briefly so public status checks cannot fan out into storage.

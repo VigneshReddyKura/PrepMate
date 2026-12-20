@@ -80,7 +80,7 @@ class ScheduleTests(unittest.TestCase):
         data={'core_history':[attempt(NOW,list(BANK))]}
         now=plan(data,NOW)
         self.assertEqual(now['recommended'],[])
-        self.assertEqual(len(now['upcoming']),100)
+        self.assertEqual(len(now['upcoming']),len(BANK))
         self.assertEqual(len(plan(data,NOW+timedelta(days=1))['recommended']),5)
         self.assertEqual(topic(now)['mastery'],50)
 
