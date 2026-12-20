@@ -142,7 +142,7 @@ register_retention(app, supabase)
 @app.get('/health')
 def health():
     # Liveness only: the release checklist separately verifies storage and auth.
-    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1, 'phase': 8, 'timed_mocks': 1, 'controlled_pilot': 1, 'career_paths': 1, 'core_bank': 1, 'adaptive_learning': 1, 'resume_optional_quick': True, 'student_settings': True}
+    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1, 'phase': 9, 'intelligence': 1, 'timed_mocks': 1, 'controlled_pilot': 1, 'career_paths': 1, 'core_bank': 1, 'adaptive_learning': 1, 'resume_optional_quick': True, 'student_settings': True}
 
 
 # Cache the probe briefly so public status checks cannot fan out into storage.
@@ -1023,6 +1023,8 @@ register_preparation_settings(app, supabase, get_current_user_id, operation_erro
 
 register_recovery(app, pilot, lambda: new_supabase_client(flow_type="implicit"))
 register_core(app, supabase, get_current_user_id)
+from intelligence import register_intelligence
+register_intelligence(app, supabase, get_current_user_id, pilot, extract_resume_text)
 register_account(app, supabase, get_current_user_id, pilot, lambda: new_supabase_client())
 register_pilot(app, pilot, get_current_user_id, operation_error)
 
