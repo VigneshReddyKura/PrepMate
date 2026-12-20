@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {Link,useNavigate,useSearchParams} from 'react-router-dom'
 import Layout from '../components/Layout'
 import DeliveryCheck from '../components/DeliveryCheck'
@@ -39,29 +39,35 @@ function Sources({work,set,job=false}){
   const [list,setList]=useState(null)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
+  const pending=useRef(null)
+  useEffect(()=>()=>pending.current?.abort(),[])
   const field=job?'job':'resume'
   const label=job?'Job description':'Resume text'
   async function load(id,file){
+    pending.current?.abort()
+    const controller=new AbortController()
+    pending.current=controller
+    const {signal}=controller
     setBusy(true)
     setError('')
     try{
       if(file){
         const body=new FormData()
         body.append('file',file)
-        const r=await requestJSON('/intelligence/pdf',{method:'POST',body})
-        set({resume:r.text})
+        const r=await requestJSON('/intelligence/pdf',{method:'POST',body,signal})
+        if(!signal.aborted)set({resume:r.text})
       }else if(!id){
-        const r=await requestJSON(job?'/target-jobs':'/resumes')
-        setList(job?r.jobs:r.resumes)
+        const r=await requestJSON(job?'/target-jobs':'/resumes',{signal})
+        if(!signal.aborted)setList(job?r.jobs:r.resumes)
       }else if(job){
-        const {job:j}=await requestJSON('/target-jobs/'+id)
-        set({job:j.description,title:j.title,company:j.company||'',track:''})
+        const {job:j}=await requestJSON('/target-jobs/'+id,{signal})
+        if(!signal.aborted)set({job:j.description,title:j.title,company:j.company||'',track:''})
       }else{
-        const r=await requestJSON('/intelligence/resumes/'+id)
-        set({resume:r.text})
+        const r=await requestJSON('/intelligence/resumes/'+id,{signal})
+        if(!signal.aborted)set({resume:r.text})
       }
-    }catch(e){setError(e.message)}
-    finally{setBusy(false)}
+     }catch(e){if(!signal.aborted)setError(e.message)}
+    finally{if(!signal.aborted)setBusy(false)}
   }
   return <div className="space-y-2">
     <label className="font-semibold block">{label}
@@ -212,6 +218,7 @@ export default function IntelligencePage(){
   const tool=Object.hasOwn(tools,params.get('tool'))?params.get('tool'):'resume'
   const [owner]=useState(()=>draftKey(localStorage.getItem('access_token')||'','coach'))
   const [work,setWork]=useState(()=>restore(owner))
+  const latest=useRef(work)
   const [warning,setWarning]=useState('')
   const [confirm,setConfirm]=useState(false)
   const [generation,setGeneration]=useState(0)
@@ -220,7 +227,8 @@ export default function IntelligencePage(){
   const missing=match.items.filter(i=>!i.match)
   const track=Object.hasOwn(tracks,work.track)?work.track:roleFor(work.title)
   function set(changes){
-    const next={...work,...changes}
+    const next={...latest.current,...changes}
+    latest.current=next
     setWork(next)
     try{
       if(!owner||owner!==draftKey(localStorage.getItem('access_token')||'','coach'))throw new Error()
@@ -231,6 +239,7 @@ export default function IntelligencePage(){
   function clear(){
     try{sessionStorage.removeItem(storageKey);setWarning('')}
     catch{setWarning('Could not clear browser storage. Close this tab on shared devices.')}
+    latest.current=empty
     setWork(empty)
     setGeneration(n=>n+1)
     setConfirm(false)

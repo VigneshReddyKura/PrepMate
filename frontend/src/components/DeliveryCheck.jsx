@@ -30,7 +30,7 @@ export default function DeliveryCheck({blob,api=requestJSON}){
     {(blob||audio) && <button disabled={busy} type="button" className="rounded-xl bg-teal-800 text-white px-4 py-3 font-semibold" onClick={measure}>{busy?'Measuring…':'Measure duration and pauses'}</button>}
     {error && <p role="alert" className="text-red-800">{error}</p>}
     {metrics?<div role="status">
-      <p className="font-semibold">{duration} seconds · {metrics.long_pauses.length} long pauses</p>
+      <p className="font-semibold">{duration} seconds · {metrics.long_pauses.length} long {metrics.long_pauses.length===1?'pause':'pauses'}</p>
       <p>{metrics.pause_measurement}</p>
       {metrics.long_pauses.map(p=><p key={p.start_seconds}>At {p.start_seconds}s · {p.duration_seconds}s quiet</p>)}
     </div>:<label className="block">Or enter speaking time in seconds
@@ -39,7 +39,7 @@ export default function DeliveryCheck({blob,api=requestJSON}){
       <textarea rows={4} maxLength={12000} value={text} className="block w-full rounded-xl bg-white border p-3 mt-1" onChange={e=>setText(e.target.value)}/></label>
     <p>Text stays on this screen. No automatic transcription. A script gives only an estimated pace.</p>
     {count>0 && <div className="bg-white rounded-xl p-3 space-y-2">
-      <p className="font-semibold">{count} words · {fillers.length} possible fillers</p>
+      <p className="font-semibold">{count} {count===1?'word':'words'} · {fillers.length} possible {fillers.length===1?'filler':'fillers'}</p>
       {fillers.length>0 && <p>Check these in context · {fillers.slice(0,15).join(', ')}. Try a brief pause instead of a filler.</p>}
       {wpm && duration>=1 && duration<=3600?<p>{wpm} words per minute · {wpm>165?'Try slowing down at key points.':wpm<95?'Listen for long gaps and try a shorter pause.':'Check that important details are easy to follow.'}</p>:<p>Enter a valid duration to see your pace.</p>}
     </div>}

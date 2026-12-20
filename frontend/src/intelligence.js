@@ -113,7 +113,7 @@ export function roadmap(track,topics,missing,minutes){
     const t=topics.find(row=>row.topic===key)
     const sessions=t?.missed||t?.due?4:t?.mastery>=75?1:3
     return {key,task:assignments[key],title,focus:missing[i]?.skill,minutes,sessions,
-      mastered:t?.mastery,reason:t?.due?t.due+' reviews due':t?.missed?'Revisit mistakes':sessions===1?'Consolidate strong recall':'Build a foundation'}
+      mastered:t?.mastery,reason:t?.due?t.due+(t.due===1?' review due':' reviews due'):t?.missed?'Revisit mistakes':sessions===1?'Consolidate strong recall':'Build a foundation'}
   })
   return steps
 }

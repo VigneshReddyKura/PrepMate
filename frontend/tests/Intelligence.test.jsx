@@ -1,5 +1,5 @@
 import {afterEach,expect,test,vi} from 'vitest'
-import {cleanup,fireEvent,render,screen} from '@testing-library/react'
+import {act,cleanup,fireEvent,render,screen} from '@testing-library/react'
 import {MemoryRouter} from 'react-router-dom'
 import IntelligencePage from '../src/pages/IntelligencePage'
 import {requestJSON} from '../src/api'
@@ -62,6 +62,18 @@ test('roadmap reads existing learning evidence, links to a topic and survives re
   click('Clear coach drafts')
   click('Confirm clear all coach drafts')
   await screen.findByText(/3 reviews due/)
+  expect(sessionStorage.getItem('prepmate:intelligence')).toBeNull()
+})
+test('late file responses cannot undo draft clearing',async()=>{
+  let finish
+  requestJSON.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve}))
+  mount()
+  fireEvent.change(screen.getByLabelText(/Text PDF/),{target:{files:[new File(['pdf'],'input.pdf')]}})
+  click('Clear coach drafts')
+  click('Confirm clear all coach drafts')
+  expect(requestJSON.mock.calls[0][1].signal.aborted).toBe(true)
+  await act(async()=>finish({text:'private text'}))
+  expect(screen.getByLabelText('Resume text').value).toBe('')
   expect(sessionStorage.getItem('prepmate:intelligence')).toBeNull()
 })
 test('speaking text and manual timing do not submit audio or save transcripts',()=>{
