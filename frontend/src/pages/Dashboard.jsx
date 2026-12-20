@@ -58,7 +58,7 @@ function GoalSetup({ settings, inferredRole, hasResume, onSaved, onClose }) {
         </label>
         <label className="flex gap-3 items-start sm:col-span-2 text-sm text-gray-700">
           <input type="checkbox" className="mt-1 size-4 shrink-0 accent-indigo-600" checked={form.pilot} onChange={e=>setForm({...form,pilot:e.target.checked})}/>
-          <span>Join the four-week student pilot (optional)
+          <span>Join the four-week interview and speaking pilot (optional)
             <span className="block text-xs leading-relaxed text-gray-600 mt-1">The owner sees group counts of starts, reports, retries and speaking practice. No answers or recordings appear in these counts. Uncheck and save to leave the group. Ordinary activity tracking still applies.</span>
           </span>
         </label>
@@ -98,6 +98,7 @@ export default function Dashboard() {
   return <Layout><div className="max-w-4xl mx-auto space-y-6 pb-6">
     <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Your preparation</h1><p className="text-sm text-gray-500 mt-2">One useful step at a time.</p>
       {data && !firstVisit && <Link className="inline-block py-2 text-sm font-medium text-indigo-700 hover:underline" to={'/interview?mode=quick&role=' + encodeURIComponent(role)}>Quick practice · 3 questions →</Link>}</div>{data && <button className={secondary} onClick={() => setEditing(value => !value)}>{role ? 'Change my goal' : 'Choose my goal'}</button>}</header>
+    {data?.in_core_pilot && <Link className="block rounded-xl bg-indigo-700 p-4 text-white font-semibold" to="/pilot">Continue your four-week Core pilot</Link>}
     <Link to={data?.core_learning?.seen?'/core?tab=plan':'/core'} className="block rounded-2xl border border-teal-200 bg-teal-50 text-teal-950 p-5 hover:bg-teal-100">
       <span className="font-semibold">{data?.core_learning?.seen?'Core practice · Your learning plan →':'Core practice · Daily five →'}</span>
       <span className="block text-sm mt-1">{data?.core_learning?.seen ?

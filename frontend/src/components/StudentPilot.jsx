@@ -18,13 +18,13 @@ export default function StudentPilot() {
   }
   return <section className="bg-white border border-gray-200 rounded-xl p-5 space-y-4">
     <div className="flex flex-wrap justify-between items-center gap-3">
-      <h2 className="font-semibold">Four-week student pilot</h2>
+      <h2 className="font-semibold">Interview and speaking pilot</h2>
       <button className="text-sm font-semibold text-indigo-700" disabled={busy} onClick={refresh}>{busy ? 'Loading…' : data ? 'Refresh pilot' : 'Load pilot results'}</button>
     </div>
-    <p className="text-sm text-gray-600">Invite 20–30 students to choose “Join the four-week student pilot” in their dashboard goal settings. Participation is optional.</p>
+    <p className="text-sm text-gray-600">Invite 20–30 students to choose “Join the four-week interview and speaking pilot” in their dashboard goal settings. Participation is optional.</p>
     <details className="text-sm text-gray-700">
       <summary className="cursor-pointer font-medium text-indigo-700">Invitation for students</summary>
-      <p className="mt-2 leading-relaxed">Preparing for placements? Try PrepMate for four weeks at {window.location.origin}. Choose your goal on the dashboard and tick “Join the four-week student pilot” before saving. Start with one practice session, then try improving an answer. Use the dashboard feedback link to tell us what helped or got in the way. Participation is voluntary and you can leave in goal settings.</p>
+      <p className="mt-2 leading-relaxed">Preparing for placements? Try PrepMate for four weeks at {window.location.origin}. Choose your goal on the dashboard and tick “Join the four-week interview and speaking pilot” before saving. Start with one practice session, then try improving an answer. Use the dashboard feedback link to tell us what helped or got in the way. Participation is voluntary and you can leave in goal settings.</p>
     </details>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     {data && <div className="space-y-4">

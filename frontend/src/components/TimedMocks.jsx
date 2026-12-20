@@ -106,7 +106,7 @@ function Session({active, bank, name, busy, send, error, until}){
   </section>
 }
 
-export default function TimedMocks({bank,topics,start,busy,setBusy,setMockActive}){
+export default function TimedMocks({preferred,bank,topics,start,busy,setBusy,setMockActive}){
   const [mocks,setMocks]=useState(null)
   const [until,setUntil]=useState(0)
   const [track,setTrack]=useState('general')
@@ -118,13 +118,13 @@ export default function TimedMocks({bank,topics,start,busy,setBusy,setMockActive
     let live=true
     requestJSON('/core/mocks').then(({mocks:m})=>{
       if(!live)return
-      setTrack(m.active?.track||m.history[0]?.track||'general')
+      setTrack(m.active?.track||(Object.hasOwn(m.tracks,preferred)?preferred:null)||m.history[0]?.track||'general')
       setMockActive(m.active)
       setMocks(m)
       if(m.active)setUntil(Date.now()+Date.parse(m.active.deadline)-Date.parse(m.now))
     }).catch(e=>{if(live)setError(e.message)})
     return ()=>{live=false}
-  },[retry,setMockActive])
+  },[retry,setMockActive,preferred])
 
   async function send(path,options){
     if(busy)return

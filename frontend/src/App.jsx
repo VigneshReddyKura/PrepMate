@@ -6,6 +6,7 @@ import LandingPage from './pages/LandingPage'
 import PrivacyPage from './pages/PrivacyPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 
+const CorePilotPage = lazy(() => import('./pages/CorePilotPage'))
 const CorePage = lazy(() => import('./pages/CorePage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const ResearchPage = lazy(() => import('./pages/ResearchPage'))
@@ -53,6 +54,7 @@ function App() {
       <Route path="/feedback" element={<ProtectedRoute><FeedbackPage /></ProtectedRoute>} />
       <Route path="/progress" element={<ProtectedRoute><ProgressPage /></ProtectedRoute>} />
       <Route path="/research" element={<ProtectedRoute><ResearchPage /></ProtectedRoute>} />
+      <Route path="/pilot" element={<ProtectedRoute><CorePilotPage /></ProtectedRoute>} />
       <Route path="/core" element={<ProtectedRoute><CorePage /></ProtectedRoute>} />
       <Route path="/account" element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
       <Route path="/usage" element={<ProtectedRoute><UsagePage /></ProtectedRoute>} />

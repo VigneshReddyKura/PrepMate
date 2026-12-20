@@ -7,9 +7,10 @@ const features = {dashboard:'Dashboard',resume:'Resume',roadmap:'Preparation pla
 const field='w-full border border-gray-300 rounded-xl px-3 py-2.5 mt-2 text-sm bg-white'
 export default function FeedbackPage() {
   const [params]=useSearchParams()
-  const pilot = params.get('pilot') === '1'
+  const corePilot = params.get('pilot') === 'core'
+  const pilot = corePilot || params.get('pilot') === '1'
   const [feature,setFeature]=useState(features[params.get('feature')] ? params.get('feature') : 'other')
-  const [category,setCategory]=useState(params.get('pilot') === '1' ? 'suggestion' : 'problem')
+  const [category,setCategory]=useState(pilot ? 'suggestion' : 'problem')
   const [message,setMessage]=useState('')
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
@@ -22,7 +23,7 @@ export default function FeedbackPage() {
     e.preventDefault();if(busy)return
     setBusy(true);setError('');setNotice('')
     if (pilot && !message.trim()) { setBusy(false); setError('Add a comment before sending your pilot feedback.'); return }
-    const content={feature,category,message:(pilot ? '[Student pilot] ' : '') + message.trim()}
+    const content={feature,category,message:(corePilot ? '[Core pilot] ' : pilot ? '[Student pilot] ' : '') + message.trim()}
     if(!request.current || request.current.content!==JSON.stringify(content))request.current={content:JSON.stringify(content),body:{id:crypto.randomUUID(),...content}}
     try {await requestJSON('/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request.current.body)});setNotice('Feedback saved. Thank you for helping improve PrepMate.');setMessage('');request.current=null;setReload(v=>v+1)}catch(err){setError(err.message)}finally{setBusy(false)}
   }

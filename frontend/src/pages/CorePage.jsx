@@ -209,7 +209,7 @@ function Workspace({data}){
       <div role="group" aria-label="Core tools" className="flex flex-wrap gap-2">
         {tabs.filter(label=>(learning||label!=='Learning plan')&&(curriculum||label!=='Career paths')&&(data.mocks||label!=='Timed mocks')).map(label=><button key={label} disabled={busy||refreshing} aria-pressed={label===tab} onClick={()=>{setTab(label);setDiscard(false);setError('')}} className={'px-3 py-2 rounded-lg font-semibold '+(label===tab?'bg-teal-900 text-white':'text-gray-700 hover:bg-gray-200')}>{label}</button>)}
       </div>
-      {tab==='Timed mocks' && data.mocks && <TimedMocks {...{topics,bank,busy,setBusy,setMockActive}} start={draft?null:start}/>}
+      {tab==='Timed mocks' && data.mocks && <TimedMocks preferred={params.get('track')} {...{topics,bank,busy,setBusy,setMockActive}} start={draft?null:start}/>}
       {mockActive && tab!=='Timed mocks' && <button disabled={busy} className={secondary} onClick={()=>setTab('Timed mocks')}>Resume timed mock or view result</button>}
       {tab==='Career paths' && curriculum && <CareerPaths {...{curriculum,learning,topics,bank,drafts,setDrafts,busy,setBusy}}
         update={setCurriculum} start={draft?null:start}/>}
