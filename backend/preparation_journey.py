@@ -53,6 +53,8 @@ def register_preparation_settings(app, db, current_user, operation_error):
         settings.pop('core_checkpoint', None)
         settings.pop('core_path', None)
         settings.pop('core_passed', None)
+        settings.pop('mock_active', None)
+        settings.pop('mock_history', None)
         return {'success': True, 'settings': settings}
 
     @app.put('/preparation-settings')
@@ -67,7 +69,7 @@ def register_preparation_settings(app, db, current_user, operation_error):
                     settings[key] = current[key]
             if settings['pilot']:
                 settings['pilot_since'] = current.get('pilot_since') or datetime.now(timezone.utc).isoformat()
-            for key in ('research', 'college', 'college_since', 'core_history', 'core_checkpoint', 'core_path', 'core_passed'):
+            for key in ('research', 'college', 'college_since', 'core_history', 'core_checkpoint', 'core_path', 'core_passed', 'mock_active', 'mock_history'):
                 if key in current:
                     settings[key] = current[key]
             result = write_settings(db, user, current, settings, request.expected_version)
@@ -75,6 +77,8 @@ def register_preparation_settings(app, db, current_user, operation_error):
             result['settings'].pop('core_checkpoint', None)
             result['settings'].pop('core_path', None)
             result['settings'].pop('core_passed', None)
+            result['settings'].pop('mock_active', None)
+            result['settings'].pop('mock_history', None)
             return result
         except Exception as error: return operation_error(error)
 
@@ -109,6 +113,8 @@ def dashboard_journey(db, user, resume, plan, interviews, default_action):
     settings.pop('core_checkpoint', None)
     settings.pop('core_path', None)
     settings.pop('core_passed', None)
+    settings.pop('mock_active', None)
+    settings.pop('mock_history', None)
     goal = settings['target_role'] or ((plan or {}).get('roadmap_data') or {}).get('target_role') or (resume or {}).get('parsed_data', {}).get('target_role') or ''
     work = []
     ongoing = db.table('interview_sessions').select('id,created_at,completed,feedback').eq('user_id', user).eq(

@@ -7,9 +7,15 @@ from fastapi import HTTPException
 import test_milestone as fixture
 from test_milestone import AUTH, main
 from adaptive_learning import BANK
-from coding_lab import assess, Solution, TASKS, PATHS
+from coding_lab import assess, Solution, TASKS, PATHS, EXTRA
 
 SOLUTIONS = {
+    'even':'s=0\nfor x in values:\n if x%2==0: s+=x\nreturn s',
+    'balance':'s=0\ni=0\nfor x in values:\n i+=1\n s+=x\n if s<0: return i\nreturn 0',
+    'spread':'seen=0\nlo=0\nhi=0\nfor x in values:\n if seen==0:\n  lo=x\n  hi=x\n seen=1\n if x>hi: hi=x\n if x<lo: lo=x\nreturn hi-lo',
+    'latest':'n=-1\nfor x in values:\n if x>=0: n=x\nreturn n',
+    'invalid':'n=0\nfor x in values:\n if x<100: n+=1\n elif x>599: n+=1\nreturn n',
+    'switches':'n=0\nprev=-1\nfor x in values:\n if prev!=-1:\n  if x!=prev: n+=1\n prev=x\nreturn n',
     'tracing': 's=0\nfor x in values:\n if x>0: s+=x\nreturn s',
     'arrays': 's=0\ni=0\nfor x in values:\n if i:\n  if x>prev: s+=1\n prev=x\n i+=1\nreturn s',
     'capacity': 'q=0\nb=0\nfor x in values:\n q+=x\n if q<0: q=0\n if q>b: b=q\nreturn b',
@@ -53,9 +59,10 @@ class CareerTests(unittest.TestCase):
 
     def test_all_paths_and_exercises(self):
         self.assertEqual(set(TASKS),set(SOLUTIONS))
-        self.assertCountEqual([k for _,steps in PATHS.values() for k in steps],TASKS.keys())
+        self.assertCountEqual([k for _,steps in PATHS.values() for k in steps]+sum(EXTRA.values(),[]),TASKS.keys())
         for key,source in SOLUTIONS.items():
-            self.assertIn(key+'-1',BANK)
+            if key not in sum(EXTRA.values(),[]):
+                self.assertIn(key+'-1',BANK)
             result=assess(key,Solution(source=source,submit=True))
             self.assertTrue(result['passed'],(key,result))
             self.assertEqual(len(result['results']),6)

@@ -6,6 +6,7 @@ from fastapi import Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from typing import Annotated
 
+from placement_mocks import register_mocks, catalog as mock_catalog
 from coding_lab import PATHS, Solution, assess, curriculum
 from adaptive_learning import BANK, TOPICS, plan, replay
 from preparation_journey import read_settings, write_settings
@@ -92,6 +93,8 @@ def save_progress(db, user, *, path=None, passed=None):
 
 
 def register_core(app, db, current_user):
+    register_mocks(app, db, current_user)
+
     @app.put('/core/path/{key}')
     def choose_path(key: str, authorization: str = Header(None)):
         user = current_user(authorization)
@@ -111,7 +114,7 @@ def register_core(app, db, current_user):
     def catalog(authorization: str = Header(None)):
         settings = read_settings(db, current_user(authorization))
         history = settings.get('core_history', [])
-        return {'success': True, 'version': VERSION, 'questions': PUBLIC, 'curriculum': curriculum(settings), 'learning': plan(settings),
+        return {'success': True, 'version': VERSION, 'questions': PUBLIC, 'mocks': mock_catalog(settings), 'curriculum': curriculum(settings), 'learning': plan(settings),
                 'topics': {key: value['label'] for key, value in TOPICS.items()},
                 'history': [summary(row) for row in history], 'limit': HISTORY_LIMIT}
 

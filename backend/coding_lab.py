@@ -11,8 +11,27 @@ PATHS = {
     'data': ('Data analysis', ['metrics', 'sql', 'python']),
     'qa': ('QA automation', ['testing', 'practice', 'systems']),
 }
+EXTRA = {'software':['even','balance'], 'data':['spread','latest'], 'qa':['invalid','switches']}
 # Each row pairs a quiz topic with one exercise, two examples and extra checks.
 TASKS = {
+    'even': ('Sum even entries', 'Sum the even integers including negative ones.',
+             'Check the remainder after division by two.',
+             [[1,2,4], [], [-4,-3], [3,3], [0,6,-2], [2,2,2]], [6,0,-4,0,4,6]),
+    'balance': ('First overdraft', 'Start with zero. Return the first one-based position where the running sum is negative, or zero if this never happens.',
+                'Keep a running sum and return early when it drops below zero.',
+                [[2,-3,4], [], [0], [-1], [2,-2,3], [3,-2,-2]], [2,0,0,1,0,3]),
+    'spread': ('Reading range', 'Return the largest reading minus the smallest, or zero for no readings.',
+               'Use a first-item flag to initialise the minimum and maximum.',
+               [[3,9,4], [], [-4,-2], [7], [0,-2,5], [4,4]], [6,0,2,0,7,0]),
+    'latest': ('Last valid reading', 'Return the last non-negative entry, or -1 if none qualify.',
+               'Initialise the answer to -1. Replace it for every valid reading.',
+               [[3,1,-1], [], [-4,-2], [0], [2,5,0,-1], [4,-1,6]], [1,-1,-1,0,0,6]),
+    'invalid': ('Invalid status codes', 'Count values outside the inclusive range 100 to 599.',
+                'Use if and elif for the two invalid regions.',
+                [[99,100,599,600], [], [-1], [200,500], [600,601], [50,99,500]], [2,0,1,0,2,2]),
+    'switches': ('Flaky results', 'Count adjacent changes between pass (1) and fail (0).',
+                 'Skip the comparison for the first result. Keep the previous result.',
+                 [[0,1,1,0], [], [1], [0,0], [1,0,1,0], [0,1]], [2,0,0,0,3,1]),
     'tracing': ('Sum positive values', 'Return the sum of values strictly above zero.',
                 'Start a total at zero. Only add x inside the positive branch.',
                 [[2,-1,4], [], [-4,-1], [0,5,0], [1,1,2], [7,-8,2]], [6,0,0,5,4,9]),
@@ -47,7 +66,7 @@ def curriculum(settings):
     role = settings.get('target_role', '').lower()
     suggested = ('data' if 'data' in role or 'analyst' in role else
                  'qa' if re.search(r'\bqa\b|test|quality', role) else 'software')
-    return dict(selected=settings.get('core_path', suggested),
+    return dict(extra=EXTRA, selected=settings.get('core_path', suggested),
                 passed=settings.get('core_passed', []),
                 paths={key: dict(title=title, steps=steps) for key,(title,steps) in PATHS.items()},
                 labs={key: dict(title=title, prompt=prompt, hint=hint,

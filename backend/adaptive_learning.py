@@ -5,6 +5,7 @@ from pathlib import Path
 
 TOPICS = json.loads(Path(__file__).with_name('core_bank_v1.json').read_text(encoding='utf8'))
 TOPICS.update(json.loads(Path(__file__).with_name('core_extension.json').read_text(encoding='utf8')))
+TOPICS.update(json.loads(Path(__file__).with_name('core_placement.json').read_text(encoding='utf8')))
 BANK = {q['id']: dict(q, topic=topic) for topic, data in TOPICS.items() for q in data['items']}
 LEVELS = ('Foundation', 'Intermediate', 'Challenge')
 DAYS = (0, 1, 3, 7, 14, 30, 60)

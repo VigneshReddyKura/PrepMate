@@ -1,0 +1,872 @@
+{
+  "rates": {
+    "label": "Work and rates",
+    "items": [
+      {
+        "id": "rates-1",
+        "concept": "Unit rate",
+        "difficulty": "Foundation",
+        "prompt": "A printer produces 84 sheets in 7 minutes. How many sheets per minute?",
+        "options": [
+          "10",
+          "14",
+          "12",
+          "7"
+        ],
+        "answer": 2,
+        "explanation": "Divide output by elapsed time. 84 divided by 7 gives 12."
+      },
+      {
+        "id": "rates-2",
+        "concept": "Distance",
+        "difficulty": "Foundation",
+        "prompt": "A bus travels at 48 km/h for 45 minutes. How far in km does it travel?",
+        "options": [
+          "45",
+          "32",
+          "40",
+          "36"
+        ],
+        "answer": 3,
+        "explanation": "45 minutes is three quarters of an hour. Multiply 48 by 0.75."
+      },
+      {
+        "id": "rates-3",
+        "concept": "Proportion",
+        "difficulty": "Foundation",
+        "prompt": "Six notebooks cost 90 in total. At the same unit price, what do ten cost?",
+        "options": [
+          "150",
+          "120",
+          "135",
+          "180"
+        ],
+        "answer": 0,
+        "explanation": "One costs 15, so ten cost 10 times 15."
+      },
+      {
+        "id": "rates-4",
+        "concept": "Work units",
+        "difficulty": "Foundation",
+        "prompt": "Five equally productive workers take 8 days. How many days would ten take at the same pace?",
+        "options": [
+          "16",
+          "4",
+          "5",
+          "10"
+        ],
+        "answer": 1,
+        "explanation": "The job requires 40 worker-days. Divide that by ten workers."
+      },
+      {
+        "id": "rates-5",
+        "concept": "Combined work",
+        "difficulty": "Intermediate",
+        "prompt": "One pipe fills a tank in 6 hours and another in 3 hours. How many hours together from empty?",
+        "options": [
+          "3",
+          "2",
+          "4.5",
+          "9"
+        ],
+        "answer": 1,
+        "explanation": "Their rates add to one half of a tank per hour."
+      },
+      {
+        "id": "rates-6",
+        "concept": "Relative speed",
+        "difficulty": "Intermediate",
+        "prompt": "Two cyclists start 90 km apart and ride towards each other at 12 and 18 km/h. How many hours until they meet?",
+        "options": [
+          "5",
+          "6",
+          "3",
+          "15"
+        ],
+        "answer": 2,
+        "explanation": "The gap closes at 30 km per hour. Divide 90 by 30."
+      },
+      {
+        "id": "rates-7",
+        "concept": "Leakage",
+        "difficulty": "Intermediate",
+        "prompt": "A tap adds 15 litres per minute while a leak drains 3. How many minutes to add 144 litres net?",
+        "options": [
+          "8",
+          "10",
+          "15",
+          "12"
+        ],
+        "answer": 3,
+        "explanation": "The net inflow is 12 litres per minute, giving 144 divided by 12."
+      },
+      {
+        "id": "rates-8",
+        "concept": "Round trip",
+        "difficulty": "Intermediate",
+        "prompt": "A car travels 60 km at 30 km/h and returns at 60 km/h without stopping. What is the average speed in km/h?",
+        "options": [
+          "40",
+          "45",
+          "50",
+          "36"
+        ],
+        "answer": 0,
+        "explanation": "The total is 120 km over two plus one hours."
+      },
+      {
+        "id": "rates-9",
+        "concept": "Changing crews",
+        "difficulty": "Challenge",
+        "prompt": "Six people can finish a task in 10 days. After four days two leave. How many additional days are needed at equal constant rates?",
+        "options": [
+          "6",
+          "8",
+          "12",
+          "9"
+        ],
+        "answer": 3,
+        "explanation": "36 worker-days remain after four days. Four people need nine days."
+      },
+      {
+        "id": "rates-10",
+        "concept": "Delayed start",
+        "difficulty": "Challenge",
+        "prompt": "A runner moves at 8 km/h. A second starts 30 minutes later on the same route at 10 km/h. How many minutes after the second starts do they meet?",
+        "options": [
+          "60",
+          "120",
+          "90",
+          "150"
+        ],
+        "answer": 1,
+        "explanation": "The lead is 4 km and closes at 2 km per hour, taking two hours."
+      }
+    ]
+  },
+  "reason": {
+    "label": "Logical reasoning",
+    "items": [
+      {
+        "id": "reason-1",
+        "concept": "Ordering",
+        "difficulty": "Foundation",
+        "prompt": "Mira finishes ahead of Dev and behind Isha. Among the three, what is Mira’s rank from the front?",
+        "options": [
+          "1",
+          "3",
+          "2",
+          "0"
+        ],
+        "answer": 2,
+        "explanation": "Isha precedes Mira, and Dev follows her."
+      },
+      {
+        "id": "reason-2",
+        "concept": "Linear pattern",
+        "difficulty": "Foundation",
+        "prompt": "Start at 7 and add 4 at each step. What is the sixth term?",
+        "options": [
+          "27",
+          "31",
+          "23",
+          "24"
+        ],
+        "answer": 0,
+        "explanation": "There are five increments between the first and sixth terms."
+      },
+      {
+        "id": "reason-3",
+        "concept": "Cycle",
+        "difficulty": "Foundation",
+        "prompt": "A light cycles red, green, blue. Red is flash 1. How many green flashes occur in the first 11 flashes?",
+        "options": [
+          "4",
+          "3",
+          "5",
+          "2"
+        ],
+        "answer": 0,
+        "explanation": "Green occurs at positions 2, 5, 8 and 11."
+      },
+      {
+        "id": "reason-4",
+        "concept": "Direction",
+        "difficulty": "Foundation",
+        "prompt": "Walk 6 m east, 4 m north and 6 m west. What is the straight-line distance from the start in metres?",
+        "options": [
+          "16",
+          "8",
+          "4",
+          "6"
+        ],
+        "answer": 2,
+        "explanation": "The east and west movements cancel, leaving four metres north."
+      },
+      {
+        "id": "reason-5",
+        "concept": "Calendar",
+        "difficulty": "Intermediate",
+        "prompt": "Monday is day 1. What day number is the fourth Thursday?",
+        "options": [
+          "22",
+          "28",
+          "26",
+          "25"
+        ],
+        "answer": 3,
+        "explanation": "The first Thursday is day 4. Add three seven-day intervals."
+      },
+      {
+        "id": "reason-6",
+        "concept": "Seating",
+        "difficulty": "Intermediate",
+        "prompt": "A row has 18 seats numbered from the left. Seat 6 from the right is which number from the left?",
+        "options": [
+          "12",
+          "13",
+          "11",
+          "14"
+        ],
+        "answer": 1,
+        "explanation": "The last seat is 18. Move left five positions to reach 13."
+      },
+      {
+        "id": "reason-7",
+        "concept": "Age relation",
+        "difficulty": "Intermediate",
+        "prompt": "A parent is three times a child’s age. In 10 years the parent will be twice the child’s age. How old is the child now?",
+        "options": [
+          "5",
+          "15",
+          "10",
+          "20"
+        ],
+        "answer": 2,
+        "explanation": "Solve 3x + 10 = 2(x + 10), giving x = 10."
+      },
+      {
+        "id": "reason-8",
+        "concept": "Recurrence",
+        "difficulty": "Intermediate",
+        "prompt": "Start at 2. Each next term doubles the previous term and adds 1. What is the fifth term?",
+        "options": [
+          "31",
+          "23",
+          "63",
+          "47"
+        ],
+        "answer": 3,
+        "explanation": "Following the rule gives 2, 5, 11, 23 and 47."
+      },
+      {
+        "id": "reason-9",
+        "concept": "Clock angle",
+        "difficulty": "Challenge",
+        "prompt": "At 3:20, what is the smaller angle in degrees between the hands of an analogue clock?",
+        "options": [
+          "20",
+          "30",
+          "10",
+          "40"
+        ],
+        "answer": 0,
+        "explanation": "The minute hand is at 120 degrees and the hour hand is at 100."
+      },
+      {
+        "id": "reason-10",
+        "concept": "Simultaneous cycles",
+        "difficulty": "Challenge",
+        "prompt": "Two alerts repeat every 12 and 18 minutes. They sound together now. How many more times together in the next 100 minutes?",
+        "options": [
+          "3",
+          "2",
+          "5",
+          "8"
+        ],
+        "answer": 1,
+        "explanation": "The common period is 36 minutes. Only minutes 36 and 72 qualify."
+      }
+    ]
+  },
+  "sets": {
+    "label": "Sets and filtering",
+    "items": [
+      {
+        "id": "sets-1",
+        "concept": "Unique items",
+        "difficulty": "Foundation",
+        "prompt": "How many distinct IDs are in [4, 4, 8, 2, 8, 9]?",
+        "options": [
+          "6",
+          "4",
+          "5",
+          "3"
+        ],
+        "answer": 1,
+        "explanation": "The unique IDs are 4, 8, 2 and 9."
+      },
+      {
+        "id": "sets-2",
+        "concept": "Intersection",
+        "difficulty": "Foundation",
+        "prompt": "How many IDs occur in both {1, 2, 4, 7} and {2, 3, 4}?",
+        "options": [
+          "3",
+          "4",
+          "2",
+          "5"
+        ],
+        "answer": 2,
+        "explanation": "Only 2 and 4 belong to both collections."
+      },
+      {
+        "id": "sets-3",
+        "concept": "Complement",
+        "difficulty": "Foundation",
+        "prompt": "Of 50 applications, 17 were reviewed. How many remain unreviewed?",
+        "options": [
+          "17",
+          "27",
+          "37",
+          "33"
+        ],
+        "answer": 3,
+        "explanation": "Subtract the reviewed subset from all 50 applications."
+      },
+      {
+        "id": "sets-4",
+        "concept": "Difference",
+        "difficulty": "Foundation",
+        "prompt": "How many IDs in {1, 3, 5, 7, 9} are absent from {3, 7, 8}?",
+        "options": [
+          "3",
+          "2",
+          "4",
+          "5"
+        ],
+        "answer": 0,
+        "explanation": "Removing 3 and 7 leaves 1, 5 and 9."
+      },
+      {
+        "id": "sets-5",
+        "concept": "Union",
+        "difficulty": "Intermediate",
+        "prompt": "24 students know C, 18 know Java and 9 know both. How many know at least one?",
+        "options": [
+          "42",
+          "24",
+          "27",
+          "33"
+        ],
+        "answer": 3,
+        "explanation": "Add both totals and remove the overlap once."
+      },
+      {
+        "id": "sets-6",
+        "concept": "Exclusive choice",
+        "difficulty": "Intermediate",
+        "prompt": "In a group, 15 swim, 17 run and 6 do both. How many do exactly one?",
+        "options": [
+          "26",
+          "20",
+          "32",
+          "14"
+        ],
+        "answer": 1,
+        "explanation": "Nine only swim and eleven only run. Add these exclusive counts."
+      },
+      {
+        "id": "sets-7",
+        "concept": "Neither",
+        "difficulty": "Intermediate",
+        "prompt": "Of 60 people, 35 use A, 28 use B and 14 use both. How many use neither?",
+        "options": [
+          "9",
+          "14",
+          "11",
+          "17"
+        ],
+        "answer": 2,
+        "explanation": "The union is 49. Subtract it from 60."
+      },
+      {
+        "id": "sets-8",
+        "concept": "Filtered count",
+        "difficulty": "Intermediate",
+        "prompt": "How many integers from 1 to 30 inclusive are multiples of 3 but not of 5?",
+        "options": [
+          "8",
+          "10",
+          "6",
+          "9"
+        ],
+        "answer": 0,
+        "explanation": "Remove multiples of 15 from the ten multiples of 3."
+      },
+      {
+        "id": "sets-9",
+        "concept": "Three sets",
+        "difficulty": "Challenge",
+        "prompt": "Three clubs have 20, 18 and 16 members. Pairwise overlaps are 5, 6 and 4 including 2 in all three. How many unique members?",
+        "options": [
+          "41",
+          "39",
+          "37",
+          "43"
+        ],
+        "answer": 0,
+        "explanation": "Subtract pairwise overlaps from 54, then add back the triple overlap once."
+      },
+      {
+        "id": "sets-10",
+        "concept": "Exactly two",
+        "difficulty": "Challenge",
+        "prompt": "Pairwise intersections of three groups have sizes 10, 8 and 6 including 3 in all three. How many people are in exactly two groups?",
+        "options": [
+          "21",
+          "18",
+          "15",
+          "12"
+        ],
+        "answer": 2,
+        "explanation": "Each of the three intersections includes the same three triple members. Subtract nine from 24."
+      }
+    ]
+  },
+  "charts": {
+    "label": "Data interpretation",
+    "items": [
+      {
+        "id": "charts-1",
+        "concept": "Range",
+        "difficulty": "Foundation",
+        "prompt": "Monthly orders were 24, 31, 19 and 28. What is the range?",
+        "options": [
+          "7",
+          "9",
+          "31",
+          "12"
+        ],
+        "answer": 3,
+        "explanation": "Subtract the minimum 19 from the maximum 31."
+      },
+      {
+        "id": "charts-2",
+        "concept": "Share",
+        "difficulty": "Foundation",
+        "prompt": "Of 360 tickets, 90 are urgent. What percentage is urgent?",
+        "options": [
+          "20",
+          "25",
+          "30",
+          "40"
+        ],
+        "answer": 1,
+        "explanation": "90 is one quarter of the total of 360."
+      },
+      {
+        "id": "charts-3",
+        "concept": "Missing total",
+        "difficulty": "Foundation",
+        "prompt": "A weekly target is 500 calls. Four days produced 85, 110, 90 and 95. How many more calls are needed?",
+        "options": [
+          "110",
+          "130",
+          "120",
+          "140"
+        ],
+        "answer": 2,
+        "explanation": "The four days sum to 380. Subtract from 500."
+      },
+      {
+        "id": "charts-4",
+        "concept": "Ratio",
+        "difficulty": "Foundation",
+        "prompt": "A chart shows 48 online and 36 offline orders. What is the numerator of the reduced online-to-offline ratio?",
+        "options": [
+          "3",
+          "12",
+          "8",
+          "4"
+        ],
+        "answer": 3,
+        "explanation": "Divide both counts by 12 to get 4 to 3."
+      },
+      {
+        "id": "charts-5",
+        "concept": "Percentage points",
+        "difficulty": "Intermediate",
+        "prompt": "Completion rises from 32 of 80 to 55 of 100. How many percentage points are gained?",
+        "options": [
+          "15",
+          "23",
+          "25",
+          "10"
+        ],
+        "answer": 0,
+        "explanation": "Subtract the initial 40 percent from the final 55 percent."
+      },
+      {
+        "id": "charts-6",
+        "concept": "Reverse growth",
+        "difficulty": "Intermediate",
+        "prompt": "After a 20 percent rise, sales reach 300 units. How many units were sold before the rise?",
+        "options": [
+          "240",
+          "250",
+          "260",
+          "280"
+        ],
+        "answer": 1,
+        "explanation": "The new total is 1.2 times the old one. Divide 300 by 1.2."
+      },
+      {
+        "id": "charts-7",
+        "concept": "Pie sector",
+        "difficulty": "Intermediate",
+        "prompt": "A category accounts for 45 of 180 survey replies. What is the angle of its pie sector in degrees?",
+        "options": [
+          "45",
+          "90",
+          "60",
+          "120"
+        ],
+        "answer": 1,
+        "explanation": "One quarter of a full circle is 90 degrees."
+      },
+      {
+        "id": "charts-8",
+        "concept": "Inventory",
+        "difficulty": "Intermediate",
+        "prompt": "Starting stock is 80. Receipts are 30 and 45. Sales are 25 and 39. Five sold units are returned to stock. What is closing stock?",
+        "options": [
+          "91",
+          "86",
+          "96",
+          "101"
+        ],
+        "answer": 2,
+        "explanation": "Add receipts and customer returns, then subtract sales."
+      },
+      {
+        "id": "charts-9",
+        "concept": "Compounding",
+        "difficulty": "Challenge",
+        "prompt": "A count starts at 500, grows by 20 percent and then falls by 20 percent. What is the final count?",
+        "options": [
+          "500",
+          "460",
+          "490",
+          "480"
+        ],
+        "answer": 3,
+        "explanation": "The intermediate count is 600, so the decrease is 120."
+      },
+      {
+        "id": "charts-10",
+        "concept": "Funnel",
+        "difficulty": "Challenge",
+        "prompt": "Of 800 applicants, 60 percent pass screening. A quarter of those reach the final round. Of finalists, 15 percent receive offers. How many offers?",
+        "options": [
+          "18",
+          "12",
+          "24",
+          "30"
+        ],
+        "answer": 0,
+        "explanation": "480 pass screening and 120 reach finals. Multiply 120 by 0.15."
+      }
+    ]
+  },
+  "bits": {
+    "label": "Binary operations",
+    "items": [
+      {
+        "id": "bits-1",
+        "concept": "Base conversion",
+        "difficulty": "Foundation",
+        "prompt": "What is binary 1011 in decimal?",
+        "options": [
+          "9",
+          "13",
+          "10",
+          "11"
+        ],
+        "answer": 3,
+        "explanation": "Its nonzero place values are 8, 2 and 1."
+      },
+      {
+        "id": "bits-2",
+        "concept": "Powers of two",
+        "difficulty": "Foundation",
+        "prompt": "How many distinct patterns fit in 6 bits?",
+        "options": [
+          "32",
+          "64",
+          "12",
+          "63"
+        ],
+        "answer": 1,
+        "explanation": "Six independent binary choices give two to the sixth power."
+      },
+      {
+        "id": "bits-3",
+        "concept": "Unsigned bound",
+        "difficulty": "Foundation",
+        "prompt": "What is the largest unsigned 8-bit integer?",
+        "options": [
+          "256",
+          "127",
+          "255",
+          "128"
+        ],
+        "answer": 2,
+        "explanation": "Eight one bits represent two to the eighth power minus one."
+      },
+      {
+        "id": "bits-4",
+        "concept": "Population count",
+        "difficulty": "Foundation",
+        "prompt": "How many one bits are in decimal 22?",
+        "options": [
+          "3",
+          "2",
+          "4",
+          "5"
+        ],
+        "answer": 0,
+        "explanation": "The representation 10110 has three set bits."
+      },
+      {
+        "id": "bits-5",
+        "concept": "Masking",
+        "difficulty": "Intermediate",
+        "prompt": "What decimal result does bitwise AND of 13 and 7 produce?",
+        "options": [
+          "5",
+          "15",
+          "6",
+          "4"
+        ],
+        "answer": 0,
+        "explanation": "1101 AND 0111 keeps the shared bits 0101."
+      },
+      {
+        "id": "bits-6",
+        "concept": "Bitwise OR",
+        "difficulty": "Intermediate",
+        "prompt": "What is the decimal result of bitwise OR of 18 and 9?",
+        "options": [
+          "19",
+          "11",
+          "27",
+          "26"
+        ],
+        "answer": 2,
+        "explanation": "10010 and 01001 combine to form 11011."
+      },
+      {
+        "id": "bits-7",
+        "concept": "Exclusive OR",
+        "difficulty": "Intermediate",
+        "prompt": "What is the decimal result of bitwise XOR of 14 and 11?",
+        "options": [
+          "15",
+          "9",
+          "3",
+          "5"
+        ],
+        "answer": 3,
+        "explanation": "1110 and 1011 differ at the positions for 4 and 1."
+      },
+      {
+        "id": "bits-8",
+        "concept": "Right shift",
+        "difficulty": "Intermediate",
+        "prompt": "What is 77 shifted right by three bits as an unsigned integer?",
+        "options": [
+          "10",
+          "9",
+          "19",
+          "8"
+        ],
+        "answer": 1,
+        "explanation": "A three-bit right shift discards the remainder after division by eight."
+      },
+      {
+        "id": "bits-9",
+        "concept": "Fixed width",
+        "difficulty": "Challenge",
+        "prompt": "Shift 179 left by two positions and keep only the low eight bits. What is the unsigned decimal result?",
+        "options": [
+          "716",
+          "102",
+          "204",
+          "196"
+        ],
+        "answer": 2,
+        "explanation": "Multiply by four and take the remainder modulo 256."
+      },
+      {
+        "id": "bits-10",
+        "concept": "Signed representation",
+        "difficulty": "Challenge",
+        "prompt": "What signed decimal value does 11101010 encode in eight-bit two’s complement?",
+        "options": [
+          "234",
+          "-21",
+          "-26",
+          "-22"
+        ],
+        "answer": 3,
+        "explanation": "The top bit is set. Subtract 256 from the unsigned value 234."
+      }
+    ]
+  },
+  "counting": {
+    "label": "Counting and probability",
+    "items": [
+      {
+        "id": "counting-1",
+        "concept": "Product rule",
+        "difficulty": "Foundation",
+        "prompt": "Choose one of four shirts and one of three hats. How many outfits?",
+        "options": [
+          "12",
+          "7",
+          "9",
+          "16"
+        ],
+        "answer": 0,
+        "explanation": "Each of four choices pairs with three hats."
+      },
+      {
+        "id": "counting-2",
+        "concept": "Ordered pairs",
+        "difficulty": "Foundation",
+        "prompt": "How many two-letter strings can be made from A, B and C with repetition allowed?",
+        "options": [
+          "6",
+          "9",
+          "3",
+          "8"
+        ],
+        "answer": 1,
+        "explanation": "There are three choices independently for each position."
+      },
+      {
+        "id": "counting-3",
+        "concept": "Die outcomes",
+        "difficulty": "Foundation",
+        "prompt": "How many outcomes on a standard six-sided die are strictly greater than 3?",
+        "options": [
+          "2",
+          "3",
+          "4",
+          "1"
+        ],
+        "answer": 1,
+        "explanation": "The qualifying faces are 4, 5 and 6."
+      },
+      {
+        "id": "counting-4",
+        "concept": "Pairs",
+        "difficulty": "Foundation",
+        "prompt": "Five coworkers shake hands once per pair. How many handshakes occur?",
+        "options": [
+          "20",
+          "15",
+          "10",
+          "5"
+        ],
+        "answer": 2,
+        "explanation": "Each unordered pair counts once. Divide 5 times 4 by two."
+      },
+      {
+        "id": "counting-5",
+        "concept": "Selection",
+        "difficulty": "Intermediate",
+        "prompt": "How many different three-person teams can be chosen from six people?",
+        "options": [
+          "18",
+          "120",
+          "15",
+          "20"
+        ],
+        "answer": 3,
+        "explanation": "Divide 6 times 5 times 4 by the six orders of each team."
+      },
+      {
+        "id": "counting-6",
+        "concept": "Distinct roles",
+        "difficulty": "Intermediate",
+        "prompt": "Eight people can fill two distinct roles. No one can hold both. How many assignments?",
+        "options": [
+          "56",
+          "28",
+          "64",
+          "16"
+        ],
+        "answer": 0,
+        "explanation": "Eight choices for the first role leave seven for the second."
+      },
+      {
+        "id": "counting-7",
+        "concept": "Coin outcomes",
+        "difficulty": "Intermediate",
+        "prompt": "How many ordered outcomes of four coin flips have exactly two heads?",
+        "options": [
+          "4",
+          "8",
+          "12",
+          "6"
+        ],
+        "answer": 3,
+        "explanation": "Choose two head positions among four, giving six possibilities."
+      },
+      {
+        "id": "counting-8",
+        "concept": "Complement probability",
+        "difficulty": "Intermediate",
+        "prompt": "Three fair independent coins are tossed. What is the probability of at least one head in percent?",
+        "options": [
+          "75",
+          "87.5",
+          "62.5",
+          "50"
+        ],
+        "answer": 1,
+        "explanation": "Only all tails fails, with probability one eighth."
+      },
+      {
+        "id": "counting-9",
+        "concept": "Repeated letters",
+        "difficulty": "Challenge",
+        "prompt": "How many distinct arrangements of the letters in LEVEL are possible?",
+        "options": [
+          "60",
+          "120",
+          "30",
+          "24"
+        ],
+        "answer": 2,
+        "explanation": "Divide five factorial by two factorial twice for the repeated L and E."
+      },
+      {
+        "id": "counting-10",
+        "concept": "Grid paths",
+        "difficulty": "Challenge",
+        "prompt": "Using only right and up, how many paths go three units right and four units up?",
+        "options": [
+          "35",
+          "21",
+          "28",
+          "42"
+        ],
+        "answer": 0,
+        "explanation": "Choose the three rightward moves among seven positions."
+      }
+    ]
+  }
+}
