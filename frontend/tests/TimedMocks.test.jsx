@@ -21,11 +21,15 @@ afterEach(()=>{cleanup();vi.resetAllMocks()})
 
 test('resumes at first unanswered question and only confirms accepted saves',async()=>{
   const saved={...active,choices:[1,...active.choices.slice(1)]}
-  requestJSON.mockResolvedValueOnce({mocks:{...mocks,active:saved}}).mockRejectedValueOnce(new Error('Offline'))
+  let rejectSave
+  requestJSON.mockResolvedValueOnce({mocks:{...mocks,active:saved}}).mockImplementationOnce(()=>new Promise((_,reject)=>{rejectSave=reject}))
   render(<Harness/>)
   await screen.findByText('Prompt q1')
   fireEvent.click(screen.getByText('Two'))
+  expect(screen.getByRole('radio',{name:'Two'}).checked).toBe(true)
+  rejectSave(new Error('Offline'))
   await screen.findByRole('alert')
+  expect(screen.getByRole('radio',{name:'Two'}).checked).toBe(false)
   expect(screen.getByText(/1 of 10 answers saved/)).toBeTruthy()
   expect(requestJSON.mock.calls[1][1].body).toBe(JSON.stringify({index:1,choice:1}))
 })

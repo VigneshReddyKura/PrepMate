@@ -54,6 +54,8 @@ function Report({row, mocks, bank, topics, start, close}){
 function Session({active, bank, name, busy, send, error, until}){
   const [index,setIndex]=useState(()=>Math.max(0,active.choices.indexOf(null)))
   const [confirm,setConfirm]=useState(false)
+  const [pending,setPending]=useState(null)
+  const selected=pending??active.choices[index]
   const [now,setNow]=useState(()=>Date.now())
   const left=Math.max(0,Math.ceil((until-now)/1000))
   const count=active.choices.filter(c=>c!==null).length
@@ -81,10 +83,11 @@ function Session({active, bank, name, busy, send, error, until}){
     {!left ? <button className={primary} disabled={busy} onClick={finish}>Get final result</button> : <>
       <fieldset disabled={busy} className="min-w-0 space-y-2">
         <legend className="text-base font-semibold mb-3">{q.prompt}</legend>
-        {q.options.map((option,i)=><label key={i} className={'flex gap-3 p-3 border rounded-xl '+(active.choices[index]===i?'bg-teal-50 border-teal-700':'border-stone-200')}>
-          <input type="radio" name="mock" checked={active.choices[index]===i} onChange={()=>{
+        {q.options.map((option,i)=><label key={i} className={'flex gap-3 p-3 border rounded-xl '+(selected===i?'bg-teal-50 border-teal-700':'border-stone-200')}>
+          <input type="radio" name="mock" checked={selected===i} onChange={()=>{
             setConfirm(false)
-            send('/'+active.id+'/answer',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({index,choice:i})})
+            setPending(i)
+            send('/'+active.id+'/answer',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({index,choice:i})}).finally(()=>setPending(null))
           }}/>{option}
         </label>)}
       </fieldset>
