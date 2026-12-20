@@ -1,6 +1,6 @@
 import { draftKey } from './interview.js'
 
-const routes = new Set(['/dashboard','/core','/account','/interview','/progress','/research','/usage','/jobs','/admin',
+const routes = new Set(['/dashboard','/core','/pilot','/account','/interview','/progress','/research','/usage','/jobs','/admin',
   '/resume','/resume/build','/roadmap','/explore-roles','/communication','/pitch','/cover-letter','/jd-match','/feedback'])
 
 export function destination(from) {

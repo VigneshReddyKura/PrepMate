@@ -39,6 +39,7 @@ test('only known student pages can be restored',()=>{
   for(const pathname of ['//outside.invalid','https://outside.invalid','/login','/reset-password','/unknown']){
     expect(destination({pathname})).toBe('/dashboard')
   }
+  expect(destination({pathname:'/pilot'})).toBe('/pilot')
   expect(destination({pathname:'/interview',search:'?session=a',hash:'#question-3'})).toBe('/interview?session=a#question-3')
 })
 
