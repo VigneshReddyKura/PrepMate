@@ -76,6 +76,7 @@ function persistSession(session) {
 }
 
 export function clearSession() {
+  try { sessionStorage.removeItem('prepmate:intelligence') } catch { /* Storage may be disabled. */ }
   sessionGeneration += 1
   localStorage.removeItem('access_token')
   localStorage.removeItem('refresh_token')

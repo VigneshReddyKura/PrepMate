@@ -112,7 +112,7 @@ function Workspace({data}){
   const [drafts,setDrafts]=useState({})
   const [mockActive,setMockActive]=useState(data.mocks?.active)
   const [tab,setTab]=useState(params.get('tab')==='mocks' && data.mocks?'Timed mocks':params.get('tab')==='paths' && data.curriculum?'Career paths':params.get('tab')==='history'?'History':params.get('tab')==='plan'&&data.learning?'Learning plan':'Practice')
-  const [topic,setTopic]=useState('')
+  const [topic,setTopic]=useState(Object.hasOwn(data.topics,params.get('topic'))?params.get('topic'):'')
   const [difficulty,setDifficulty]=useState('')
   const [count,setCount]=useState(5)
   const [search,setSearch]=useState('')

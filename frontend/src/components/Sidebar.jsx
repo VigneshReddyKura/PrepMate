@@ -42,6 +42,7 @@ function Sidebar() {
   ]
 
   navItems.push({to:'/core',label:'Core practice',icon:<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m7 9 2 2 4-4M7 16h10"/></svg>})
+  navItems.push({to:'/intelligence',label:'Core coach',icon:navItems.find(item=>item.to==='/explore-roles').icon})
   navItems.push({to:'/jobs',label:'Target jobs',icon:navItems.find(item=>item.to==='/jd-match').icon})
   return (
     <div className="w-full md:w-60 md:shrink-0 md:min-h-screen md:sticky md:top-0 md:h-screen md:self-start md:overflow-y-auto border-r border-gray-200/60 bg-white flex flex-col">
@@ -62,7 +63,7 @@ function Sidebar() {
       <nav aria-label="Main navigation" className="flex-1 px-3 py-4 space-y-5">
         <NavLink to="/dashboard" onClick={() => setMobileOpen(false)} className={linkClass}>{navItems[0].icon}<span>Dashboard</span></NavLink>
         <NavLink to="/progress" onClick={()=>setMobileOpen(false)} className={linkClass}><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" fill="none" strokeWidth="1.6" aria-hidden="true"><path d="M2 16h14M4 13V9m5 4V5m5 8V2"/></svg>My progress</NavLink>
-        {[['Prepare', ['/resume', '/roadmap', '/explore-roles']], ['Practise', ['/core', '/interview', '/communication']], ['Apply', ['/jobs', '/cover-letter']]].map(([name, paths]) => <section key={name} aria-label={name}>
+        {[['Prepare', ['/intelligence','/resume', '/roadmap', '/explore-roles']], ['Practise', ['/core', '/interview', '/communication']], ['Apply', ['/jobs', '/cover-letter']]].map(([name, paths]) => <section key={name} aria-label={name}>
           <h2 className="px-3 mb-2 text-[10px] uppercase tracking-widest font-semibold text-gray-400">{name}</h2>
           <div className="space-y-0.5">{paths.map(path => { const item = navItems.find(link => link.to === path); return <NavLink key={path} to={path} onClick={() => setMobileOpen(false)} className={linkClass}>{item.icon}<span>{item.to === '/roadmap' ? 'Preparation plan' : item.to === '/jd-match' ? 'Job match' : item.label}</span></NavLink> })}</div>
         </section>)}

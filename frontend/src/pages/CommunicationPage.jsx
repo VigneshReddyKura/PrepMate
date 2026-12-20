@@ -1,3 +1,4 @@
+import DeliveryCheck from '../components/DeliveryCheck'
 import Usefulness from '../components/Usefulness'
 import { useEffect, useRef, useState } from 'react'
 import { readPitch } from '../rehearsal'
@@ -196,6 +197,9 @@ export default function CommunicationPage({ recordingEnvironment = globalThis, a
           {!selectedSaved && <>
           <p className="text-sm font-medium mb-3">{recording.uploaded ? 'Your uploaded recording is ready.' : `Recorded for ${formatDuration(Math.floor(recording.elapsed))}.`} Listen before submitting.</p>
           <audio ref={audioPlayer} controls src={recording.url} className="w-full" aria-label="Your practice recording" />
+          <details className="mt-4"><summary className="text-teal-800 cursor-pointer font-semibold">Check my speaking without AI</summary>
+            <DeliveryCheck key={recording.url} blob={recording.blob} api={api}/>
+          </details>
           {assessment?.status !== 'completed' && <button disabled={assessing} onClick={submitAssessment} className={`${primary} mt-5`}>{assessing ? 'Transcribing and assessing…' : assessment?.status === 'failed' || assessmentError ? 'Try assessment again' : 'Assess my answer'}</button>}
           {assessing && <p role="status" className="mt-3 text-sm text-gray-500">This can take a minute or two. Your recording remains available if assessment fails.</p>}
           </>}
