@@ -6,6 +6,7 @@ from fastapi import Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from typing import Annotated
 
+from core_pilot import record as record_pilot
 from placement_mocks import register_mocks, catalog as mock_catalog
 from coding_lab import PATHS, Solution, assess, curriculum
 from adaptive_learning import BANK, TOPICS, plan, replay
@@ -62,6 +63,7 @@ def save_attempt(db, user, attempt):
             return existing, current
         data = {k: v for k, v in current.items() if k != 'version'}
         record = {**payload, 'correct': grade(payload), 'completed_at': datetime.now(timezone.utc).isoformat()}
+        record_pilot(data,'quizzes',datetime.fromisoformat(record['completed_at']))
         all_rows = [record, *history]
         data['core_history'] = all_rows[:HISTORY_LIMIT]
         if len(all_rows) > HISTORY_LIMIT:
@@ -82,6 +84,8 @@ def save_progress(db, user, *, path=None, passed=None):
         if path:
             data['core_path'] = path
         if passed:
+            if passed not in data.get('core_passed', []):
+                record_pilot(data,'labs',datetime.now(timezone.utc))
             data['core_passed'] = sorted(set(data.get('core_passed', [])) | {passed})
         try:
             write_settings(db, user, current, data, current['version'])

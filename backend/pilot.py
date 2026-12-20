@@ -174,6 +174,8 @@ def register_pilot(app,control,current_user,operation_error):
         if not is_admin(user): raise HTTPException(403,'This console is available only to the project owner.')
         return user
 
+    from core_pilot import register_controlled
+    register_controlled(app, db, current_user, owner, control)
     from validation_pilot import register_validation
     register_validation(app, db, current_user, owner, control, operation_error)
 

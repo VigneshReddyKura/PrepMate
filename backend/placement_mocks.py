@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 from fastapi import Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
+from core_pilot import record as record_pilot
 from adaptive_learning import BANK, TOPICS, stamp
 from preparation_journey import read_settings, write_settings
 
@@ -87,6 +88,8 @@ def update(db, user, *, track=None, identifier=None, answer=None):
                           elapsed=max(0,int((end-stamp(active['started'])).total_seconds())),
                           answered=sum(c is not None for c in active['choices']),
                           score=sum(BANK[k]['answer']==c for k,c in zip(active['questions'],active['choices'])))
+            if result['answered']:
+                record_pilot(data,'mocks',end,result)
             data.pop('mock_active')
             data['mock_history'] = [result,*history][:LIMIT]
         try:
