@@ -77,6 +77,6 @@ export default function LandingPage() {
   </div>
 </section></section>
     <section className="max-w-6xl mx-auto px-5 pb-12"><a className="block bg-teal-50 rounded-2xl p-6 text-teal-950" href="/guides.html"><strong className="text-xl">Free placement practice guides →</strong><p className="mt-2 text-sm">Rehearse a project answer, prepare a self-introduction or build a seven-day plan. No account needed.</p></a></section>
-    <footer className="border-t border-gray-200 max-w-6xl mx-auto px-5 py-6 flex flex-wrap justify-between gap-3 text-xs text-gray-500"><span>PrepMate</span><div className="flex flex-wrap gap-5"><Link to="/help">Help &amp; support</Link><Link to="/privacy">Data and privacy</Link><Link to="/login">Open your workspace →</Link></div></footer>
+    <footer className="border-t border-gray-200 max-w-6xl mx-auto px-5 py-6 flex flex-wrap justify-between gap-3 text-xs text-gray-500"><span>PrepMate</span><div className="flex flex-wrap gap-5"><Link to="/practice">Quick practice</Link><Link to="/help">Help &amp; support</Link><Link to="/privacy">Data and privacy</Link><Link to="/login">Open your workspace →</Link></div></footer>
   </main>
 }

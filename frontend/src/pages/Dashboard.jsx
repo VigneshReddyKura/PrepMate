@@ -14,6 +14,8 @@ const stages = { exploring: 'Exploring roles', starting: 'Building a foundation'
 const roleLink = (path, role) => path + (role ? `?role=${encodeURIComponent(role)}` : '')
 
 const schedule = settings => ({
+  objective: settings.objective || 'placement',
+  experience: settings.experience || 'auto',
   daily_minutes: settings.daily_minutes || 15,
   interview_date: settings.interview_date || null,
   pilot: !!settings.pilot,
@@ -45,8 +47,18 @@ function GoalSetup({ settings, inferredRole, hasResume, onSaved, onClose }) {
   }
   return <section aria-labelledby="setup-title" className="rounded-2xl border border-indigo-200 bg-white p-5 sm:p-7 mb-6">
     <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-widest text-indigo-600">A starting point that fits you</p><h2 id="setup-title" className="text-xl font-semibold mt-2">What are you working towards?</h2><p className="text-sm text-gray-500 mt-2">{settings.status === 'new' ? 'Set your direction and daily routine. You can skip this and change your goal later.' : 'Update your direction when plans change. Cancel keeps your saved goal.'}</p></div>{onClose && <button aria-label="Close goal setup" className="text-gray-500 p-1" disabled={busy} onClick={onClose}>×</button>}</div>
+    {settings.status==='new' && <div className="mt-4 flex flex-wrap gap-4 text-sm font-semibold text-indigo-700"><Link to="/core?diagnostic=1">Try a short diagnostic →</Link><Link to="/core?daily=1">Practise now →</Link><Link to="/pilot">Use an invitation →</Link></div>}
     <form onSubmit={e => { e.preventDefault(); save('complete') }} className="mt-5 space-y-4">
       <fieldset disabled={busy} className="grid sm:grid-cols-2 gap-4">
+        <label className="text-sm text-gray-700">Main goal<select className={field} value={form.objective}
+          onChange={e=>setForm({...form,objective:e.target.value,stage:e.target.value==='explore'?'exploring':form.stage})}>
+          <option value="placement">Campus placements</option><option value="internship">Internship</option>
+          <option value="first-job">First job</option><option value="interview">Interview preparation</option><option value="explore">Explore career options</option>
+        </select></label>
+        <label className="text-sm text-gray-700">Starting level<select className={field} value={form.experience} onChange={e=>setForm({...form,experience:e.target.value})}>
+          <option value="auto">Use my practice results</option><option value="beginner">Beginner</option>
+          <option value="intermediate">Intermediate</option><option value="advanced">Advanced</option>
+        </select></label>
         <label className="text-sm text-gray-700">Where are you in your preparation?<select className={field} value={form.stage} onChange={e => setForm({ ...form, stage: e.target.value })}>{Object.entries(stages).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
         <label className="text-sm text-gray-700">Target role{form.stage === 'exploring' && ' (optional)'}<input className={field} list="role-suggestions" maxLength={200} required={form.stage !== 'exploring'} value={form.target_role} onChange={e => setForm({ ...form, target_role: e.target.value })} placeholder="e.g. Backend Developer" /><datalist id="role-suggestions">{['Backend Developer', 'Frontend Developer', 'Full Stack Developer', 'Data Analyst', 'Software Engineer'].map(role => <option key={role} value={role} />)}</datalist></label>
         <label className="text-sm text-gray-700 sm:col-span-2">What about your resume?<select className={field} value={form.resume_status} onChange={e => setForm({ ...form, resume_status: e.target.value })}><option value="have">I have a resume to upload or review</option><option value="build">I want help building one</option><option value="later">I will work on it later</option></select></label>
@@ -55,7 +67,7 @@ function GoalSetup({ settings, inferredRole, hasResume, onSaved, onClose }) {
         </label>
         <label className="text-sm text-gray-700">Daily practice budget
           <select className={field} value={form.daily_minutes} onChange={e => setForm({...form, daily_minutes:Number(e.target.value)})}>
-            {[5,15,25].map(n => <option key={n} value={n}>{n} minutes</option>)}
+            {[5,15,25,30,60].map(n => <option key={n} value={n}>{n} minutes</option>)}
           </select>
         </label>
         <label className="flex gap-3 items-start sm:col-span-2 text-sm text-gray-700">
@@ -73,14 +85,11 @@ function GoalSetup({ settings, inferredRole, hasResume, onSaved, onClose }) {
 }
 
 export default function Dashboard() {
-  const [core,setCore]=useState(null)
   const [now,setNow]=useState(()=>new Date())
   const goal=useRef(null)
   useEffect(()=>{
-    let active=true
     const timer=setInterval(()=>setNow(new Date()),60000)
-    requestJSON('/core').then(result=>{if(active)setCore(result)}).catch(()=>{if(active)setCore(false)})
-    return ()=>{active=false;clearInterval(timer)}
+    return ()=>clearInterval(timer)
   },[])
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
@@ -94,8 +103,25 @@ export default function Dashboard() {
     }).catch(err => { if (active) setError(err.message) })
     return () => { active = false }
   }, [attempt])
+  const core=data?.practice
   const settings = data?.settings || { status: 'new', version: 0, stage: 'starting', target_role: '', resume_status: 'have' }
-  const firstVisit = !!data && settings.status === 'new' && !data.resume && !data.roadmap && !data.interviews.length && !(data.continue_work || []).length
+  const firstVisit = !!data && settings.status === 'new' && !core?.learning?.seen && !data.resume && !data.roadmap && !data.interviews.length && !(data.continue_work || []).length
+  useEffect(()=>{
+    if(!data||editing||firstVisit)return
+    let day=new Date().toDateString()
+    function refreshIfVisible(){
+      if(document.hidden)return
+      day=new Date().toDateString()
+      setNow(new Date())
+      setAttempt(a=>a+1)
+    }
+    const timer=setInterval(()=>{if(new Date().toDateString()!==day)refreshIfVisible()},60000)
+    document.addEventListener('visibilitychange',refreshIfVisible)
+    return ()=>{
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange',refreshIfVisible)
+    }
+  },[data,editing,firstVisit])
   const role = data?.target_role || ''
   const progress = data?.progress || { total: 0, completed: 0 }
   const recentScored = data?.interviews.find(i => i.score != null)
@@ -110,18 +136,19 @@ export default function Dashboard() {
   const name=full[0].slice(0,28)
   const initials=full.slice(0,2).map(part=>part[0]).join('').toUpperCase()||'PM'
   const stats=activity(core?.history||[],now)
-  const status=stats.streak>0?<span className="streak flex" title="Consecutive days of Core quizzes"><Icon name="Flame" size={18}/>{stats.streak}<span className="desktop">day streak</span></span>:null
+  const status=stats.streak>0?<span className="streak flex" title="Consecutive days of Core quizzes"><Icon name="Flame" size={18}/>{stats.streak}<span className="desktop">day quiz streak</span></span>:null
   function edit(){
     setEditing(true)
     requestAnimationFrame(()=>goal.current?.focus())
   }
   return <Layout dashboard {...{name,initials,status}}>
-    {data && <StudentHome {...{data,core,stats,name,edit,status,now}}/>}
+      {(editing || firstVisit) && <div ref={goal} tabIndex={-1} className="setup-panel"><GoalSetup key={settings.version} settings={settings} inferredRole={role} hasResume={!!data.resume} onSaved={saved} onClose={firstVisit ? undefined : () => setEditing(false)} /></div>}
+    {data && <StudentHome {...{data,core,stats,name,edit,status,now,firstVisit}}/>}
     <div className="home-details space-y-5">
     {firstVisit && <Link className="block text-indigo-700 text-sm underline" to="/pilot">Have a Core pilot invitation? Review it here</Link>}
     {data?.in_core_pilot && <Link className="block rounded-xl bg-indigo-700 p-4 text-white font-semibold" to="/pilot">Continue your four-week Core pilot</Link>}
     {notice && <p role="status" className="rounded-xl bg-indigo-50 text-indigo-800 p-4 text-sm">{notice}</p>}
-    {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4"><p className="text-red-700 text-sm">{error}</p><button onClick={() => setAttempt(a => a + 1)} className="mt-2 text-sm text-red-800 underline">Try again</button></div>}
+    {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4"><Link className="underline mr-4" to="/practice">Practise without the server</Link><p className="text-red-700 text-sm">{error}</p><button onClick={() => setAttempt(a => a + 1)} className="mt-2 text-sm text-red-800 underline">Try again</button></div>}
     {!data && !error ? <div role="status" className="h-64 rounded-2xl bg-gray-100 animate-pulse"><span className="sr-only">Loading your preparation</span></div> : data && <>
       {firstVisit && !editing && <section className="rounded-2xl bg-teal-950 text-white p-6 space-y-3">
         <h2 className="text-xl font-semibold">Try your first interview</h2>
@@ -131,9 +158,9 @@ export default function Dashboard() {
           <Link className="underline" to="/communication">Practise speaking</Link>
         </div>
       </section>}
-      {(editing || firstVisit) && <div ref={goal} tabIndex={-1}><GoalSetup key={settings.version} settings={settings} inferredRole={role} hasResume={!!data.resume} onSaved={saved} onClose={firstVisit ? undefined : () => setEditing(false)} /></div>}
+
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm border-b border-gray-200 pb-4"><div className="min-w-0"><p className="font-medium break-words">{role || 'Choose a direction when you are ready'}</p><p className="text-gray-500 text-xs mt-1">{settings.status === 'complete' ? stages[settings.stage] : 'Your saved preparation'} · <span>{data.resume?.parsed_data?.name || (data.resume ? 'Saved resume' : 'No resume selected yet')}</span></p></div><Link className="text-indigo-600 text-sm" to="/resume">{data.resume ? 'Review or change resume' : 'Upload or build a resume'} →</Link></div>
-      <section aria-labelledby="next-step-title" className="rounded-2xl border border-gray-200 border-l-4 border-l-indigo-600 bg-white p-6 sm:p-8 shadow-sm"><p className="text-xs font-semibold tracking-wider uppercase text-indigo-600">Your next step</p><h2 id="next-step-title" className="text-xl sm:text-2xl font-semibold mt-3 break-words">{data.next_action.title}</h2><p className="text-sm text-gray-600 mt-3 leading-relaxed max-w-2xl">{data.next_action.description}</p><Link to={data.next_action.to} className={`${primary} mt-5`}>{data.next_action.label || 'Continue preparation'} →</Link><p className="text-xs text-gray-400 mt-4">{data.next_action.reason || 'Based on your saved preparation'}</p></section>
+      <section aria-labelledby="next-step-title" className="rounded-2xl border border-gray-200 border-l-4 border-l-indigo-600 bg-white p-6 sm:p-8 shadow-sm"><p className="text-xs font-semibold tracking-wider uppercase text-indigo-600">Career preparation</p><h2 id="next-step-title" className="text-xl sm:text-2xl font-semibold mt-3 break-words">{data.next_action.title}</h2><p className="text-sm text-gray-600 mt-3 leading-relaxed max-w-2xl">{data.next_action.description}</p><Link to={data.next_action.to} className={`${primary} mt-5`}>{data.next_action.label || 'Continue preparation'} →</Link><p className="text-xs text-gray-400 mt-4">{data.next_action.reason || 'Based on your saved preparation'}</p></section>
 
       {work.length > 0 && <section aria-labelledby="continue-title"><h2 id="continue-title" className="text-base font-semibold mb-3">Pick up where you left off</h2><div className="grid sm:grid-cols-2 gap-3">{work.slice(0,2).map(item => <Link key={item.to} to={item.to} className="rounded-xl border border-gray-200 bg-white p-4 hover:border-indigo-300 min-w-0"><h3 className="text-sm font-semibold break-words">{item.title} →</h3><p className="text-xs text-gray-500 mt-2">{item.detail}</p>{item.saved_at && <p className="text-xs text-gray-400 mt-2">{formatSavedDateTime(item.saved_at)}</p>}</Link>)}</div></section>}
       <Link className="block text-indigo-700 font-medium text-sm" to="/progress">View weekly summary and practice trends →</Link>

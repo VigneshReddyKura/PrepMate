@@ -6,7 +6,8 @@ from urllib.parse import urlencode
 from fastapi import Header, HTTPException
 from pydantic import BaseModel, Field, field_validator, model_validator
 from postgrest.exceptions import APIError
-from adaptive_learning import overview
+from adaptive_learning import BANK, TOPICS, overview, plan as learning_plan
+from coding_lab import PATHS, EXTRA, TASKS, selected_path
 
 
 class Setup(BaseModel):
@@ -17,7 +18,9 @@ class Setup(BaseModel):
     status: Literal['complete', 'skipped'] = 'complete'
 
     interview_date: date | None = None
-    daily_minutes: Literal[5, 15, 25] = 15
+    daily_minutes: Literal[5, 15, 25, 30, 60] = 15
+    experience: Literal['auto', 'beginner', 'intermediate', 'advanced'] = 'auto'
+    objective: Literal['placement', 'internship', 'first-job', 'interview', 'explore'] = 'placement'
     pilot: bool = Field(default=False, strict=True)
 
     @field_validator('interview_date', mode='before')
@@ -53,6 +56,7 @@ def register_preparation_settings(app, db, current_user, operation_error):
         settings.pop('core_checkpoint', None)
         settings.pop('core_path', None)
         settings.pop('core_passed', None)
+        settings.pop('lab_completions', None)
         settings.pop('mock_active', None)
         settings.pop('mock_history', None)
         settings.pop('core_pilot', None)
@@ -66,12 +70,12 @@ def register_preparation_settings(app, db, current_user, operation_error):
             current = read_settings(db, user)
             settings = request.model_dump(mode='json', exclude={'expected_version'})
             # Older clients omit the new fields. Preserve them on legacy saves.
-            for key in ('interview_date', 'daily_minutes', 'pilot'):
+            for key in ('interview_date', 'daily_minutes', 'pilot', 'experience', 'objective'):
                 if key not in request.model_fields_set and key in current:
                     settings[key] = current[key]
             if settings['pilot']:
                 settings['pilot_since'] = current.get('pilot_since') or datetime.now(timezone.utc).isoformat()
-            for key in ('research', 'college', 'college_since', 'core_history', 'core_checkpoint', 'core_path', 'core_passed', 'mock_active', 'mock_history', 'core_pilot', 'pilot_control'):
+            for key in ('research', 'college', 'college_since', 'core_history', 'core_checkpoint', 'core_path', 'core_passed', 'lab_completions', 'mock_active', 'mock_history', 'core_pilot', 'pilot_control'):
                 if key in current:
                     settings[key] = current[key]
             result = write_settings(db, user, current, settings, request.expected_version)
@@ -79,6 +83,7 @@ def register_preparation_settings(app, db, current_user, operation_error):
             result['settings'].pop('core_checkpoint', None)
             result['settings'].pop('core_path', None)
             result['settings'].pop('core_passed', None)
+            result['settings'].pop('lab_completions', None)
             result['settings'].pop('mock_active', None)
             result['settings'].pop('mock_history', None)
             result['settings'].pop('core_pilot', None)
@@ -110,14 +115,50 @@ def role_link(path, role):
     return path + ('?' + urlencode({'role': role}) if role else '')
 
 
+def practice_snapshot(settings, learning, now):
+    # Bounded, owner-only projection. Omit questions, choices, solutions,
+    # pilot codes and the full learning checkpoint.
+    active = settings.get('mock_active')
+    pilot = settings.get('core_pilot')
+    mission = None
+    if pilot:
+        start = datetime.fromisoformat(pilot['joined'])
+        week = 1 + (now-start).days//7
+        if 1 <= week <= 4:
+            mission = dict(week=week, deadline=(start+timedelta(days=week*7)).isoformat(),
+                           baseline=pilot.get('baseline') is not None,
+                           followup=pilot.get('followup') is not None,
+                           counts=pilot['weeks'][week-1])
+    path = selected_path(settings)
+    labs = PATHS[path][1]+EXTRA[path]
+    next_lab = next((k for k in labs if k not in settings.get('core_passed', [])), None)
+    return dict(
+        version=1, limit=100, mission=mission,
+        next_lab=dict(id=next_lab,title=TASKS[next_lab][0]) if next_lab else None,
+        labs=settings.get('lab_completions', {}),
+        topics={k:t['label'] for k,t in TOPICS.items()},
+        index={k:q['topic'] for k,q in BANK.items()},
+        learning={k:learning[k] for k in ('seen','recommended','reason','diagnostic','next_due')},
+        skills=[{k:v for k,v in item.items() if k!='practice'} for item in learning['topics'] if item['seen']],
+        history=[dict(id=q['id'],completed_at=q['completed_at'],count=len(q['questions']))
+                 for q in settings.get('core_history', [])],
+        active=dict(track=active['track'],deadline=active['deadline']) if active else None,
+        mocks=[dict(track=m['track'],completed=m['completed'],answered=m['answered'])
+               for m in settings.get('mock_history', [])])
+
+
 def dashboard_journey(db, user, resume, plan, interviews, default_action):
     settings = read_settings(db, user)
-    learning = overview(settings)
+    now = datetime.now(timezone.utc)
+    adaptive = learning_plan(settings, now)
+    learning = overview(settings, learning=adaptive)
+    practice = practice_snapshot(settings, adaptive, now)
     enrolled = bool(settings.get('core_pilot'))
     settings.pop('core_history', None)
     settings.pop('core_checkpoint', None)
     settings.pop('core_path', None)
     settings.pop('core_passed', None)
+    settings.pop('lab_completions', None)
     settings.pop('mock_active', None)
     settings.pop('mock_history', None)
     settings.pop('core_pilot', None)
@@ -201,5 +242,5 @@ def dashboard_journey(db, user, resume, plan, interviews, default_action):
         activity = [{'kind': a['kind'], 'occurred_at': a['occurred_at']} for a in activity if a['kind'] != 'page_view']
     except Exception:
         activity = None  # An analytics outage must not block access to saved work.
-    return {'in_core_pilot': enrolled, 'core_learning': learning, 'recent_activity': activity, 'settings': settings, 'target_role': goal, 'continue_work': work[:4], 'next_action': action,
+    return {'practice': practice, 'in_core_pilot': enrolled, 'core_learning': learning, 'recent_activity': activity, 'settings': settings, 'target_role': goal, 'continue_work': work[:4], 'next_action': action,
             'interviews': public_interviews, 'communication': [{k: r.get(k) for k in ('id', 'created_at', 'topic', 'status')} for r in communication]}

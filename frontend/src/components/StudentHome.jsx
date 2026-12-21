@@ -1,6 +1,6 @@
 import {Link} from 'react-router-dom'
 import {Icon} from './Brand'
-import {coreKey,readQuiz} from '../core'
+import {draftFor, preparationPlan} from '../plan'
 import DailyPractice from './DailyPractice'
 
 function Weekly({stats,limited}) {
@@ -17,37 +17,37 @@ function Weekly({stats,limited}) {
   </article>
 }
 
-function PracticeCard({core}) {
-  const bank=Object.fromEntries((core?.questions||[]).map(q=>[q.id,q]))
-  const saved=core && readQuiz(localStorage,coreKey(localStorage.getItem('access_token')),bank,core.version)
-  const draft=saved && !core.history.some(row=>row.id===saved.id) ? saved : null
-  const topics=new Set(draft?.questions.map(id=>bank[id].topic))
-  const count=draft?.questions.length || 5
+function PracticeCard({plan,draft}) {
+  const {next,extra}=plan
   const answered=draft?.choices.filter(c=>c!==null).length || 0
+  const resume=next?.kind==='draft'
   return <article className="resume">
-    <div className="eyebrow"><i/>{draft?'CONTINUE PRACTICE':'CORE PRACTICE'}</div>
-    <h2>{draft?(topics.size===1?core.topics[[...topics][0]]:'Mixed topics'):'Daily five'}</h2>
-    <div className="flex sub"><Icon name="Clock" size={16}/>{count} min <b>·</b> {draft?'Saved quiz':'Mixed topics'}</div>
-    <div className="flex meter">{Array.from({length:count},(_,i)=><i key={i} className={i<answered?'filled':''}/>)}<span>{answered} of {count} answered</span></div>
-    <Link to={draft?'/core?resume=1':'/core?daily=1'} className="primary">{draft?'Resume quiz':'Start daily quiz'} <Icon name="ArrowRight"/></Link>
+    <div className="eyebrow"><i/>{extra?'OUTSIDE TODAY’S BUDGET':resume?'CONTINUE PRACTICE':next?'UP NEXT':'TODAY’S PLAN'}</div>
+    <h2>{next?.title||'Plan complete'}</h2>
+    {next && <div className="flex sub"><Icon name="Clock" size={16}/>About {next.cost} min</div>}
+    <p className="plan-reason">{next?.reason||'You’ve reached your target. Review your progress or come back tomorrow.'}</p>
+    {resume && <div className="flex meter">{draft.questions.map((q,i)=><i key={q} className={draft.choices[i]!==null?'filled':''}/>)}<span>{answered} of {draft.questions.length} answered</span></div>}
+    <Link to={next?.to||'/progress'} className="primary">{next?.cta||'See progress'} <Icon name="ArrowRight"/></Link>
   </article>
 }
 
-export default function StudentHome({data,core,stats,name,edit,status,now}) {
+export default function StudentHome({data,core,stats,name,edit,status,now,firstVisit}) {
   const role=data.target_role
-  const skills=(core?.learning?.topics||[]).filter(row=>row.mastery!=null).sort((a,b)=>a.mastery-b.mastery).slice(0,4).reverse()
+  const draft=draftFor(core)
+  const plan=preparationPlan(data,now,draft)
+  const skills=(core?.skills||[]).filter(row=>row.mastery!=null).sort((a,b)=>a.mastery-b.mastery).slice(0,4).reverse()
   const hour=now.getHours()
   return <div className="pm"><div className="board">
     <header className="desktop flex"><div className="flex date"><Icon name="CalendarDays" size={18}/>{now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</div>{status}</header>
     <div className="welcome flex"><div>
       <h1>Good {hour<12?'morning':hour<17?'afternoon':'evening'}{name?', '+name:''}<span>.</span></h1>
-      <p>{data.core_learning?.due ? data.core_learning.due+' questions ready for review.':'Build a little momentum with a short practice session.'}</p></div>
+      <p>{plan.mission?'Core pilot · Week '+plan.mission.week+' ends '+new Date(plan.mission.deadline).toLocaleDateString():plan.budget+' minutes today · '+(role||'Explore your options')}</p></div>
       <button className="plain goal" onClick={edit} aria-label={role?'Change my goal':'Choose my goal'}><Icon name="Target"/><span>{role||'Choose my goal'}</span><Icon name="ChevronDown" size={16}/></button>
     </div>
     <div className="boardgrid">
       <div className="leftcol">
-        <PracticeCard core={core}/>
-        <DailyPractice data={data} now={now}/>
+        <PracticeCard plan={plan} draft={draft}/>
+        <DailyPractice data={data} plan={plan}/>
         <article className="panel quick"><h3>Quick start</h3><div className="flex">
           <Link to="/core?tab=mocks"><Icon name="Timer"/>Timed mock</Link>
           <Link to="/core?tab=paths"><Icon name="CodeXml"/>Coding</Link>
@@ -55,14 +55,18 @@ export default function StudentHome({data,core,stats,name,edit,status,now}) {
         </div></article>
       </div>
       <div className="rightcol">
-        {core ? <Weekly stats={stats} limited={core.history.length===core.limit}/> :
-          <article className="panel" role="status">{core===null?'Loading quiz activity…':'Quiz activity unavailable. Open Core practice to retry.'}</article>}
-        <article className="panel mastery"><h3>Topic mastery</h3>
+        {core && !firstVisit && <Weekly stats={stats} limited={core.history.length===core.limit}/>}
+        {core && !draft && !!core.learning.diagnostic?.length && !core.learning.seen && <article className="panel">
+          <h3>Find your starting point</h3><p>Try {core.learning.diagnostic.length} foundation questions. Your answers will shape future sets.</p>
+          <Link className="green flex" to="/core?diagnostic=1">Take optional diagnostic <Icon name="ArrowRight"/></Link>
+        </article>}
+        {!!skills.length && <article className="panel mastery"><h3>Topic mastery</h3>
           {skills.map(row=><div className="skill" key={row.topic}><div className="flex between">{core.topics[row.topic]}<strong>{row.mastery}%</strong></div>
-            <div><i style={{width:row.mastery+'%',background:row.mastery<60?'#e9b04e':'#218778'}}/></div></div>)}
-          {!skills.length && <p>{core?'Complete a quiz to see your first topic estimates.':'Your learning plan tracks mastery by topic.'}</p>}
+            <div><i style={{width:row.mastery+'%',background:row.mastery<60?'#e9b04e':'#218778'}}/></div><small>{row.seen}/{row.total} seen · {row.accuracy}% accuracy · {row.retained} retained</small></div>)}
+
           <Link className="green flex" to="/core?tab=plan">{skills.length?'Review weak topics':'Open learning plan'} <Icon name="ArrowRight" size={16}/></Link>
-        </article>
+          <p>Mastery includes topic coverage and spaced recall.</p>
+        </article>}
         <Link to="/intelligence" className="panel flex green"><Icon name="Compass"/>Open Core coach <Icon name="ArrowRight"/></Link>
       </div>
     </div>

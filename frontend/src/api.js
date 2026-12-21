@@ -2,19 +2,20 @@ export const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV
   ? 'http://localhost:8000'
   : 'https://prepmate-backend-wjn4.onrender.com')
 
-// Wake on real visits only. Share the probe across parallel requests in this tab.
+// Public pages can opt out of preloading. Share the probe across parallel requests in this tab.
 let warming = null
 let lastReady = 0
 let enabled = false
 let onWaiting = () => {}
 
-export function enableColdStartProtection(notify = () => {}) {
+export function enableColdStartProtection(notify = () => {},preload=true) {
   onWaiting = notify
   enabled = true
-  void ready().catch(() => {}) // A later user action can start a fresh probe.
+  if(preload)void ready().catch(() => {}) // A later user action can start a fresh probe.
 }
 
 async function probe() {
+  let throttled = false
   const deadline = Date.now() + 90000
   for (const delay of [1000, 2000, 4000, 8000, 12000, 16000, 20000, 0]) {
     try {
@@ -26,6 +27,8 @@ async function probe() {
         return
       }
       if (result.status === 429) {
+        throttled = true
+        if (!result.headers.get('retry-after')) break
         const wait = retryDelay(result)
         if (Date.now() + wait >= deadline) break
         await new Promise(resolve => setTimeout(resolve, wait))
@@ -36,6 +39,7 @@ async function probe() {
     if (!delay || Date.now() + delay >= deadline) break
     await new Promise(resolve => setTimeout(resolve, delay))
   }
+  if (throttled) throw new Error('The server is temporarily limiting connections. Try again later or use public practice.')
   throw new Error('PrepMate is still starting. Please try again in a moment.')
 }
 

@@ -34,6 +34,7 @@ export default function HelpPage(){
       <h2 className="text-xl font-semibold">Having trouble connecting?</h2>
       <button className="bg-indigo-600 text-white px-4 py-3 rounded-xl font-semibold" disabled={busy} onClick={check}>{busy?'Checking…':'Check connection'}</button>
       <p role="status">{status}</p>
+      <Link to="/practice" className="block text-indigo-700 underline">Practise without the server</Link>
       <a className="text-indigo-700 underline" href="/guides.html">Open free practice guides while you wait</a>
     </section>
     <section className="bg-white px-5 border border-gray-200 rounded-2xl divide-y divide-gray-200">

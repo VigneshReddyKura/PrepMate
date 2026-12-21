@@ -19,14 +19,14 @@ if (import.meta.env.PROD) {
     status.textContent = waiting ? 'Connecting to PrepMate… Saved work may take a minute after inactivity. ' : ''
     if(waiting){
       const guide=document.createElement('a')
-      guide.href='/guides.html'
+      guide.href='/practice'
       guide.target='_blank'
       guide.rel='noopener'
       guide.className='underline font-semibold'
       guide.textContent='Practise while you wait ↗'
       status.append(guide)
     }
-  })
+  },false)
 }
 
 createRoot(document.getElementById('root')).render(

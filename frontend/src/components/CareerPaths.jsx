@@ -38,8 +38,9 @@ function Exercise({ lab, value, change, busy, run, report }) {
   </div>
 }
 
-export default function CareerPaths({curriculum, update, learning, topics, bank, start, drafts, setDrafts, busy, setBusy}) {
-  const [active,setActive] = useState('')
+export default function CareerPaths({initialLab, curriculum, update, learning, topics, bank, start, drafts, setDrafts, busy, setBusy}) {
+  const [active,setActive] = useState(()=>[...curriculum.paths[curriculum.selected].steps,
+    ...(curriculum.extra?.[curriculum.selected]||[])].includes(initialLab)?initialLab:'')
   const [report,setReport] = useState(null)
   const [error,setError] = useState('')
   const {paths, labs, selected, passed} = curriculum

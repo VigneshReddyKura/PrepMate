@@ -58,6 +58,8 @@ def probe(label, fetch=read, sleep=time.sleep):
             first = duration
         request_id = headers.get('X-Request-ID','')
         source = 'app' if re.fullmatch('[a-fA-F0-9-]{36}', request_id) else 'unattributed'
+        if headers.get('X-Render-Routing') == 'hibernate-rate-limited':
+            source = 'render-hibernate-limit'
         print(f'{label} attempt={attempt} status={status} duration={duration:.2f}s source={source}',flush=True)
         if status == 200:
             try:
@@ -67,6 +69,9 @@ def probe(label, fetch=read, sleep=time.sleep):
                     return label, True, first, attempt, status
             except (ValueError, AttributeError):
                 pass
+            break
+        if source == 'render-hibernate-limit' and not headers.get('Retry-After'):
+            print('::warning::Render is limiting wake-ups. No immediate retry.')
             break
         if status not in (0, 408, 429, 500, 502, 503, 504) or attempt == 3:
             break

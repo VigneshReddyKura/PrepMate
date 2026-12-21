@@ -2,6 +2,7 @@
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from coding_lab import PATHS, selected_path
 
 TOPICS = json.loads(Path(__file__).with_name('core_bank_v1.json').read_text(encoding='utf8'))
 TOPICS.update(json.loads(Path(__file__).with_name('core_extension.json').read_text(encoding='utf8')))
@@ -55,7 +56,10 @@ def topic_data(topic, state, due):
     unseen = [k for k in keys if k not in state]
     unseen.sort(key=lambda k: abs(LEVELS.index(BANK[k]['difficulty']) - level))
     score = sum(CREDIT[stage(k)] for k in tried)
+    attempts = sum(state[k]['attempts'] for k in tried)
+    misses = sum(state[k]['misses'] for k in tried)
     return dict(topic=topic, seen=len(tried), total=len(keys),
+                accuracy=round(100*(attempts-misses)/attempts) if attempts else None,
                 mastery=round(score/len(keys)) if tried else None,
                 retained=sum(stage(k) >= 2 for k in tried),
                 level=LEVELS[level], missed=len(open_misses),
@@ -73,7 +77,31 @@ def plan(settings, now=None):
     day = now.date().toordinal()
     topics = topics[day % len(topics):] + topics[:day % len(topics)]
     topics.sort(key=lambda row: (-row['missed'], row['seen'], row['mastery'] or 0))
-    count = {5: 3, 15: 5, 25: 8}.get(settings.get('daily_minutes'), 5)
+    count = {5: 3, 15: 5, 25: 8, 30: 8, 60: 10}.get(settings.get('daily_minutes'), 5)
+    path = selected_path(settings)
+    interests = set(PATHS[path][1]) if settings.get('core_path') or settings.get('target_role') else set()
+    role = settings.get('target_role', '').lower()
+    if 'backend' in role or 'back end' in role:
+        interests.update(('sql', 'network', 'python'))
+    if 'front' in role or 'web' in role:
+        interests.update(('web', 'network'))
+    if 'python' in role:
+        interests.add('python')
+    # A limited role bonus leaves room for less-covered topics. Scheduled
+    # reviews still take precedence and a correct early retry earns no credit.
+    topics.sort(key=lambda t: (-t['missed'], t['seen'] - 2*int(t['topic'] in interests)))
+    # Self-reported experience only affects unseen topics until we have evidence.
+    if settings.get('experience') in ('intermediate', 'advanced'):
+        for item in topics:
+            if not item['seen']:
+                item['new'].sort(key=lambda k: BANK[k]['difficulty'] != 'Intermediate')
+    diagnostic = []
+    for item in topics:
+        pool = [k for k in item['new'] if BANK[k]['difficulty']=='Foundation']
+        if pool:
+            diagnostic.append(pool[0])
+        if len(diagnostic) == min(5, count):
+            break
     new = [key for group in topics for key in group['new'][:1]]
     new += [key for group in topics for key in group['new'][1:]]
     # Leave space for one new concept while there is still unexplored material.
@@ -83,13 +111,24 @@ def plan(settings, now=None):
     for item in topics:
         item['practice'] = (item['due'] + item.pop('new'))[:count]
         item['due'] = len(item['due'])
+    review_count = sum(k in due for k in recommended)
+    relevant = [TOPICS[BANK[k]['topic']]['label'] for k in recommended if BANK[k]['topic'] in interests]
+    if not recommended:
+        reason = 'No reviews are due. Choose a topic to practise or try a coding exercise.'
+    elif review_count:
+        reason = f'{review_count} due for review, starting with the oldest.'
+    elif relevant:
+        reason = f'{relevant[0]} fits your preparation goal. The mix also covers new topics.'
+    else:
+        reason = 'Build a starting point across topics.' if not state else 'Explore less-practised topics at your current level.'
     return dict(topics=topics, due=due, upcoming=future, repeated=repeated,
+                diagnostic=diagnostic, reason=reason,
                 items=state, recommended=recommended, seen=len(state),
                 next_due=state[future[0]]['due'] if future else None)
 
 
-def overview(settings, now=None):
-    learning = plan(settings, now)
+def overview(settings, now=None, learning=None):
+    learning = learning or plan(settings, now)
     return dict(due=len(learning['due']), seen=learning['seen'],
                 next_due=learning['next_due'], repeated=len(learning['repeated']),
                 recommended=len(learning['recommended']))

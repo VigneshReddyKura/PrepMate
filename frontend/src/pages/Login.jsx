@@ -74,6 +74,6 @@ export default function Login() {
     {error && <p role="alert" className="text-sm bg-red-50 text-red-700 p-3 rounded-xl mt-4">{error}</p>}{message && <p role="status" className="text-sm bg-indigo-50 text-indigo-800 p-3 rounded-xl mt-4">{message}</p>}
     {mode === 'login' && <button className="mt-4 text-sm text-indigo-700 underline" disabled={busy} onClick={resend}>Resend confirmation email</button>}
     <div className="mt-5 space-y-4 text-sm">{mode === 'login' && <button disabled={busy} onClick={() => changeMode('forgot')} className="text-indigo-600 hover:underline">Forgot password?</button>}<p className="text-gray-500">{mode === 'login' ? <>New here? <button disabled={busy} onClick={() => changeMode('signup')} className="text-indigo-600 font-medium">Sign Up</button></> : <button disabled={busy} onClick={() => changeMode('login')} className="text-indigo-600">Back to sign in</button>}</p></div>
-    <div className="border-t mt-5 pt-4 flex flex-wrap gap-4 text-sm text-indigo-700"><Link to="/help">Get help signing in</Link><Link to="/privacy">Privacy</Link></div>
+    <div className="border-t mt-5 pt-4 flex flex-wrap gap-4 text-sm text-indigo-700"><Link to="/help">Get help signing in</Link><Link to="/practice">Quick practice</Link><Link to="/privacy">Privacy</Link></div>
   </section></main>
 }

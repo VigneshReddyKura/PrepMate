@@ -62,11 +62,15 @@ TASKS = {
 }
 
 
-def curriculum(settings):
+def selected_path(settings):
     role = settings.get('target_role', '').lower()
     suggested = ('data' if 'data' in role or 'analyst' in role else
                  'qa' if re.search(r'\bqa\b|test|quality', role) else 'software')
-    return dict(extra=EXTRA, selected=settings.get('core_path', suggested),
+    return settings.get('core_path', suggested)
+
+
+def curriculum(settings):
+    return dict(extra=EXTRA, selected=selected_path(settings),
                 passed=settings.get('core_passed', []),
                 paths={key: dict(title=title, steps=steps) for key,(title,steps) in PATHS.items()},
                 labs={key: dict(title=title, prompt=prompt, hint=hint,

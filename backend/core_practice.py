@@ -85,7 +85,9 @@ def save_progress(db, user, *, path=None, passed=None):
             data['core_path'] = path
         if passed:
             if passed not in data.get('core_passed', []):
-                record_pilot(data,'labs',datetime.now(timezone.utc))
+                now = datetime.now(timezone.utc)
+                record_pilot(data,'labs',now)
+                data['lab_completions'] = {**data.get('lab_completions', {}), passed:now.isoformat()}
             data['core_passed'] = sorted(set(data.get('core_passed', [])) | {passed})
         try:
             write_settings(db, user, current, data, current['version'])

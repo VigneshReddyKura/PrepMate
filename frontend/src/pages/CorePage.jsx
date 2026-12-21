@@ -1,6 +1,6 @@
 import Quiz from '../components/Quiz'
 import { useState, useEffect, useRef } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import TimedMocks from '../components/TimedMocks'
 import CareerPaths from '../components/CareerPaths'
 import LearningPlan, { Recommendation } from '../components/LearningPlan'
@@ -53,6 +53,12 @@ function Review({row,bank,topics,start,close,reserved,learning,open,fromPath}){
       <div className="flex flex-wrap justify-between gap-4"><h2 className="text-xl font-semibold">Quiz review</h2><button className="text-indigo-700 underline" onClick={close}>{fromPath?'Back to career path':'Back to practice'}</button></div>
       <p className="text-4xl font-bold text-teal-800">{percent(row)}</p>
       <p>{row.correct} of {row.questions.length} correct · {formatSavedDateTime(row.completed_at)}</p>
+      {row.diagnostic && <div className="rounded-xl bg-teal-50 p-4">
+        <h3 className="font-semibold">Your starting point</h3>
+        <p>{missed.length?'Practise next · '+[...new Set(missed.map(id=>topics[bank[id].topic]))].join(', '):'All correct. Your next set will introduce new concepts.'}</p>
+        <p>These answers guide practice. A short sample cannot measure your full skill level.</p>
+      </div>}
+      <Link className="block font-semibold text-indigo-700" to="/dashboard">See today’s updated plan →</Link>
       {learning && <button className="font-semibold text-indigo-700 underline text-left" onClick={open}>Open learning plan · {learning.due.length} due now</button>}
       {reserved ? <p>Finish or discard your paused quiz before starting another.</p> :
         <div className="flex flex-wrap gap-2">
@@ -74,7 +80,15 @@ function Review({row,bank,topics,start,close,reserved,learning,open,fromPath}){
 }
 
 function Workspace({data}){
-  const [params]=useSearchParams()
+  const [params,setParams]=useSearchParams()
+  const diagnostic=params.get('diagnostic')==='1'
+  function clearLaunch(){
+    if(params.has('daily')||params.has('diagnostic')||params.has('resume')){
+      const next=new URLSearchParams(params)
+      for(const key of ['daily','diagnostic','resume'])next.delete(key)
+      setParams(next,{replace:true})
+    }
+  }
   const [curriculum,setCurriculum]=useState(data.curriculum)
   const [drafts,setDrafts]=useState({})
   const [mockActive,setMockActive]=useState(data.mocks?.active)
@@ -98,11 +112,12 @@ function Workspace({data}){
   const [draft,setDraft]=useState(()=>{
     const saved=readQuiz(localStorage,tokenKey,bank,data.version)
     if(saved && !data.history.some(row=>row.id===saved.id))return saved
-    if(params.get('daily')!=='1'||!data.questions.length)return null
-    const questions=dailyQuestions(data.questions)
-    return {id:crypto.randomUUID(),version:data.version,questions,choices:questions.map(()=>null),index:0,daily:true}
+    if((!diagnostic && params.get('daily')!=='1')||!data.questions.length)return null
+    const questions=(diagnostic?learning?.diagnostic:learning?.recommended)??dailyQuestions(data.questions)
+    if(!questions.length)return null
+    return {id:crypto.randomUUID(),version:data.version,questions,choices:questions.map(()=>null),index:0,daily:!diagnostic,diagnostic}
   })
-  const [playing,setPlaying]=useState(()=>!!draft && (params.get('daily')==='1'||params.get('resume')==='1'))
+  const [playing,setPlaying]=useState(()=>!!draft && (diagnostic||params.get('daily')==='1'||params.get('resume')==='1'))
   const topics=data.topics
   const pool=data.questions.filter(q=>(!topic||q.topic===topic)&&(!difficulty||q.difficulty===difficulty))
   const filtered=pool.filter(q=>[q.prompt,q.concept,topics[q.topic]].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
@@ -166,14 +181,15 @@ function Workspace({data}){
         save(null)
       }
       setPlaying(false)
-      setResult(row)
+      setResult({...row,diagnostic:!id&&draft?.diagnostic})
+      clearLaunch()
     }catch(e){setError(e.message)}
     finally{setBusy(false);jump()}
   }
   return <>
     {error && <p role="alert" className="rounded-lg bg-red-50 text-red-800 p-4">{error} {playing && 'Your answers are still here. Try submitting again.'}</p>}
     {localError && <p role="alert">Device storage is unavailable. Keep this page open until you submit.</p>}
-    {playing ? <Quiz {...{draft,bank,topics,save,busy,localError}} submit={()=>send()} pause={()=>{save(draft);setPlaying(false);setTab('Practice');jump()}}/> :
+    {playing ? <Quiz {...{draft,bank,topics,save,busy,localError}} submit={()=>send()} pause={()=>{save(draft);clearLaunch();setPlaying(false);setTab('Practice');jump()}}/> :
     result ? <Review {...{bank,topics,start,learning,open}} reserved={!!draft} row={result} close={()=>{if(tab!=='Career paths')setTab('Practice');setResult(null);jump()}} fromPath={tab==='Career paths'}/> :
     <>
       <div role="group" aria-label="Core tools" className="flex flex-wrap gap-2">
@@ -181,7 +197,7 @@ function Workspace({data}){
       </div>
       {tab==='Timed mocks' && data.mocks && <TimedMocks preferred={params.get('track')} {...{topics,bank,busy,setBusy,setMockActive}} start={draft?null:start}/>}
       {mockActive && tab!=='Timed mocks' && <button disabled={busy} className={secondary} onClick={()=>setTab('Timed mocks')}>Resume timed mock or view result</button>}
-      {tab==='Career paths' && curriculum && <CareerPaths {...{curriculum,learning,topics,bank,drafts,setDrafts,busy,setBusy}}
+      {tab==='Career paths' && curriculum && <CareerPaths initialLab={params.get('lab')} {...{curriculum,learning,topics,bank,drafts,setDrafts,busy,setBusy}}
         update={setCurriculum} start={draft?null:start}/>}
       {tab==='Learning plan' && learning && <LearningPlan {...{learning,bank,topics,refresh,refreshing}} start={draft?null:start} resume={()=>{setPlaying(true);jump()}}/>}
       {tab==='Practice' && learning && !draft && <Recommendation {...{learning,bank,topics,start,open}}/>}
@@ -198,8 +214,8 @@ function Workspace({data}){
         <section className="bg-teal-950 rounded-2xl p-6 text-white space-y-3">
           <p className="text-xs font-semibold tracking-widest uppercase text-teal-200">Daily five</p>
           <h2 className="font-semibold text-2xl">Five questions, five topics</h2>
-          <p className="text-teal-100">A fresh mix each day. Review the reasoning after submitting and retry anything you missed.</p>
-          <button className="px-4 py-3 bg-white text-teal-950 rounded-xl font-semibold" onClick={()=>start(daily,true)}>Start daily quiz →</button>
+          <p className="text-teal-100">A shared daily set. Review each answer after submitting.</p>
+          <button className="px-4 py-3 bg-white text-teal-950 rounded-xl font-semibold" disabled={!daily.length} onClick={()=>start(daily,true)}>{learning?'Try shared daily five →':'Start daily quiz →'}</button>
         </section>)}
       {(tab==='Practice'||tab==='Question bank') && !(tab==='Practice' && draft) && <section className={card}>
         <h2 className="text-lg font-semibold">{tab==='Practice'?'Build a quiz':'Study at your pace'}</h2>
@@ -255,7 +271,9 @@ function Workspace({data}){
 
 export default function CorePage(){
   const [query]=useSearchParams()
-  return <CoreScreen key={query.toString()}/>
+  const view=new URLSearchParams(query)
+  for(const key of ['daily','diagnostic','resume'])view.delete(key)
+  return <CoreScreen key={view.toString()}/>
 }
 
 function CoreScreen(){
@@ -270,7 +288,7 @@ function CoreScreen(){
   return <Layout><div className="max-w-3xl mx-auto space-y-5 text-sm leading-relaxed [overflow-wrap:anywhere]">
     <header><h1 className="font-bold text-3xl tracking-tight outline-none" id="core-title" tabIndex={-1}>Core practice</h1>
       <p className="text-gray-600 mt-2">{data && data.questions.length+' questions across '+Object.keys(data.topics).length+' topics. '}No resume or AI allowance needed.</p></header>
-    {error ? <p role="alert">{error} <button className="underline" onClick={()=>{setError('');setReload(n=>n+1)}}>Try again</button></p> :
+    {error ? <p role="alert">{error} <button className="underline" onClick={()=>{setError('');setReload(n=>n+1)}}>Try again</button> · <Link className="underline" to="/practice">Practise without the server</Link></p> :
       data ? <Workspace data={data}/> : <p role="status">Loading questions…</p>}
   </div></Layout>
 }

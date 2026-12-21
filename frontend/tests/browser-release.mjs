@@ -11,7 +11,7 @@ try{
   const context=await browser.newContext({viewport:{width:360,height:800}})
   const errors=[]
   context.on('page',page=>page.on('pageerror',e=>errors.push(e.message)))
-  let ready=false
+  let ready=false,apiCalls=0
   const token='x.'+btoa(JSON.stringify({sub:'practice-student'}))+'.test'
   await context.route('**/*',route=>{
     const url=new URL(route.request().url())
@@ -19,6 +19,7 @@ try{
       const file=/^\/(assets\/[\w.-]+|mark.svg|ridge.jpg|dm-sans.woff2|guides.html)$/.test(url.pathname)?url.pathname:'/index.html'
       return route.fulfill({path:'dist'+file,headers})
     }
+    apiCalls++
     const path=url.pathname
     if(path==='/health'&&!ready)return route.fulfill({status:503,json:{success:false}})
     const result={
@@ -40,6 +41,12 @@ try{
   await page.locator('#practice button').last().click()
   await page.getByText(/Correct!/).waitFor()
   await check(page)
+  await page.goto(site+'/practice')
+  await page.getByRole('button',{name:'Stack'}).click()
+  await page.getByRole('button',{name:'Next question'}).click()
+  await page.getByText('Question 2 of 5').waitFor()
+  await check(page)
+  assert.equal(apiCalls,0,'Public practice must work without waking the backend')
   ready=true
   await page.goto(site+'/help')
   await page.getByRole('button',{name:'Check connection'}).click()

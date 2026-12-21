@@ -13,9 +13,10 @@ export function Recommendation({learning,bank,topics,start,open}){
       <h2 className="font-semibold text-xl tracking-tight">{!seen?'Find your starting point':recommended.length?'Your next set':'You’re caught up'}</h2>
       <span className="bg-white rounded-full px-3 py-1 font-semibold text-indigo-900">{due.length} due now</span>
     </div>
-    <p className="text-gray-700">{!seen?'Start with foundation questions from different topics. Your answers will shape the next set.':
+    <p className="text-gray-700">{!seen?'Start with questions from different topics. Your answers will shape the next set.':
       recommended.length ? [reviewCount && countLabel(reviewCount)+' to review',newCount && countLabel(newCount)+' to explore'].filter(Boolean).join(' · ') :
       'Your next scheduled review is '+formatSavedDateTime(next_due)+'. Daily and custom quizzes are still available.'}</p>
+    {learning.reason && <p>{learning.reason}</p>}
     {!!recommended.length && <details>
       <summary className="cursor-pointer font-medium text-indigo-900">Why these questions?</summary>
       <ul className="divide-y divide-indigo-100 mt-2">
@@ -90,7 +91,7 @@ export default function LearningPlan({learning,bank,topics,start,resume,refresh,
           <div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{topics[row.topic]}</h3>
             <strong className="text-teal-800">{row.mastery===null?'—':row.mastery+'%'}</strong></div>
           <progress aria-label={topics[row.topic]+' mastery'} value={row.mastery??0} max="100" className="w-full h-2 accent-teal-700"/>
-          <p className="text-xs text-gray-600">{row.seen}/{row.total} seen · {row.retained} retained · {row.due} due</p>
+          <p className="text-xs text-gray-600">{row.seen}/{row.total} seen · {row.accuracy!=null && row.accuracy+'% accuracy · '} {row.retained} retained · {row.due} due</p>
           <p>Suggested level · {row.level}</p>
           {start && !!row.practice.length && <button className="text-left mt-auto pt-2 text-indigo-700 font-semibold" aria-label={'Practise '+topics[row.topic]} onClick={()=>start(row.practice)}>Practise {countLabel(row.practice.length)} →</button>}
           {!row.practice.length && <p className="text-teal-800">Caught up</p>}

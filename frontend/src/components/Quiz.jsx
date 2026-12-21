@@ -30,7 +30,7 @@ export default function Quiz({draft,bank,topics,save,submit,busy,pause,localErro
   const done=answered===questions.length
   const last=index===questions.length-1
   const title=useRef(null)
-  const label=draft.daily?'Daily five':'Core practice'
+  const label=draft.diagnostic?'Starting diagnostic':draft.daily?'Daily practice':'Core practice'
   const goto=i=>save({...draft,index:i})
   const choose=i=>save({...draft,choices:choices.map((c,n)=>n===index?i:c)})
   function next(){

@@ -444,3 +444,17 @@
 @media(max-width:700px){
   .workspace-page input:not([type=radio],[type=checkbox]),.workspace-page select,.workspace-page textarea,.auth input{font-size:16px}
 }
+
+.setup-panel{max-width:960px;margin:24px auto;padding:0 22px}
+.pm .resume .plan-reason{margin:12px 0 18px;font-size:14px;color:#244d45;font-weight:550;max-width:62%}
+.pm .resume:after{background:linear-gradient(90deg,#def3e8 6%,#def3e8ee 48%,transparent 90%)}
+.pm .skill small{display:block;color:var(--soft);margin-top:6px}
+.pm .task>div:nth-child(2){min-width:0}
+.pm .mastery p{font-size:13px;margin-top:10px}
+@media(max-width:700px){
+ .setup-panel{padding:0 14px;margin:16px auto}
+ .pm .welcome .goal span{display:block;font-size:12px}
+ .pm .welcome .goal{flex-shrink:0}
+ .pm .resume .plan-reason{max-width:78%;font-size:13px}
+ .pm .resume:after{background:linear-gradient(90deg,#def3e8 6%,#def3e8ec 60%,transparent)}
+}

@@ -130,6 +130,16 @@ test('daily quiz requires all answers and discarding requires confirmation',asyn
   expect(submissions).toHaveLength(0)
 })
 
+test('diagnostic opens its own set and shows the starting point after saving',async()=>{
+  learning={...plan(),diagnostic:['q1'],recommended:['q0']}
+  mount('/core?diagnostic=1')
+  await screen.findByText('Prompt 1')
+  fireEvent.click(screen.getByLabelText('Alpha'))
+  click('Submit quiz')
+  await screen.findByText('Your starting point')
+  expect(submissions[0].questions).toEqual(['q1'])
+})
+
 function plan(){
   return {seen:1,due:['q0'],upcoming:[],repeated:['q0'],recommended:['q0','q1'],
     items:{q0:{stage:0,attempts:3,misses:2,due:'2026-12-10T12:00:00Z'}},

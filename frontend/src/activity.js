@@ -5,7 +5,7 @@ export function activity(history, now = new Date()) {
   const counts = new Map()
   for (const row of history) {
     const date = day(new Date(row.completed_at))
-    counts.set(date, (counts.get(date) || 0) + row.questions.length)
+    counts.set(date, (counts.get(date) || 0) + (row.count ?? row.questions.length))
   }
   function at(offset) {
     const date = new Date(now)

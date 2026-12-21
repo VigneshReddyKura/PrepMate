@@ -119,6 +119,16 @@ test('a shared cold start retries health only before sending requests', async ()
   assert.deepEqual(paths, ['/health','/health','/login','/resumes'])
 })
 
+test('a limited wake without retry instructions stops before sending a write',async()=>{
+  const {api}=await setup()
+  const calls=[]
+  globalThis.fetch=async url=>{calls.push(url);return new Response('',{status:429})}
+  api.enableColdStartProtection(()=>{},false)
+  assert.equal(calls.length,0)
+  await assert.rejects(api.serverFetch(api.API_URL+'/feedback',{method:'POST'}),/limiting connections/)
+  assert.deepEqual(calls,[api.API_URL+'/health'])
+})
+
 test('logout during wake cancels pending requests before they leave the tab', async () => {
   const { api } = await setup()
   let finish
