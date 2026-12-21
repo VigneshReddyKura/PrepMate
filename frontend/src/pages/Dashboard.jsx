@@ -60,7 +60,7 @@ function GoalSetup({ settings, inferredRole, hasResume, onSaved, onClose }) {
         </label>
         <label className="flex gap-3 items-start sm:col-span-2 text-sm text-gray-700">
           <input type="checkbox" className="mt-1 size-4 shrink-0 accent-indigo-600" checked={form.pilot} onChange={e=>setForm({...form,pilot:e.target.checked})}/>
-          <span>Join the four-week interview and speaking pilot (optional)
+          <span>Join the four-week interview and speaking pilot (optional) · Separate from the invitation-only Core pilot
             <span className="block text-xs leading-relaxed text-gray-600 mt-1">The owner sees group counts of starts, reports, retries and speaking practice. No answers or recordings appear in these counts. Uncheck and save to leave the group. Ordinary activity tracking still applies.</span>
           </span>
         </label>
@@ -118,6 +118,7 @@ export default function Dashboard() {
   return <Layout dashboard {...{name,initials,status}}>
     {data && <StudentHome {...{data,core,stats,name,edit,status,now}}/>}
     <div className="home-details space-y-5">
+    {firstVisit && <Link className="block text-indigo-700 text-sm underline" to="/pilot">Have a Core pilot invitation? Review it here</Link>}
     {data?.in_core_pilot && <Link className="block rounded-xl bg-indigo-700 p-4 text-white font-semibold" to="/pilot">Continue your four-week Core pilot</Link>}
     {notice && <p role="status" className="rounded-xl bg-indigo-50 text-indigo-800 p-4 text-sm">{notice}</p>}
     {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4"><p className="text-red-700 text-sm">{error}</p><button onClick={() => setAttempt(a => a + 1)} className="mt-2 text-sm text-red-800 underline">Try again</button></div>}

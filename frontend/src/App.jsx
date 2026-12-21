@@ -45,11 +45,14 @@ function RecoveryEntry() {
   if (location.pathname !== '/reset-password' && hash.get('type') === 'recovery') return <Navigate replace to={'/reset-password' + location.hash} />
   return null
 }
+const HelpPage = lazy(() => import('./pages/HelpPage'))
+
 function App() {
   return (
     <PageBoundary><RecoveryEntry />
       <Suspense fallback={<p role="status" className="p-8 text-sm text-gray-600">Loading your workspace…</p>}><Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/help" element={<HelpPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/feedback" element={<ProtectedRoute><FeedbackPage /></ProtectedRoute>} />

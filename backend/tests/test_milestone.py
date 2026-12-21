@@ -132,6 +132,8 @@ class Database:
 with patch("dotenv.load_dotenv"), patch("supabase.create_client", return_value=Database()), \
         patch("google.genai.Client"):
     import main
+    # Initialize the deferred model only under the offline constructor patch.
+    main.gemini_client.models
 
 
 def plan_data():

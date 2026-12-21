@@ -68,6 +68,15 @@ def estimate_usage(response, model):
     except (KeyError, ValueError, TypeError, InvalidOperation): pass
     return {**usage,'estimated_usd':cost,'rates':rates}
 
+# Separate operations so campus signups do not consume login or refresh slots.
+# Each lane remains bounded by the original 60 requests per ten minutes.
+AUTH_LANES = {
+    '/signup': 'signup', '/login': 'login', '/refresh-session': 'refresh',
+    '/forgot-password': 'mail', '/resend-confirmation': 'mail',
+    '/reset-password': 'reset',
+}
+
+
 class PilotControl:
     def __init__(self,db): self.db = db
 
@@ -79,10 +88,12 @@ class PilotControl:
         try:
             header = request.headers.get('authorization','')
             # Public auth endpoints use isolated auth clients and never inherit a student's session.
-            if header and request.url.path not in ('/login','/signup','/resend-confirmation','/forgot-password','/reset-password','/refresh-session'):
-                ctx.user_id = await run_in_threadpool(verify,header); ctx.bearer = header
-            if request.url.path in ('/login','/signup','/resend-confirmation','/forgot-password','/reset-password','/refresh-session'):
-                await run_in_threadpool(self.security_slot,'auth-ip',ctx.ip,60,600)
+            lane = AUTH_LANES.get(request.url.path.rstrip('/'))
+            if lane:
+                await run_in_threadpool(self.security_slot, 'auth-ip-' + lane, ctx.ip, 60, 600)
+            elif header:
+                ctx.user_id = await run_in_threadpool(verify, header)
+                ctx.bearer = header
             response = await call_next(request)
             response.headers['X-Request-ID'] = ctx.id
             return response
@@ -95,7 +106,7 @@ class PilotControl:
             if status >= 500 or status == 429:
                 route = getattr(request.scope.get('route'), 'path', ctx.feature)
                 log.warning('request_failed id=%s method=%s route=%s status=%d ms=%d',
-                            ctx.id, request.method, route, status, int((time.monotonic()-started)*1000))
+                            ctx.id, request.method, lane or route, status, int((time.monotonic()-started)*1000))
             if ctx.user_id or ctx.feature == 'account':
                 try:
                     await run_in_threadpool(lambda:self.db.table('app_requests').insert({'id':ctx.id,'user_id':ctx.user_id,'feature':ctx.feature,

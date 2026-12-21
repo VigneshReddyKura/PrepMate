@@ -18,7 +18,7 @@ from types import SimpleNamespace
 from typing import Optional
 from pilot import PilotControl, context, register_pilot
 from target_jobs import register_target_jobs, interview_job_context
-from auth_recovery import register_recovery, reset_redirect
+from auth_recovery import register_recovery, reset_redirect, check_mail_capacity
 from account_settings import register_account
 from core_practice import register_core
 
@@ -67,19 +67,39 @@ def operation_error(error):
     if isinstance(error, HTTPException):
         raise error
     if isinstance(error, AuthApiError):
+        check_mail_capacity(error)
+        if str(getattr(error, 'status', '')) == '429':
+            raise HTTPException(429, "Sign-in service is busy. Please wait before trying again.",
+                                headers={"Retry-After": "60"})
         raise HTTPException(400, "Sign-in or signup failed. Check your details and email confirmation.")
     # Validation errors can contain resume text; do not put model payloads in logs.
     logger.error("PrepMate operation failed (%s)", type(error).__name__)
     raise HTTPException(status_code=502, detail="The operation could not be completed. Please try again.")
 
-from google import genai
+from threading import Lock
 
-try:
-    gemini_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"), http_options={"timeout": 60000, "retry_options": {"attempts": 1}})
-except ValueError:
-    # Missing provider credentials must not prevent access to saved work or Core.
-    logger.warning("AI configuration unavailable. Core practice remains enabled.")
-    gemini_client = None
+
+class DeferredProvider:
+    """Keep provider import and client setup off the Core startup path."""
+    def __init__(self):
+        self._lock = Lock()
+        self._models = None
+
+    @property
+    def models(self):
+        with self._lock:
+            if self._models is None:
+                try:
+                    from google import genai
+                    client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"),
+                                          http_options={"timeout": 60000, "retry_options": {"attempts": 1}})
+                    self._models = client.models
+                except (ValueError, ImportError):
+                    raise HTTPException(503, "AI is unavailable. Use Core practice or try again later.")
+            return self._models
+
+
+gemini_client = DeferredProvider()
 
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
@@ -142,11 +162,10 @@ register_retention(app, supabase)
 @app.get('/health')
 def health():
     # Liveness only: the release checklist separately verifies storage and auth.
-    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1, 'phase': 9, 'intelligence': 1, 'timed_mocks': 1, 'controlled_pilot': 1, 'career_paths': 1, 'core_bank': 1, 'adaptive_learning': 1, 'resume_optional_quick': True, 'student_settings': True}
+    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1, 'phase': 10, 'trust': 1, 'intelligence': 1, 'timed_mocks': 1, 'controlled_pilot': 1, 'career_paths': 1, 'core_bank': 1, 'adaptive_learning': 1, 'resume_optional_quick': True, 'student_settings': True}
 
 
 # Cache the probe briefly so public status checks cannot fan out into storage.
-from threading import Lock
 _probe_lock = Lock()
 _probe_until = 0.0
 _storage_ready = False
@@ -228,7 +247,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["X-Request-ID"],
+    expose_headers=["X-Request-ID", "Retry-After"],
 )
 
 
@@ -291,7 +310,9 @@ def refresh_session(request: RefreshRequest):
         return {"success": True, "access_token": result.session.access_token,
                 "refresh_token": result.session.refresh_token,
                 "expires_at": result.session.expires_at}
-    except AuthApiError:
+    except AuthApiError as error:
+        if str(getattr(error, 'status', '')) == '429':
+            raise HTTPException(429, "Session refresh is busy. Try again later.", headers={"Retry-After": "60"})
         raise HTTPException(401, "Session expired. Please sign in again.")
     except Exception:
         raise HTTPException(503, "Could not refresh your session. Please try again.")

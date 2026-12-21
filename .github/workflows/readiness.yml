@@ -3,26 +3,19 @@ on:
   schedule:
     - cron: '47 */6 * * *'
   workflow_dispatch:
-permissions: {}
+permissions:
+  contents: read
+concurrency:
+  group: production-readiness
+  cancel-in-progress: false
 jobs:
   check:
     if: github.repository == 'VigneshReddyKura/PrepMate' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    timeout-minutes: 8
     steps:
-      - name: Verify student entry point, application and database availability
-        shell: bash
-        run: |
-          set -euo pipefail
-          fetch() {
-            curl -fsS --max-time 75 --retry 3 --retry-delay 30 --retry-max-time 210 --retry-all-errors -o "$2" "$1"
-          }
-          api=https://prepmate-backend-wjn4.onrender.com
-          fetch "$api/ready" ready.json
-          jq -e '.ready == true' ready.json
-          fetch "$api/health" health.json
-          jq -e '.resume_optional_quick == true' health.json
-          fetch 'https://prepmate-ruddy.vercel.app/interview?mode=quick' app.html
-          grep -q 'assets/index-' app.html
-      - if: failure()
-        run: echo "::error::Student entry or API readiness failed. Inspect hosting logs before inviting students."
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check student entry, public help, API and storage independently
+        run: python3 backend/monitor_release.py

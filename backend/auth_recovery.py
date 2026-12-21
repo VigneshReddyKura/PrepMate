@@ -32,6 +32,15 @@ def reset_redirect():
     if parsed.scheme!='https' and parsed.hostname not in ('localhost','127.0.0.1'):raise HTTPException(503,'Password recovery requires a secure website address.')
     return base+'/reset-password'
 
+def check_mail_capacity(error):
+    # Only the provider-wide quota has a distinct public response.
+    # Unknown accounts and address-specific failures stay indistinguishable.
+    if getattr(error, 'code', None) == 'over_email_send_rate_limit':
+        log.warning('Transactional email quota exhausted')
+        raise HTTPException(429, 'Email delivery is temporarily limited. Contact support if you need help.',
+                            headers={'Retry-After': '3600'})
+
+
 def register_recovery(app,control,auth_client):
     @app.post('/resend-confirmation')
     def resend_confirmation(request: ForgotPassword):
@@ -44,6 +53,7 @@ def register_recovery(app,control,auth_client):
             auth_client().auth.resend({'type': 'signup', 'email': email,
                                       'options': {'email_redirect_to': destination}})
         except Exception as error:
+            check_mail_capacity(error)
             log.warning('Confirmation resend not confirmed (%s)', type(error).__name__)
         return {'success': True, 'message': 'If confirmation is pending, check your inbox and spam folder for the link.'}
 
@@ -55,7 +65,7 @@ def register_recovery(app,control,auth_client):
         destination=reset_redirect()
         try:auth_client().auth.reset_password_for_email(email,{'redirect_to':destination})
         except Exception as error:
-            # Deliberately the same response for unknown accounts and delivery/provider errors.
+            check_mail_capacity(error)
             log.warning('Recovery request not confirmed (%s)',type(error).__name__)
         return {'success':True,'message':'If an account exists for this email, a recovery link will be sent. Check your inbox and spam folder. Delivery may take a few minutes.'}
 

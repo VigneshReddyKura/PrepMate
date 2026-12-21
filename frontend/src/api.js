@@ -25,12 +25,34 @@ async function probe() {
         lastReady = Date.now()
         return
       }
+      if (result.status === 429) {
+        const wait = retryDelay(result)
+        if (Date.now() + wait >= deadline) break
+        await new Promise(resolve => setTimeout(resolve, wait))
+        continue
+      }
       if (result.status >= 400 && result.status < 500) break
     } catch { /* Render can return a gateway response without CORS while waking. */ }
     if (!delay || Date.now() + delay >= deadline) break
     await new Promise(resolve => setTimeout(resolve, delay))
   }
   throw new Error('PrepMate is still starting. Please try again in a moment.')
+}
+
+function retryDelay(response) {
+  const header = response.headers.get('retry-after')
+  if (!header) return 30000
+  const wait = /^\d+$/.test(header) ? Number(header)*1000 : Date.parse(header)-Date.now()
+  return Math.max(1000,wait || 30000)
+}
+
+export function accessError(response,data,fallback) {
+  const id=response.headers.get('x-request-id')
+  const minutes=Math.ceil(retryDelay(response)/60000)
+  const reason=response.status===429
+    ? (data.error?.startsWith('Email delivery')?'Email delivery is temporarily limited.':'Too many requests.')+' Try again in about '+minutes+(minutes===1?' minute.':' minutes.')
+    : data.error || fallback
+  return new Error(reason + (id && (response.status===429||response.status>=500)?' Support ID '+id:''))
 }
 
 function ready() {
@@ -52,6 +74,7 @@ export async function serverFetch(url, options = {}) {
   if (generation !== sessionGeneration) throw new Error('Your session changed. Please try again.')
   try {
     const result = await fetch(url, options)
+    if (generation !== sessionGeneration) throw new Error("Your session changed. Please try again.")
     if (result.status < 500) lastReady = Date.now()
     else if (!result.headers.get('content-type')?.includes('application/json')) lastReady = 0
     return result
@@ -63,8 +86,15 @@ export async function serverFetch(url, options = {}) {
 
 let refreshPromise = null
 let sessionGeneration = 0
+export const sharedKey = 'prepmate:shared-activity'
+let onEnd = () => {}
+export function onSessionEnd(cleanup) { onEnd = cleanup }
+export function invalidateTab() { sessionGeneration += 1 }
 
-export function saveSession(session) {
+export function saveSession(session,shared=false) {
+  if (localStorage.getItem('access_token')) onEnd()
+  if(shared) localStorage.setItem(sharedKey,String(Date.now()))
+  else localStorage.removeItem(sharedKey)
   sessionGeneration += 1
   persistSession(session)
 }
@@ -76,6 +106,8 @@ function persistSession(session) {
 }
 
 export function clearSession() {
+  onEnd()
+  localStorage.removeItem(sharedKey)
   try { sessionStorage.removeItem('prepmate:intelligence') } catch { /* Storage may be disabled. */ }
   sessionGeneration += 1
   localStorage.removeItem('access_token')
@@ -92,10 +124,11 @@ async function refreshSession() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: token }),
       })
+      if (token !== localStorage.getItem('refresh_token')) throw new Error('Your session changed. Please try again.')
       if (response.status === 401) return false
       if (!response.ok) throw new Error('Could not refresh your session. Please try again.')
       const session = await response.json()
-      if (generation !== sessionGeneration) return false
+      if (generation !== sessionGeneration || token !== localStorage.getItem('refresh_token')) return false
       persistSession(session)
       return true
     })().finally(() => { refreshPromise = null })
@@ -150,9 +183,7 @@ export async function requestJSON(path, options = {}) {
   try { data = await response.json() }
   catch { throw new Error('PrepMate is temporarily unavailable. Please try again.') }
   if (!response.ok || data.success === false) {
-    const id = response.status >= 500 && response.headers.get('x-request-id')
-    const reason = data.error || 'Something went wrong. Please try again.'
-    throw new Error(id ? reason + ' Support ID ' + id : reason)
+    throw accessError(response,data,'Something went wrong. Please try again.')
   }
   return data
 }

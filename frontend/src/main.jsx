@@ -1,4 +1,5 @@
 import './design.css'
+import { installSessionGuard } from './sessionGuard'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -6,6 +7,7 @@ import './index.css'
 import App from './App.jsx'
 import { enableColdStartProtection } from './api'
 
+installSessionGuard()
 if (import.meta.env.PROD) {
   const status = document.createElement('div')
   status.setAttribute('role', 'status')
@@ -14,7 +16,16 @@ if (import.meta.env.PROD) {
   document.body.prepend(status)
   enableColdStartProtection(waiting => {
     status.hidden = !waiting
-    status.textContent = waiting ? 'Connecting to PrepMate… This can take a minute after inactivity.' : ''
+    status.textContent = waiting ? 'Connecting to PrepMate… Saved work may take a minute after inactivity. ' : ''
+    if(waiting){
+      const guide=document.createElement('a')
+      guide.href='/guides.html'
+      guide.target='_blank'
+      guide.rel='noopener'
+      guide.className='underline font-semibold'
+      guide.textContent='Practise while you wait ↗'
+      status.append(guide)
+    }
   })
 }
 

@@ -37,3 +37,5 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Verify student entry and shared-computer logout in Chrome
+        run: node tests/browser-release.mjs

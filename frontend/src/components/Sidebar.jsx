@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { clearMyDrafts } from '../studentSession'
-import { clearSession } from '../api'
+import { clearSession, sharedKey } from '../api'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import Brand,{Icon} from './Brand'
@@ -11,7 +11,7 @@ const groups={
   Interview:['Mic',[['/interview?mode=quick','Quick practice'],['/interview','Mock interview'],['/pitch','Elevator pitch']]],
   Career:['BriefcaseBusiness',[['/resume','Resume'],['/resume/build','Resume builder'],['/explore-roles','Explore roles'],['/jobs','Target jobs'],['/jd-match','JD matcher'],['/cover-letter','Cover letter']]],
   Progress:['ChartNoAxesCombined',[['/progress','Weekly progress'],['/core?tab=history','Quiz history']]],
-  'Help & feedback':['CircleHelp',[['/feedback','Feedback & support'],['/research','Shape PrepMate'],['/guides.html','Placement guides']]],
+  'Help & feedback':['CircleHelp',[['/help','Access help'],['/feedback','Feedback & support'],['/research','Shape PrepMate'],['/guides.html','Placement guides']]],
   Settings:['Settings',[['/account','Account & privacy'],['/usage','AI allowance'],['/privacy','Data and privacy']]]
 }
 
@@ -27,6 +27,7 @@ function Sidebar({name,initials,children}) {
     dialog.current.showModal()
   }
 
+  const shared=!!localStorage.getItem(sharedKey)
   const [erase,setErase] = useState(false)
   const [draftWarning,setDraftWarning] = useState('')
   const handleLogout = () => {
@@ -68,7 +69,7 @@ function Sidebar({name,initials,children}) {
             <Link key={to} to={to} onClick={()=>dialog.current.close()}>{label}<Icon name="ChevronRight" size={16}/></Link>)}
         </section>)}
         {sections.includes('Settings') && <>
-          <label><input type="checkbox" role="switch" checked={erase} onChange={e=>{setErase(e.target.checked);setDraftWarning('')}}/> Clear my unsaved drafts on this device when I log out</label>
+          {shared?<p className="py-3">Shared computer mode · Signing out clears unsaved drafts.</p>:<label><input type="checkbox" role="switch" checked={erase} onChange={e=>{setErase(e.target.checked);setDraftWarning('')}}/> Clear my unsaved drafts on this device when I log out</label>}
           {draftWarning && <p role="alert">{draftWarning}</p>}
           <button className="plain" onClick={handleLogout}><Icon name="LogOut"/>Log out</button>
         </>}
