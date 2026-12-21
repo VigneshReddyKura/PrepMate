@@ -156,6 +156,64 @@ test('static preview without service rewrites falls back to the API',async()=>{
   assert.deepEqual(calls,['/status/ready',api.API_URL+'/ready'])
 })
 
+test('tabs share hosting cooldown and the next successful wake',async()=>{
+  const code=source.replaceAll('DEV: true','DEV: false')
+  const {api:a}=await setup(code)
+  const {api:b}=await setup(code)
+  const original=Date.now
+  let now=original()
+  Date.now=()=>now
+  const calls=[]
+  globalThis.fetch=async url=>{
+    calls.push(url)
+    return calls.length===1 ? new Response('',{status:429}) : response(200,{success:true})
+  }
+  try{
+    a.enableColdStartProtection(()=>{},false)
+    b.enableColdStartProtection(()=>{},false)
+    await assert.rejects(a.serverFetch(a.API_URL+'/login',{method:'POST'}),/limiting connections/)
+    await assert.rejects(b.serverFetch(b.API_URL+'/login',{method:'POST'}),/Try again after/)
+    assert.deepEqual(calls,['/status/health'])
+    now+=61000
+    await b.serverFetch(b.API_URL+'/login',{method:'POST'})
+    await a.serverFetch(a.API_URL+'/dashboard-summary')
+    assert.deepEqual(calls,['/status/health','/status/health',a.API_URL+'/login',a.API_URL+'/dashboard-summary'])
+  }finally{Date.now=original}
+})
+
+test('JSON rate limits stay scoped and an edge block stops following writes',async()=>{
+  const {api}=await setup(source.replaceAll('DEV: true','DEV: false'))
+  const calls=[]
+  globalThis.fetch=async url=>{
+    calls.push(url)
+    if(calls.length===1)return response(200,{success:true})
+    if(calls.length===2)return new Response('{}',{status:429,headers:{'content-type':'application/json'}})
+    if(calls.length===3)return new Response('{"error":"Email delivery is temporarily limited."}',{status:429})
+    return new Response('',{status:429})
+  }
+  api.enableColdStartProtection(()=>{},false)
+  assert.equal((await api.serverFetch(api.API_URL+'/signup',{method:'POST'})).status,429)
+  assert.equal((await api.serverFetch(api.API_URL+'/forgot-password',{method:'POST'})).status,429)
+  await assert.rejects(api.serverFetch(api.API_URL+'/login',{method:'POST'}),/Try again after/)
+  await assert.rejects(api.serverFetch(api.API_URL+'/feedback',{method:'POST'}),/Try again after/)
+  assert.equal(calls.length,4)
+})
+
+test('submit joins a sign-in wake respecting Retry-After before a single POST',async()=>{
+  const {api}=await setup(source.replaceAll('DEV: true','DEV: false'))
+  const calls=[]
+  globalThis.fetch=async (url,options)=>{
+    calls.push([url,options.method||'GET'])
+    if(calls.length===1)return new Response('',{status:429,headers:{'Retry-After':'1'}})
+    return response(200,{success:true})
+  }
+  api.enableColdStartProtection(()=>{},false)
+  api.prepareSignIn()
+  await new Promise(resolve=>setTimeout(resolve,10))
+  await api.serverFetch(api.API_URL+'/login',{method:'POST'})
+  assert.deepEqual(calls,[['/status/health','GET'],['/status/health','GET'],[api.API_URL+'/login','POST']])
+})
+
 test('logout during wake cancels pending requests before they leave the tab', async () => {
   const { api } = await setup()
   let finish

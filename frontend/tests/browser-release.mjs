@@ -11,12 +11,13 @@ try{
   const context=await browser.newContext({viewport:{width:360,height:800}})
   const errors=[]
   context.on('page',page=>page.on('pageerror',e=>errors.push(e.message)))
-  let ready=false,apiCalls=0
+  let ready=false,apiCalls=0,wakes=0
   const token='x.'+btoa(JSON.stringify({sub:'practice-student'}))+'.test'
   await context.route('**/*',route=>{
     const url=new URL(route.request().url())
     if(url.origin===site && url.pathname.startsWith('/status/')){
       apiCalls++
+      if(url.pathname==='/status/health')wakes++
       assert.equal(route.request().method(),'GET')
       assert.equal(route.request().headers().authorization,undefined)
       return route.fulfill({status:ready?200:429,json:{ready,success:ready}})
@@ -74,12 +75,17 @@ try{
   await page.goto(site+'/login?mode=signup')
   await page.getByText('How we use your data').waitFor()
   await page.getByText('Back to sign in').click()
+  const other=await context.newPage()
+  await other.goto(site+'/login')
+  await Promise.all([page,other].map(tab=>tab.getByLabel('Email',{exact:true}).focus()))
   await page.getByLabel('Email',{exact:true}).fill('student@example.org')
   await page.getByLabel('Password',{exact:true}).fill('local-test-only')
   await page.getByRole('checkbox').check()
   await page.getByRole('button',{name:'Log In'}).click()
   await page.getByText('Start daily quiz').waitFor()
   await check(page)
+  await other.close()
+  assert.equal(wakes,1,'Two tabs must share one wake before login')
   const second=await context.newPage()
   await second.setViewportSize({width:1440,height:950})
   await second.goto(site+'/dashboard')

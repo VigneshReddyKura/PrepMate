@@ -2,7 +2,7 @@ import Brand from '../components/Brand'
 import { destination } from '../studentSession'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { serverFetch, API_URL, saveSession, accessError, retryDelay } from '../api'
+import { prepareSignIn, serverFetch, API_URL, saveSession, accessError, retryDelay } from '../api'
 const field = 'w-full rounded-xl border border-gray-300 px-4 py-3 text-sm'
 const mailKey='prepmate:mail-retry-until'
 function mailDeadline(){
@@ -109,7 +109,9 @@ export default function Login() {
       <p className="mt-1">Try signup, confirmation or recovery again after {new Date(until).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})} local time. You can still sign in with your password.</p>
       <Link to="/practice" className="inline-block underline mt-2 font-semibold">Practise without an account</Link>
     </aside>}
-    <form className="space-y-4" onSubmit={submit}><fieldset disabled={busy} className="space-y-4">
+    <form className="space-y-4" onSubmit={submit} onFocus={event=>{
+      if(['email','password'].includes(event.target.type) && (mode==='login'||(!until&&!sentAt)))prepareSignIn()
+    }}><fieldset disabled={busy} className="space-y-4">
       <label className="block text-sm font-medium">Email<input type="email" required maxLength={254} autoComplete="email" className={`${field} mt-2`} placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} /></label>
       {mode !== 'forgot' && <label className="block text-sm font-medium">Password<input type="password" required minLength={mode === 'signup' ? 12 : 1} maxLength={128} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className={`${field} mt-2`} placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} />{mode === 'signup' && <span className="block text-xs text-gray-500 mt-2">Use at least 12 characters.</span>}</label>}
       {mode === 'login' && <label className="flex gap-3 text-sm items-start">

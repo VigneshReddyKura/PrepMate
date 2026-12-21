@@ -151,10 +151,15 @@ from fastapi import FastAPI, Header, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
-from pypdf import PdfReader
 import io
 
 from retention_route import register_retention
+
+def PdfReader(*args, **kwargs):
+    # PDF parsing is needed only by the resume upload route.
+    from pypdf import PdfReader as reader
+    return reader(*args, **kwargs)
+
 
 app = FastAPI()
 register_retention(app, supabase)
@@ -162,7 +167,7 @@ register_retention(app, supabase)
 @app.get('/health')
 def health():
     # Liveness only: the release checklist separately verifies storage and auth.
-    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1, 'phase': 13, 'guest_access': 1, 'personalized': 1, 'trust': 1, 'intelligence': 1, 'timed_mocks': 1, 'controlled_pilot': 1, 'career_paths': 1, 'core_bank': 1, 'adaptive_learning': 1, 'resume_optional_quick': True, 'student_settings': True}
+    return {'success': True, 'release': 'placement-v2', 'quick_interview': True, 'resilience': 1, 'phase': 13, 'coordinated_wake': 1, 'guest_access': 1, 'personalized': 1, 'trust': 1, 'intelligence': 1, 'timed_mocks': 1, 'controlled_pilot': 1, 'career_paths': 1, 'core_bank': 1, 'adaptive_learning': 1, 'resume_optional_quick': True, 'student_settings': True}
 
 
 # Cache the probe briefly so public status checks cannot fan out into storage.

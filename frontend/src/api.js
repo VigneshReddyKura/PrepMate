@@ -2,7 +2,8 @@ export const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV
   ? 'http://localhost:8000'
   : 'https://prepmate-backend-wjn4.onrender.com')
 
-// Public pages can opt out of preloading. Share the probe across parallel requests in this tab.
+// Public pages stay idle. Coordinate a single wake across tabs where Web Locks
+// are available. Only anonymous timing hints are shared, never credentials.
 let warming = null
 let lastReady = 0
 let enabled = false
@@ -18,11 +19,39 @@ export function enableColdStartProtection(notify = () => {},preload=true) {
 // data and authenticated traffic stay on the configured API origin.
 let resumeAt = 0
 const viaSite = !import.meta.env.DEV && API_URL === 'https://prepmate-backend-wjn4.onrender.com'
+const wakeKey='prepmate:availability:v1'
+const warmFor=600000
+function syncWake(){
+  if(!viaSite)return
+  try{
+    const hint=JSON.parse(localStorage.getItem(wakeKey))
+    const now=Date.now()
+    if(Number.isSafeInteger(hint?.resumeAt)&&hint.resumeAt>now&&hint.resumeAt<=now+86400000){
+      resumeAt=Math.max(resumeAt,hint.resumeAt)
+      lastReady=0
+    }else if(Number.isSafeInteger(hint?.lastReady)&&hint.lastReady<=now&&hint.lastReady>now-warmFor){
+      lastReady=Math.max(lastReady,hint.lastReady)
+    }
+  }catch{ /* Private browsing may disable storage. */ }
+}
+function publishWake(){
+  if(!viaSite)return
+  try{
+    if(!lastReady&&!resumeAt)localStorage.removeItem(wakeKey)
+    else localStorage.setItem(wakeKey,JSON.stringify({lastReady,resumeAt}))
+  }catch{ /* The in-memory state still works. */ }
+}
+function forgetWake(){
+  lastReady=0
+  if(resumeAt<=Date.now())resumeAt=0
+  publishWake()
+}
 function pausedMessage(){
   return 'Saved work is temporarily unavailable. Try again after '+
     new Date(resumeAt).toLocaleTimeString()+' local time. You can use guest practice now.'
 }
 export async function checkService(storage=false, timeout=75000){
+  syncWake()
   if(Date.now()<resumeAt)throw new Error(pausedMessage())
   const path=storage?'/ready':'/health'
   const options={cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(timeout)}
@@ -34,6 +63,7 @@ export async function checkService(storage=false, timeout=75000){
   if(response.status===429){
     lastReady=0
     resumeAt=Date.now()+(response.headers.get('retry-after')?retryDelay(response):60000)
+    publishWake()
   }
   return response
 }
@@ -47,12 +77,14 @@ async function probe() {
       const result = await checkService(false,Math.max(1,deadline-Date.now()))
       if (result.ok && (await result.json()).success) {
         lastReady = Date.now()
+        resumeAt=0
+        publishWake()
         return
       }
       if (result.status === 429) {
         throttled = true
         if (!result.headers.get('retry-after')) break
-        const wait = retryDelay(result)
+        const wait = Math.max(0,resumeAt-Date.now())+20
         if (Date.now() + wait >= deadline) break
         await new Promise(resolve => setTimeout(resolve, wait))
         continue
@@ -85,16 +117,35 @@ export function accessError(response,data,fallback) {
   return new Error(reason + (id && (response.status===429||response.status>=500)?' Support ID '+id:''))
 }
 
+function coordinatedProbe(){
+  const locks=globalThis.navigator?.locks
+  if(!viaSite||!locks?.request)return probe()
+  return locks.request(wakeKey,async()=>{
+    syncWake()
+    if(Date.now()<resumeAt)throw new Error(pausedMessage())
+    if(Date.now()-lastReady>=warmFor)await probe()
+  })
+}
+
+// Start only once the student interacts with a credential field. Never send
+// the form here. A submit in another tab can share the same availability check.
+export function prepareSignIn(){
+  if(enabled)void ready()?.catch(()=>{})
+}
+
 function ready() {
-  if (!enabled || Date.now() - lastReady < 600000) return
-  if (!warming) {
-    const timer = setTimeout(() => onWaiting(true), 3000)
-    warming = probe().finally(() => {
-      clearTimeout(timer)
-      onWaiting(false)
-      warming = null
-    })
-  }
+  if(!enabled)return
+  // A submit during a server-directed wait must join the pending check.
+  if(warming)return warming
+  syncWake()
+  if(Date.now()<resumeAt)return Promise.reject(new Error(pausedMessage()))
+  if(Date.now()-lastReady<warmFor)return
+  const timer = setTimeout(() => onWaiting(true), 3000)
+  warming = coordinatedProbe().finally(() => {
+    clearTimeout(timer)
+    onWaiting(false)
+    warming = null
+  })
   return warming
 }
 
@@ -105,14 +156,22 @@ export async function serverFetch(url, options = {}) {
   try {
     const result = await fetch(url, options)
     if (generation !== sessionGeneration) throw new Error("Your session changed. Please try again.")
-    if(result.status===429 && !result.headers.get('content-type')?.includes('application/json')){
-      lastReady=0
-      resumeAt=Date.now()+retryDelay(result)
-    } else if (result.status < 500) lastReady = Date.now()
-    else if (!result.headers.get('content-type')?.includes('application/json')) lastReady = 0
+    // A JSON application quota (mail, login, AI) must never block other
+    // routes, even if an intermediary omitted the JSON content type.
+    if(enabled && result.status===429 && !result.headers.get('content-type')?.includes('application/json')){
+      const body=await result.clone().json().catch(()=>null)
+      if(!body || typeof body!=='object'){
+        lastReady=0
+        resumeAt=Date.now()+(result.headers.get('retry-after')?retryDelay(result):60000)
+        publishWake()
+        throw new Error(pausedMessage())
+      }
+    }
+    if (result.status < 500) lastReady = Date.now()
+    else if (!result.headers.get('content-type')?.includes('application/json')) forgetWake()
     return result
   } catch (error) {
-    lastReady = 0
+    forgetWake()
     throw error
   }
 }

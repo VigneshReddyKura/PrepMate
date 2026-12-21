@@ -2,7 +2,7 @@
 
 ## Student access
 
-The production frontend sends anonymous, uncached GET requests to /status/health and /status/ready. Vercel routes these two paths to the existing Render service. This makes HTTP status and retry headers visible when the hosting edge omits CORS. The browser omits credentials. No application writes or user sessions move to Vercel. Static previews can still check the API directly. A 429 without a retry hint pauses probes for one minute in the tab. Guest practice stays available. This does not prevent free hosting from sleeping.
+The production frontend sends anonymous, uncached GET requests to /status/health and /status/ready. Vercel routes these two paths to the existing Render service. This makes HTTP status and retry headers visible when the hosting edge omits CORS. The browser omits credentials. No application writes or user sessions move to Vercel. Static previews can still check the API directly. Focusing a sign-in field starts an anonymous wake before form submission. Supported browsers use a Web Lock and two local timestamps to share a successful health check for ten minutes across tabs. A 429 without a retry hint pauses probes for one minute. An explicit short Retry-After can be honored inside the existing 90-second probe budget. Application JSON quota responses remain scoped to the affected action. No periodic keep-alive runs. Guest practice stays available. This does not prevent free hosting from sleeping.
 
 A successful signup, resend or recovery request pauses email actions for one minute in the form. Existing provider-wide cooldown and per-address limits still apply. Password sign-in remains available. A success response cannot prove inbox delivery. Never send automatic retries.
 
@@ -10,9 +10,11 @@ A successful signup, resend or recovery request pauses email actions for one min
 
 Production readiness checks the same anonymous liveness route, followed by direct database readiness through the API. A failed wake marks the second check blocked. Manual GitHub Pilot retention dispatches only preview the four existing rules. A scheduled event can apply them after a successful readiness check. Credentials go only to the fixed API maintenance endpoint. A 429 during wake stops the job. Inspect the next scheduled run before claiming cleanup succeeded.
 
-### Optional independent database schedule
+### Independent database schedule
 
-Only an authorized database owner should activate this. Confirm the project and Cron availability, review the aggregate preview and ensure a recoverable backup. Apply backend/migrations/009_retention.sql and then backend/schedule_retention.sql with pg_cron enabled. The job deletes only expired security buckets and telemetry older than 2160 hours. Check cron.job_run_details for the named job and compare a fresh preview. After confirming operation, retire the duplicate GitHub schedule and retain manual previews. To stop the database schedule run select cron.unschedule('prepmate-expire-telemetry') as its owner. Do not drop any student tables.
+The production database schedule was enabled on December 21, 2026 for 02:17 UTC daily. A read-only scheduler test succeeded. Verify the first actual scheduled result before retiring the fallback. An isolated synthetic restore was tested. A live backup has not been verified.
+
+For a new installation only, an authorized database owner should activate this. Confirm the project and Cron availability, review the aggregate preview and ensure a recoverable backup. Apply backend/migrations/009_retention.sql and then backend/schedule_retention.sql with pg_cron enabled. The job deletes only expired security buckets and telemetry older than 2160 hours. Check cron.job_run_details for the named job and compare a fresh preview. After confirming operation, retire the duplicate GitHub schedule and retain manual previews. To stop the database schedule run select cron.unschedule('prepmate-expire-telemetry') as its owner. Do not drop any student tables.
 
 ### Restore rehearsal
 
