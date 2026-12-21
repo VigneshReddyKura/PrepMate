@@ -69,6 +69,7 @@ export default function LandingPage() {
 <section id="practice" className="wrap sample">
   <div><div className="eyebrow"><Icon name="Database"/> SAMPLE QUESTION</div>
     <h2>Try a question</h2><p>SQL &amp; databases · No sign-in needed</p>
+    <Link className="green flex" to="/practice">Try guest practice <Icon name="ArrowRight"/></Link>
     <Link className="green flex" to="/core">Practise with free quizzes <Icon name="ArrowRight"/></Link>
   </div>
   <div className="panel"><h3>The score column contains 8, NULL and 10. What does COUNT(score) return?</h3>

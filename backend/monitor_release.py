@@ -15,6 +15,7 @@ PROBES = {
     'API liveness': (API+'/health', lambda body: json.loads(body).get('resume_optional_quick') is True),
     'Database readiness': (API+'/ready', lambda body: json.loads(body).get('ready') is True),
     'Student entry': (SITE+'/interview?mode=quick', lambda body: b'assets/index-' in body),
+    'Guest practice': (SITE+'/practice', lambda body: b'assets/index-' in body),
     'Public support': (SITE+'/help', lambda body: b'assets/index-' in body),
 }
 

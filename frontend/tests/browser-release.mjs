@@ -46,6 +46,19 @@ try{
   await page.getByRole('button',{name:'Next question'}).click()
   await page.getByText('Question 2 of 5').waitFor()
   await check(page)
+  for(const [topic,answers] of Object.entries({
+    Fundamentals:[1,2,0,3,1],Aptitude:[0,3,1,2,1],SQL:[2,1,3,0,2],Python:[1,0,3,2,1]
+  })){
+    await page.reload()
+    await page.getByRole('button',{name:topic,exact:true}).click()
+    for(const [i,answer] of answers.entries()){
+      await page.locator('section button').nth(answer).click()
+      await page.getByText('Correct.',{exact:true}).waitFor()
+      await page.getByRole('button',{name:i===4?'See results':'Next question'}).click()
+    }
+    await page.getByText('5 of 5 correct').waitFor()
+    await check(page)
+  }
   assert.equal(apiCalls,0,'Public practice must work without waking the backend')
   ready=true
   await page.goto(site+'/help')

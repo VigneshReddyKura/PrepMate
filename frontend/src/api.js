@@ -43,7 +43,7 @@ async function probe() {
   throw new Error('PrepMate is still starting. Please try again in a moment.')
 }
 
-function retryDelay(response) {
+export function retryDelay(response) {
   const header = response.headers.get('retry-after')
   if (!header) return 30000
   const wait = /^\d+$/.test(header) ? Number(header)*1000 : Date.parse(header)-Date.now()

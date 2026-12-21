@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: production-readiness
   cancel-in-progress: false
@@ -18,4 +19,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Check student entry, public help, API and storage independently
+        id: probes
         run: python3 backend/monitor_release.py
+      - name: Report pilot readiness from scheduled evidence
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROBE_RESULT: ${{ steps.probes.outcome }}
+        run: python3 backend/readiness_history.py

@@ -1,9 +1,25 @@
 import Brand from '../components/Brand'
 import { destination } from '../studentSession'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { serverFetch, API_URL, saveSession, accessError } from '../api'
+import { serverFetch, API_URL, saveSession, accessError, retryDelay } from '../api'
 const field = 'w-full rounded-xl border border-gray-300 px-4 py-3 text-sm'
+const mailKey='prepmate:mail-retry-until'
+function mailDeadline(){
+  try{
+    const value=Number(localStorage.getItem(mailKey))
+    return value>Date.now() && value<=Date.now()+3600000?value:0
+  }catch{return 0}
+}
+
+function limited(response,data,setUntil){
+  if(response.status!==429 || !data.error?.startsWith('Email delivery'))return false
+  const deadline=Date.now()+Math.min(retryDelay(response),3600000)
+  setUntil(deadline)
+  try{localStorage.setItem(mailKey,String(deadline))}catch{/* This tab still shows the wait. */}
+  return true
+}
+
 export default function Login() {
   const [params] = useSearchParams()
   const [mode, setMode] = useState(['forgot','signup'].includes(params.get('mode')) ? params.get('mode') : 'login')
@@ -17,7 +33,15 @@ export default function Login() {
   const navigate = useNavigate()
   const {state} = useLocation()
   const next = destination(state?.from)
+  const [until,setUntil]=useState(mailDeadline)
+  useEffect(()=>{
+    function sync(event){if(event.key===mailKey)setUntil(mailDeadline())}
+    window.addEventListener('storage',sync)
+    const timer=until?setTimeout(()=>setUntil(0),Math.max(0,until-Date.now())):null
+    return ()=>{clearTimeout(timer);window.removeEventListener('storage',sync)}
+  },[until])
   async function resend() {
+    if(until)return
     if (lock.current) return
     if (!email.trim()) { setError('Enter your email before requesting a new link.'); return }
     lock.current=true
@@ -29,6 +53,7 @@ export default function Login() {
         method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.trim()})
       })
       const data=await response.json()
+      if(limited(response,data,setUntil))return
       if (!response.ok || !data.success) throw accessError(response,data,'Please try again later.')
       setMessage(data.message)
     } catch(e) {setError(e instanceof SyntaxError || e instanceof TypeError ? 'Could not reach PrepMate. Please try again.' : e.message)}
@@ -37,6 +62,7 @@ export default function Login() {
   function changeMode(value) { setMode(value); setMessage(''); setError(''); setPassword('') }
   async function submit(event) {
     event.preventDefault()
+    if(mode!=='login' && until)return
     if (lock.current) return
     lock.current = true; setBusy(true); setError(''); setMessage('')
     try {
@@ -44,6 +70,7 @@ export default function Login() {
         method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.trim(),...(mode !== 'forgot' ? {password} : {})})
       })
       const data = await response.json()
+      if(mode!=='login' && limited(response,data,setUntil))return
       if (!response.ok || !data.success) throw accessError(response,data,'The request could not be completed. Please try again.')
       if (mode === 'login') { saveSession(data,shared); navigate(next,{replace:true}) }
       else if (mode === 'signup') {
@@ -61,6 +88,11 @@ export default function Login() {
     {params.get('expired')==='1' && <p role="status" className="text-sm mb-3">Shared computer session ended after 15 minutes of inactivity.</p>}
     {next==='/pilot' && <p className="text-sm mb-3">Sign in to review the Core pilot invitation. Enter your code only on the pilot page.</p>}
     {state?.deleted && <p role="status" className="text-sm text-teal-800 mb-4">Your account and saved work have been deleted.</p>}
+    {!!until && <aside role="status" className="rounded-xl bg-amber-50 text-amber-950 p-4 mb-5 text-sm">
+      <strong>Email delivery is temporarily limited.</strong>
+      <p className="mt-1">Try signup, confirmation or recovery again after {new Date(until).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})} local time. You can still sign in with your password.</p>
+      <Link to="/practice" className="inline-block underline mt-2 font-semibold">Practise without an account</Link>
+    </aside>}
     <form className="space-y-4" onSubmit={submit}><fieldset disabled={busy} className="space-y-4">
       <label className="block text-sm font-medium">Email<input type="email" required maxLength={254} autoComplete="email" className={`${field} mt-2`} placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} /></label>
       {mode !== 'forgot' && <label className="block text-sm font-medium">Password<input type="password" required minLength={mode === 'signup' ? 12 : 1} maxLength={128} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className={`${field} mt-2`} placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} />{mode === 'signup' && <span className="block text-xs text-gray-500 mt-2">Use at least 12 characters.</span>}</label>}
@@ -69,10 +101,10 @@ export default function Login() {
         <span>Shared computer<small className="block text-gray-600 mt-1">Sign out after 15 minutes of inactivity and clear this account’s unsaved drafts at logout.</small></span>
       </label>}
       {mode === 'signup' && <p className="text-sm text-gray-600">Practice is private. Joining a pilot is optional. <Link className="underline text-indigo-700" to="/privacy">How we use your data</Link></p>}
-      <button className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 text-sm">{busy ? 'Please wait…' : mode === 'forgot' ? 'Send recovery link' : mode === 'signup' ? 'Create account' : 'Log In'}</button>
+      <button disabled={mode!=='login' && !!until} className="disabled:opacity-50 w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 text-sm">{busy ? 'Please wait…' : mode === 'forgot' ? 'Send recovery link' : mode === 'signup' ? 'Create account' : 'Log In'}</button>
     </fieldset></form>
     {error && <p role="alert" className="text-sm bg-red-50 text-red-700 p-3 rounded-xl mt-4">{error}</p>}{message && <p role="status" className="text-sm bg-indigo-50 text-indigo-800 p-3 rounded-xl mt-4">{message}</p>}
-    {mode === 'login' && <button className="mt-4 text-sm text-indigo-700 underline" disabled={busy} onClick={resend}>Resend confirmation email</button>}
+    {mode === 'login' && <button className="mt-4 text-sm text-indigo-700 underline" disabled={busy||!!until} onClick={resend}>Resend confirmation email</button>}
     <div className="mt-5 space-y-4 text-sm">{mode === 'login' && <button disabled={busy} onClick={() => changeMode('forgot')} className="text-indigo-600 hover:underline">Forgot password?</button>}<p className="text-gray-500">{mode === 'login' ? <>New here? <button disabled={busy} onClick={() => changeMode('signup')} className="text-indigo-600 font-medium">Sign Up</button></> : <button disabled={busy} onClick={() => changeMode('login')} className="text-indigo-600">Back to sign in</button>}</p></div>
     <div className="border-t mt-5 pt-4 flex flex-wrap gap-4 text-sm text-indigo-700"><Link to="/help">Get help signing in</Link><Link to="/practice">Quick practice</Link><Link to="/privacy">Privacy</Link></div>
   </section></main>
