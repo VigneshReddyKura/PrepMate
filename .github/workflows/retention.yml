@@ -22,7 +22,18 @@ jobs:
         run: |
           set -euo pipefail
           api=https://prepmate-backend-wjn4.onrender.com
-          curl -fsS --max-time 75 --retry 5 --retry-delay 40 --retry-max-time 300 --retry-all-errors -o ready.json "$api/ready"
+          # Use the same anonymous readiness route students see. Never forward
+          # the workflow credential to the frontend. Fail on an explicit 429.
+          for delay in 0 20 60; do
+            sleep "$delay"
+            code=$(curl -sS --max-time 85 -o ready.json -w '%{http_code}' https://prepmate-ruddy.vercel.app/status/ready) || code=000
+            case "$code" in
+              200) break ;;
+              000|408|500|502|503|504) continue ;;
+              *) echo "::error::Readiness returned HTTP $code. Cleanup was not attempted."; exit 1 ;;
+            esac
+          done
+          test "$code" = 200
           jq -e '.ready == true' ready.json
           endpoint="$api/maintenance/retention"
           token=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$endpoint" | jq -er .value)

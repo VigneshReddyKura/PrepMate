@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {Link} from 'react-router-dom'
 import Brand from '../components/Brand'
-import {API_URL} from '../api'
+import {checkService} from '../api'
 
 const contact='kvigneshreddy963@gmail.com'
 const topics=[
@@ -19,11 +19,12 @@ export default function HelpPage(){
     setBusy(true)
     setStatus('Checking access to saved work. The first connection can take a minute.')
     try{
-      const response=await fetch(API_URL+'/ready',{cache:'no-store',signal:AbortSignal.timeout(75000)})
+      const response=await checkService(true)
+      if(response.status===429){setStatus('The host is limiting connections. Wait before retrying or start guest practice.');return}
       setStatus(response.ok && (await response.json()).ready
         ? 'PrepMate can reach saved work. Email delivery and AI services are checked separately.'
         : 'Saved work is temporarily unavailable. Wait a few minutes before retrying.')
-    }catch{setStatus('Could not connect. Check your network or try again in a few minutes.')}
+    }catch(error){setStatus(error.message?.startsWith('Saved work')?error.message:'Could not connect. Check your network or try again in a few minutes.')}
     finally{setBusy(false)}
   }
   return <main className="max-w-3xl mx-auto space-y-6 p-6 sm:p-10">

@@ -57,6 +57,20 @@ test('provider quota survives navigation and expires without automatic resubmiss
   expect(fetch).toHaveBeenCalledTimes(1)
 })
 
+test('a successful recovery pauses extra mail requests but keeps sign-in available',async()=>{
+  const fetch=vi.fn(async()=>new Response(JSON.stringify({success:true,message:'Check your mail'})))
+  vi.stubGlobal('fetch',fetch)
+  mount()
+  fireEvent.change(screen.getByLabelText('Email'),{target:{value:'student@example.org'}})
+  click('Send recovery link')
+  await screen.findByText('Check your mail')
+  expect(button('Send recovery link').disabled).toBe(true)
+  click('Back to sign in')
+  expect(button('Resend confirmation email').disabled).toBe(true)
+  expect(button('Log In').disabled).toBe(false)
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+
 test('ordinary rate limits do not lock unrelated email actions',async()=>{
   vi.stubGlobal('fetch',vi.fn(async()=>new Response('{}',{status:429})))
   mount()

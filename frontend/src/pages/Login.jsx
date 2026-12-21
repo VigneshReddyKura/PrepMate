@@ -20,6 +20,8 @@ function limited(response,data,setUntil){
   return true
 }
 
+function markSent(setSentAt){setSentAt(Date.now())}
+
 export default function Login() {
   const [params] = useSearchParams()
   const [mode, setMode] = useState(['forgot','signup'].includes(params.get('mode')) ? params.get('mode') : 'login')
@@ -34,6 +36,12 @@ export default function Login() {
   const {state} = useLocation()
   const next = destination(state?.from)
   const [until,setUntil]=useState(mailDeadline)
+  const [sentAt,setSentAt]=useState(0)
+  useEffect(()=>{
+    if(!sentAt)return
+    const timer=setTimeout(()=>setSentAt(0),60000)
+    return ()=>clearTimeout(timer)
+  },[sentAt])
   useEffect(()=>{
     function sync(event){if(event.key===mailKey)setUntil(mailDeadline())}
     window.addEventListener('storage',sync)
@@ -41,7 +49,7 @@ export default function Login() {
     return ()=>{clearTimeout(timer);window.removeEventListener('storage',sync)}
   },[until])
   async function resend() {
-    if(until)return
+    if(until||sentAt)return
     if (lock.current) return
     if (!email.trim()) { setError('Enter your email before requesting a new link.'); return }
     lock.current=true
@@ -55,6 +63,7 @@ export default function Login() {
       const data=await response.json()
       if(limited(response,data,setUntil))return
       if (!response.ok || !data.success) throw accessError(response,data,'Please try again later.')
+      markSent(setSentAt)
       setMessage(data.message)
     } catch(e) {setError(e instanceof SyntaxError || e instanceof TypeError ? 'Could not reach PrepMate. Please try again.' : e.message)}
     finally {lock.current=false;setBusy(false)}
@@ -62,7 +71,7 @@ export default function Login() {
   function changeMode(value) { setMode(value); setMessage(''); setError(''); setPassword('') }
   async function submit(event) {
     event.preventDefault()
-    if(mode!=='login' && until)return
+    if(mode!=='login' && (until||sentAt))return
     if (lock.current) return
     lock.current = true; setBusy(true); setError(''); setMessage('')
     try {
@@ -73,10 +82,13 @@ export default function Login() {
       if(mode!=='login' && limited(response,data,setUntil))return
       if (!response.ok || !data.success) throw accessError(response,data,'The request could not be completed. Please try again.')
       if (mode === 'login') { saveSession(data,shared); navigate(next,{replace:true}) }
-      else if (mode === 'signup') {
-        changeMode('login')
-        setMessage('Check your email to confirm your account, then sign in here.')
-      } else setMessage(data.message)
+      else {
+        markSent(setSentAt)
+        if (mode === 'signup') {
+          changeMode('login')
+          setMessage('Check your email to confirm your account, then sign in here.')
+        } else setMessage(data.message)
+      }
     } catch (e) { setError(e instanceof TypeError || e instanceof SyntaxError ? 'Could not reach PrepMate. Please try again.' : e.message) }
     finally { lock.current = false; setBusy(false) }
   }
@@ -88,6 +100,10 @@ export default function Login() {
     {params.get('expired')==='1' && <p role="status" className="text-sm mb-3">Shared computer session ended after 15 minutes of inactivity.</p>}
     {next==='/pilot' && <p className="text-sm mb-3">Sign in to review the Core pilot invitation. Enter your code only on the pilot page.</p>}
     {state?.deleted && <p role="status" className="text-sm text-teal-800 mb-4">Your account and saved work have been deleted.</p>}
+    {!!sentAt && !until && <div className="rounded-xl bg-indigo-50 p-4 mb-4 text-sm">
+      <p>Check your inbox and spam folder. Wait until {new Date(sentAt+60000).toLocaleTimeString()} before requesting another email.</p>
+      <Link className="mt-2 inline-block underline" to="/practice" target="_blank" rel="noopener noreferrer">Practise while you wait ↗</Link>
+    </div>}
     {!!until && <aside role="status" className="rounded-xl bg-amber-50 text-amber-950 p-4 mb-5 text-sm">
       <strong>Email delivery is temporarily limited.</strong>
       <p className="mt-1">Try signup, confirmation or recovery again after {new Date(until).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})} local time. You can still sign in with your password.</p>
@@ -101,10 +117,10 @@ export default function Login() {
         <span>Shared computer<small className="block text-gray-600 mt-1">Sign out after 15 minutes of inactivity and clear this account’s unsaved drafts at logout.</small></span>
       </label>}
       {mode === 'signup' && <p className="text-sm text-gray-600">Practice is private. Joining a pilot is optional. <Link className="underline text-indigo-700" to="/privacy">How we use your data</Link></p>}
-      <button disabled={mode!=='login' && !!until} className="disabled:opacity-50 w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 text-sm">{busy ? 'Please wait…' : mode === 'forgot' ? 'Send recovery link' : mode === 'signup' ? 'Create account' : 'Log In'}</button>
+      <button disabled={mode!=='login' && (!!until||!!sentAt)} className="disabled:opacity-50 w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 text-sm">{busy ? 'Please wait…' : mode === 'forgot' ? 'Send recovery link' : mode === 'signup' ? 'Create account' : 'Log In'}</button>
     </fieldset></form>
     {error && <p role="alert" className="text-sm bg-red-50 text-red-700 p-3 rounded-xl mt-4">{error}</p>}{message && <p role="status" className="text-sm bg-indigo-50 text-indigo-800 p-3 rounded-xl mt-4">{message}</p>}
-    {mode === 'login' && <button className="mt-4 text-sm text-indigo-700 underline" disabled={busy||!!until} onClick={resend}>Resend confirmation email</button>}
+    {mode === 'login' && <button className="mt-4 text-sm text-indigo-700 underline" disabled={busy||!!until||!!sentAt} onClick={resend}>Resend confirmation email</button>}
     <div className="mt-5 space-y-4 text-sm">{mode === 'login' && <button disabled={busy} onClick={() => changeMode('forgot')} className="text-indigo-600 hover:underline">Forgot password?</button>}<p className="text-gray-500">{mode === 'login' ? <>New here? <button disabled={busy} onClick={() => changeMode('signup')} className="text-indigo-600 font-medium">Sign Up</button></> : <button disabled={busy} onClick={() => changeMode('login')} className="text-indigo-600">Back to sign in</button>}</p></div>
     <div className="border-t mt-5 pt-4 flex flex-wrap gap-4 text-sm text-indigo-700"><Link to="/help">Get help signing in</Link><Link to="/practice">Quick practice</Link><Link to="/privacy">Privacy</Link></div>
   </section></main>

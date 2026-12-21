@@ -2,6 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/status/health",
+      "destination": "https://prepmate-backend-wjn4.onrender.com/health"
+    },
+    {
+      "source": "/status/ready",
+      "destination": "https://prepmate-backend-wjn4.onrender.com/ready"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

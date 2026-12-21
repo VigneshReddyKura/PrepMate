@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import Mock, patch
-from monitor_release import probe
+from monitor_release import probe, collect
 
 
 class MonitorTests(unittest.TestCase):
@@ -8,6 +8,14 @@ class MonitorTests(unittest.TestCase):
         output = patch('builtins.print')
         output.start()
         self.addCleanup(output.stop)
+
+    def test_failed_start_does_not_repeat_wake(self):
+        def check(label):
+            self.assertNotEqual(label, 'Database readiness')
+            return label, label!='API liveness', 1, 1, 200
+        rows = collect(check)
+        self.assertEqual(rows[1][-1], 'blocked')
+        self.assertIn('Guest practice', [r[0] for r in rows])
 
     def test_slow_down_and_recover(self):
         fetch = Mock(side_effect=[(429, {'Retry-After':'91'}, b''), (200, {}, b'{"ready":true}')])

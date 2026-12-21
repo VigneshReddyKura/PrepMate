@@ -15,6 +15,12 @@ try{
   const token='x.'+btoa(JSON.stringify({sub:'practice-student'}))+'.test'
   await context.route('**/*',route=>{
     const url=new URL(route.request().url())
+    if(url.origin===site && url.pathname.startsWith('/status/')){
+      apiCalls++
+      assert.equal(route.request().method(),'GET')
+      assert.equal(route.request().headers().authorization,undefined)
+      return route.fulfill({status:ready?200:429,json:{ready,success:ready}})
+    }
     if(url.origin===site){
       const file=/^\/(assets\/[\w.-]+|mark.svg|ridge.jpg|dm-sans.woff2|guides.html)$/.test(url.pathname)?url.pathname:'/index.html'
       return route.fulfill({path:'dist'+file,headers})

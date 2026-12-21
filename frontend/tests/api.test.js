@@ -7,7 +7,7 @@ const source = (await readFile(new URL('../src/api.js', import.meta.url), 'utf8'
   .replaceAll('import.meta.env', '({ DEV: true })')
 let moduleNumber = 0
 
-async function setup() {
+async function setup(code=source) {
   const values = new Map()
   globalThis.localStorage = {
     getItem: key => values.get(key) ?? null,
@@ -16,7 +16,7 @@ async function setup() {
   }
   const redirects = []
   globalThis.window = { location: { assign: path => redirects.push(path) } }
-  const api = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}#${moduleNumber++}`)
+  const api = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}#${moduleNumber++}`)
   api.saveSession({ access_token: 'old', refresh_token: 'refresh' })
   return { api, redirects }
 }
@@ -127,6 +127,33 @@ test('a limited wake without retry instructions stops before sending a write',as
   assert.equal(calls.length,0)
   await assert.rejects(api.serverFetch(api.API_URL+'/feedback',{method:'POST'}),/limiting connections/)
   assert.deepEqual(calls,[api.API_URL+'/health'])
+})
+
+test('production probes omit credentials, share backoff and do not replay signup',async()=>{
+  const {api}=await setup(source.replaceAll('DEV: true','DEV: false'))
+  const calls=[]
+  globalThis.fetch=async (url,opts)=>{
+    calls.push(url)
+    assert.equal(opts.credentials,'omit')
+    assert.equal(opts.headers,undefined)
+    return new Response('limited',{status:429,headers:{'retry-after':'120'}})
+  }
+  api.enableColdStartProtection(()=>{},false)
+  await assert.rejects(api.serverFetch(api.API_URL+'/signup',{method:'POST'}),/limiting connections/)
+  await assert.rejects(api.serverFetch(api.API_URL+'/signup',{method:'POST'}),/Try again after/)
+  await assert.rejects(api.checkService(true),/Try again after/)
+  assert.deepEqual(calls,['/status/health'])
+})
+
+test('static preview without service rewrites falls back to the API',async()=>{
+  const {api}=await setup(source.replaceAll('DEV: true','DEV: false'))
+  const calls=[]
+  globalThis.fetch=async url=>{
+    calls.push(url)
+    return calls.length===1?new Response('app',{headers:{'content-type':'text/html'}}):response(200,{ready:true})
+  }
+  assert.equal((await (await api.checkService(true)).json()).ready,true)
+  assert.deepEqual(calls,['/status/ready',api.API_URL+'/ready'])
 })
 
 test('logout during wake cancels pending requests before they leave the tab', async () => {

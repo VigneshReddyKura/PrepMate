@@ -14,14 +14,37 @@ export function enableColdStartProtection(notify = () => {},preload=true) {
   if(preload)void ready().catch(() => {}) // A later user action can start a fresh probe.
 }
 
+// Only anonymous GET probes use the site origin. Session tokens, form
+// data and authenticated traffic stay on the configured API origin.
+let resumeAt = 0
+const viaSite = !import.meta.env.DEV && API_URL === 'https://prepmate-backend-wjn4.onrender.com'
+function pausedMessage(){
+  return 'Saved work is temporarily unavailable. Try again after '+
+    new Date(resumeAt).toLocaleTimeString()+' local time. You can use guest practice now.'
+}
+export async function checkService(storage=false, timeout=75000){
+  if(Date.now()<resumeAt)throw new Error(pausedMessage())
+  const path=storage?'/ready':'/health'
+  const options={cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(timeout)}
+  let response=await fetch((viaSite?'/status':API_URL)+path,options)
+  // Static previews or older frontend deployments can lack the two routes.
+  if(viaSite && (response.status===404 || (response.ok && response.headers.get('content-type')?.includes('text/html')))){
+    response=await fetch(API_URL+path,options)
+  }
+  if(response.status===429){
+    lastReady=0
+    resumeAt=Date.now()+(response.headers.get('retry-after')?retryDelay(response):60000)
+  }
+  return response
+}
+
 async function probe() {
+  if(Date.now()<resumeAt)throw new Error(pausedMessage())
   let throttled = false
   const deadline = Date.now() + 90000
   for (const delay of [1000, 2000, 4000, 8000, 12000, 16000, 20000, 0]) {
     try {
-      const result = await fetch(API_URL + '/health', {
-        cache: 'no-store', signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
-      })
+      const result = await checkService(false,Math.max(1,deadline-Date.now()))
       if (result.ok && (await result.json()).success) {
         lastReady = Date.now()
         return
@@ -35,11 +58,14 @@ async function probe() {
         continue
       }
       if (result.status >= 400 && result.status < 500) break
-    } catch { /* Render can return a gateway response without CORS while waking. */ }
+    } catch (error) {
+      if(Date.now()<resumeAt)throw error
+      if(globalThis.navigator?.onLine===false)throw new Error('You appear to be offline. Reconnect before trying again.',{cause:error})
+    }
     if (!delay || Date.now() + delay >= deadline) break
     await new Promise(resolve => setTimeout(resolve, delay))
   }
-  if (throttled) throw new Error('The server is temporarily limiting connections. Try again later or use public practice.')
+  if (throttled) throw new Error('The server is temporarily limiting connections. '+pausedMessage())
   throw new Error('PrepMate is still starting. Please try again in a moment.')
 }
 
@@ -79,7 +105,10 @@ export async function serverFetch(url, options = {}) {
   try {
     const result = await fetch(url, options)
     if (generation !== sessionGeneration) throw new Error("Your session changed. Please try again.")
-    if (result.status < 500) lastReady = Date.now()
+    if(result.status===429 && !result.headers.get('content-type')?.includes('application/json')){
+      lastReady=0
+      resumeAt=Date.now()+retryDelay(result)
+    } else if (result.status < 500) lastReady = Date.now()
     else if (!result.headers.get('content-type')?.includes('application/json')) lastReady = 0
     return result
   } catch (error) {
