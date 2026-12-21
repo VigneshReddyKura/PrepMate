@@ -1,8 +1,32 @@
 @import "tailwindcss";
 
 @theme {
-  --color-stone-50: #FAFAF9;
-  --color-indigo-600: #4F46E5;
+  --font-sans: DM, Arial, sans-serif;
+  --color-stone-50: #f6f8f5;
+  --color-stone-100: #edf3ef;
+  --color-stone-200: #dfe7e2;
+  --color-gray-50: #f6f8f5;
+  --color-gray-100: #eff4f0;
+  --color-gray-200: #dfe7e2;
+  --color-gray-300: #c6d3cc;
+  --color-gray-400: #677a76;
+  --color-gray-500: #586d69;
+  --color-gray-600: #455e59;
+  --color-gray-700: #364f4e;
+  --color-gray-800: #213f40;
+  --color-gray-900: #112f30;
+  --color-gray-950: #092525;
+  --color-indigo-50: #eef9f3;
+  --color-indigo-100: #dbf3e7;
+  --color-indigo-200: #b3e5d1;
+  --color-indigo-300: #80cfb9;
+  --color-indigo-400: #42ad98;
+  --color-indigo-500: #168976;
+  --color-indigo-600: #087364;
+  --color-indigo-700: #075d52;
+  --color-indigo-800: #064e43;
+  --color-indigo-900: #093c37;
+  --color-indigo-950: #092f2c;
   --animate-fade-in: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   --animate-slide-up: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   --animate-slide-in-left: slideInLeft 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -17,7 +41,7 @@
   }
 
   body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: DM, system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     @apply bg-stone-50 text-gray-900;

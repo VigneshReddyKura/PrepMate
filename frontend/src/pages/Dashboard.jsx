@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import DailyPractice from '../components/DailyPractice'
+import StudentHome from '../components/StudentHome'
+import {Icon} from '../components/Brand'
+import {activity} from '../activity'
 import Layout from '../components/Layout'
 import { requestJSON } from '../api'
 import { formatSavedDateTime } from '../dates'
@@ -71,6 +73,15 @@ function GoalSetup({ settings, inferredRole, hasResume, onSaved, onClose }) {
 }
 
 export default function Dashboard() {
+  const [core,setCore]=useState(null)
+  const [now,setNow]=useState(()=>new Date())
+  const goal=useRef(null)
+  useEffect(()=>{
+    let active=true
+    const timer=setInterval(()=>setNow(new Date()),60000)
+    requestJSON('/core').then(result=>{if(active)setCore(result)}).catch(()=>{if(active)setCore(false)})
+    return ()=>{active=false;clearInterval(timer)}
+  },[])
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -95,24 +106,19 @@ export default function Dashboard() {
     setAttempt(a => a + 1)
   }
   const tools = [['/resume','Resume'],[roleLink('/roadmap',role),'Preparation plan'],[roleLink('/interview',role),'Mock interview'],['/communication','Speaking practice'],['/jobs','Target jobs'],[roleLink('/pitch',role),'Elevator pitch'],['/cover-letter','Cover letters'],['/explore-roles','Explore roles']]
-  return <Layout><div className="max-w-4xl mx-auto space-y-6 pb-6">
-    <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Your preparation</h1><p className="text-sm text-gray-500 mt-2">One useful step at a time.</p>
-      {data && !firstVisit && <Link className="inline-block py-2 text-sm font-medium text-indigo-700 hover:underline" to={'/interview?mode=quick&role=' + encodeURIComponent(role)}>Quick practice · 3 questions →</Link>}</div>{data && <button className={secondary} onClick={() => setEditing(value => !value)}>{role ? 'Change my goal' : 'Choose my goal'}</button>}</header>
+  const full=String(data?.resume?.parsed_data?.name||'').trim().split(/\s+/)
+  const name=full[0].slice(0,28)
+  const initials=full.slice(0,2).map(part=>part[0]).join('').toUpperCase()||'PM'
+  const stats=activity(core?.history||[],now)
+  const status=stats.streak>0?<span className="streak flex" title="Consecutive days of Core quizzes"><Icon name="Flame" size={18}/>{stats.streak}<span className="desktop">day streak</span></span>:null
+  function edit(){
+    setEditing(true)
+    requestAnimationFrame(()=>goal.current?.focus())
+  }
+  return <Layout dashboard {...{name,initials,status}}>
+    {data && <StudentHome {...{data,core,stats,name,edit,status,now}}/>}
+    <div className="home-details space-y-5">
     {data?.in_core_pilot && <Link className="block rounded-xl bg-indigo-700 p-4 text-white font-semibold" to="/pilot">Continue your four-week Core pilot</Link>}
-    <Link to={data?.core_learning?.seen?'/core?tab=plan':'/core'} className="block rounded-2xl border border-teal-200 bg-teal-50 text-teal-950 p-5 hover:bg-teal-100">
-      <span className="font-semibold">{data?.core_learning?.seen?'Core practice · Your learning plan →':'Core practice · Daily five →'}</span>
-      <span className="block text-sm mt-1">{data?.core_learning?.seen ?
-        [data.core_learning.due+' due now',data.core_learning.repeated+' repeated mistakes',data.core_learning.recommended?'Next set of '+data.core_learning.recommended:'Caught up'].join(' · ') :
-        'Try a short quiz or study by topic. Get explained answers without using AI credits.'}</span>
-    </Link>
-    {data?.core_learning && <Link to="/core?tab=paths" className="block rounded-2xl border border-indigo-200 p-5 text-indigo-950 hover:bg-indigo-50">
-      <span className="font-semibold">Career paths and coding exercises</span>
-      <span className="block text-sm mt-1">Practise software engineering, data analysis or QA automation with quizzes and Python exercises.</span>
-    </Link>}
-    {data?.core_learning && <Link to="/core?tab=mocks" className="block rounded-2xl bg-teal-950 text-white p-5 hover:bg-teal-900">
-      <span className="font-semibold">Timed placement mocks</span>
-      <span className="block text-sm mt-1">Choose a track, answer 10 questions in 10 minutes and compare scores.</span>
-    </Link>}
     {notice && <p role="status" className="rounded-xl bg-indigo-50 text-indigo-800 p-4 text-sm">{notice}</p>}
     {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4"><p className="text-red-700 text-sm">{error}</p><button onClick={() => setAttempt(a => a + 1)} className="mt-2 text-sm text-red-800 underline">Try again</button></div>}
     {!data && !error ? <div role="status" className="h-64 rounded-2xl bg-gray-100 animate-pulse"><span className="sr-only">Loading your preparation</span></div> : data && <>
@@ -124,10 +130,10 @@ export default function Dashboard() {
           <Link className="underline" to="/communication">Practise speaking</Link>
         </div>
       </section>}
-      {(editing || firstVisit) && <GoalSetup key={settings.version} settings={settings} inferredRole={role} hasResume={!!data.resume} onSaved={saved} onClose={firstVisit ? undefined : () => setEditing(false)} />}
+      {(editing || firstVisit) && <div ref={goal} tabIndex={-1}><GoalSetup key={settings.version} settings={settings} inferredRole={role} hasResume={!!data.resume} onSaved={saved} onClose={firstVisit ? undefined : () => setEditing(false)} /></div>}
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm border-b border-gray-200 pb-4"><div className="min-w-0"><p className="font-medium break-words">{role || 'Choose a direction when you are ready'}</p><p className="text-gray-500 text-xs mt-1">{settings.status === 'complete' ? stages[settings.stage] : 'Your saved preparation'} · <span>{data.resume?.parsed_data?.name || (data.resume ? 'Saved resume' : 'No resume selected yet')}</span></p></div><Link className="text-indigo-600 text-sm" to="/resume">{data.resume ? 'Review or change resume' : 'Upload or build a resume'} →</Link></div>
       <section aria-labelledby="next-step-title" className="rounded-2xl border border-gray-200 border-l-4 border-l-indigo-600 bg-white p-6 sm:p-8 shadow-sm"><p className="text-xs font-semibold tracking-wider uppercase text-indigo-600">Your next step</p><h2 id="next-step-title" className="text-xl sm:text-2xl font-semibold mt-3 break-words">{data.next_action.title}</h2><p className="text-sm text-gray-600 mt-3 leading-relaxed max-w-2xl">{data.next_action.description}</p><Link to={data.next_action.to} className={`${primary} mt-5`}>{data.next_action.label || 'Continue preparation'} →</Link><p className="text-xs text-gray-400 mt-4">{data.next_action.reason || 'Based on your saved preparation'}</p></section>
-      {!firstVisit && <DailyPractice data={data} />}
+
       {work.length > 0 && <section aria-labelledby="continue-title"><h2 id="continue-title" className="text-base font-semibold mb-3">Pick up where you left off</h2><div className="grid sm:grid-cols-2 gap-3">{work.slice(0,2).map(item => <Link key={item.to} to={item.to} className="rounded-xl border border-gray-200 bg-white p-4 hover:border-indigo-300 min-w-0"><h3 className="text-sm font-semibold break-words">{item.title} →</h3><p className="text-xs text-gray-500 mt-2">{item.detail}</p>{item.saved_at && <p className="text-xs text-gray-400 mt-2">{formatSavedDateTime(item.saved_at)}</p>}</Link>)}</div></section>}
       <Link className="block text-indigo-700 font-medium text-sm" to="/progress">View weekly summary and practice trends →</Link>
       <details className="rounded-xl border border-gray-200 bg-white group"><summary className="cursor-pointer p-4 text-sm font-semibold">Progress and recent feedback</summary><div className="border-t border-gray-100 p-4 space-y-5"><div className="grid sm:grid-cols-3 gap-5"><div><h2 className="text-sm font-medium">Preparation plan</h2><p className="text-xl font-semibold mt-2">{data.roadmap ? `${progress.completed} / ${progress.total}` : 'Not started'}</p><progress aria-label="Roadmap task completion" className="w-full accent-indigo-600 mt-2" value={progress.completed} max={progress.total || 1} /><p className="text-xs text-gray-500">Tasks checked off</p><Link className="text-sm text-indigo-600 inline-block mt-2" to={data.roadmap ? `/roadmap?plan=${data.roadmap.id}` : roleLink('/roadmap',role)}>Open preparation plan →</Link></div><div><h2 className="text-sm font-medium">Recent interview</h2><p className="text-xl font-semibold mt-2">{recentScored ? `${recentScored.score}/100` : 'No score yet'}</p><p className="text-xs text-gray-500 mt-2">AI practice estimate; review the explanation.</p><Link className="text-sm text-indigo-600 inline-block mt-2" to={recentScored ? `/interview?session=${recentScored.id}` : roleLink('/interview',role)}>{recentScored ? 'Review interview feedback' : 'Interview practice'} →</Link></div><div><h2 className="text-sm font-medium">Communication</h2><p className="text-sm text-gray-500 mt-2">Speak, review your feedback, and try again.</p><Link className="text-sm text-indigo-600 inline-block mt-2" to="/communication">Practise speaking →</Link></div></div>{data.interviews.slice(0,3).map(item => <Link key={item.id} to={`/interview?session=${item.id}`} className="flex justify-between items-center gap-3 border-t border-gray-100 pt-3 text-sm"><span>{item.target_role || 'Mock interview'}<span className="block text-xs text-gray-400 mt-1">{formatSavedDateTime(item.created_at) || 'Saved interview'}</span></span><span className="text-indigo-600 shrink-0">{item.score != null ? `${item.score}/100` : 'Open'} →</span></Link>)}</div></details>

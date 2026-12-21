@@ -1,6 +1,7 @@
+import Brand from '../components/Brand'
 import { destination } from '../studentSession'
 import { useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { serverFetch, API_URL, saveSession } from '../api'
 const field = 'w-full rounded-xl border border-gray-300 px-4 py-3 text-sm'
 export default function Login() {
@@ -51,8 +52,8 @@ export default function Login() {
     } catch (e) { setError(e instanceof TypeError || e instanceof SyntaxError ? 'Could not reach PrepMate. Please try again.' : e.message) }
     finally { lock.current = false; setBusy(false) }
   }
-  return <main className="min-h-screen bg-stone-50 flex items-center justify-center p-5"><section className="w-full max-w-md rounded-2xl bg-white border border-gray-200 shadow-sm p-7 sm:p-9">
-    <Link to="/" className="inline-flex items-center gap-2 text-lg font-bold"><img src="/logo.jpg" className="h-9 w-9 rounded-lg" alt="" />PrepMate</Link>
+  return <main className="auth min-h-screen bg-stone-50 flex items-center justify-center p-5"><section className="w-full max-w-md rounded-2xl bg-white border border-gray-200 shadow-sm p-7 sm:p-9">
+    <div className="pm"><Brand/></div>
     <h1 className="text-2xl font-semibold mt-7">{mode === 'forgot' ? 'Forgot your password?' : mode === 'signup' ? 'Start your preparation' : 'Welcome back'}</h1>
     <p className="text-sm text-gray-500 mt-2 mb-6">{mode === 'forgot' ? 'Enter your account email. We will send a recovery link if the account exists.' : mode === 'signup' ? 'Build your story and practise with useful feedback.' : 'Sign in to continue where you left off.'}</p>
     {next.startsWith('/interview?mode=quick') && <p className="text-sm text-teal-800 mb-4">Continue to three practice questions after signing in. No resume needed.</p>}

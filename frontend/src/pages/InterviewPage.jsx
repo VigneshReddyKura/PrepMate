@@ -46,6 +46,7 @@ export default function InterviewPage() {
         setStage('setup'); setHistoryLoading(true); setHistoryError('')
         try {
           const data = await requestJSON('/interviews')
+          if (!Array.isArray(data.interviews)) throw new Error('Interview history is temporarily unavailable.')
           if (generation.current === epoch) setHistory(data.interviews)
         } catch (error) { if (generation.current === epoch) setHistoryError(error.message) }
         finally { if (generation.current === epoch) setHistoryLoading(false) }
@@ -138,7 +139,7 @@ export default function InterviewPage() {
   }
 
   return <Layout>
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Mock Interview</h1>
@@ -159,7 +160,8 @@ export default function InterviewPage() {
       {stage === 'setup' && <>
         <Link className="block text-sm text-teal-800 underline" to="/core">Prefer a quiz? Core practice works without AI →</Link>
         {params.get('job') && params.get('excerpt') && <p className="text-sm rounded-xl bg-indigo-50 text-indigo-800 p-4">This interview will focus on the saved job requirement you selected, using the resume from that comparison.</p>}
-        <form className="rounded-xl border border-gray-200 bg-white p-6 space-y-5 max-w-xl" onSubmit={event => { event.preventDefault(); act('start') }}>
+        <div className="grid items-start gap-5 lg:grid-cols-[1.45fr_1fr]">
+        <form className="min-w-0 rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 space-y-5" onSubmit={event => { event.preventDefault(); act('start') }}>
           <div><label htmlFor="target-role" className="block text-sm font-medium mb-2">Target role</label>
             <input id="target-role" required maxLength={200} disabled={!!busy} className={field} placeholder="e.g. Backend Developer" value={targetRole} onChange={event => setTargetRole(event.target.value)} /></div>
           <div><label htmlFor="interview-type" className="block text-sm font-medium mb-2">Interview type</label>
@@ -192,6 +194,7 @@ export default function InterviewPage() {
               </button></li>)}</ul>}
           {history.length === 50 && <p className="mt-3 text-xs text-gray-500">Showing your latest 50 interviews.</p>}
         </section>
+        </div>
       </>}
       {(stage === 'interview' || stage === 'ending') && session && <section className="rounded-xl border border-gray-200 bg-white overflow-hidden">
         <div className="border-b border-gray-100 px-5 py-3 text-xs text-gray-500">{view.answers} of {view.context.question_limit === 3 ? 3 : 8} answers saved{stage === 'ending' ? ' · Ready for assessment' : ''}</div>

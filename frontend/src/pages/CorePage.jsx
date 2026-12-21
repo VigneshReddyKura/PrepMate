@@ -1,3 +1,4 @@
+import Quiz from '../components/Quiz'
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import TimedMocks from '../components/TimedMocks'
@@ -45,40 +46,6 @@ function Study({question,topic}) {
   </article>
 }
 
-function Quiz({draft,bank,topics,save,submit,busy,pause}){
-  const {questions,choices,index}=draft
-  const current=bank[questions[index]]
-  const answered=choices.filter(value=>value!==null).length
-  const done=answered===questions.length
-  const title=useRef(null)
-  useEffect(()=>{title.current?.focus()},[index])
-  return <section className={card}>
-    <div className="flex justify-between items-center flex-wrap gap-2">
-      <span className="font-medium">Question {index+1} of {questions.length} · {answered} answered</span>
-      <button className="underline text-indigo-700" disabled={busy} onClick={pause}>Pause quiz</button>
-    </div>
-    <progress className="block accent-teal-700 w-full h-2" max={questions.length} value={answered} aria-label="Answered questions"/>
-    <p className="text-teal-800 font-medium">{topics[current.topic]} · {current.difficulty}</p>
-    <fieldset className="min-w-0" disabled={busy}>
-      <legend className="font-semibold text-lg leading-relaxed mb-4 outline-none" tabIndex={-1} ref={title}>{current.prompt}</legend>
-      <div className="grid gap-3">{current.options.map((item,i)=><label key={current.id+i} className={'flex gap-3 items-center border rounded-xl p-4 cursor-pointer '+(choices[index]===i?'border-indigo-600 bg-indigo-50':'border-gray-200 hover:border-indigo-300')}>
-        <input className="accent-indigo-700 size-4 shrink-0" type="radio" name="choice" checked={choices[index]===i} onChange={()=>save({...draft,choices:choices.map((c,n)=>n===index?i:c)})}/>
-        <span>{item}</span>
-      </label>)}</div>
-    </fieldset>
-    <div className="flex flex-wrap gap-2">{questions.map((id,i)=>
-      <button key={id} aria-label={'Question '+(i+1)+(choices[i]===null?', unanswered':', answered')} aria-current={i===index?'step':undefined}
-        className={'size-10 rounded-lg border '+(i===index?'bg-indigo-700 text-white':choices[i]!==null?'bg-teal-100':'border-stone-300')}
-        disabled={busy} onClick={()=>save({...draft,index:i})}>{i+1}</button>)}</div>
-    <div className="flex flex-wrap gap-3 justify-between pt-2">
-      <button disabled={busy||!index} className={secondary} onClick={()=>save({...draft,index:index-1})}>Previous</button>
-      {index<questions.length-1 ? <button disabled={busy} className={primary} onClick={()=>save({...draft,index:index+1})}>Next question</button> :
-        done ? <button disabled={busy} className={primary} onClick={submit}>{busy?'Saving…':'Submit quiz'}</button> :
-        <button className={primary} onClick={()=>save({...draft,index:choices.indexOf(null)})}>Go to unanswered</button>}
-    </div>
-  </section>
-}
-
 function Review({row,bank,topics,start,close,reserved,learning,open,fromPath}){
   const missed=row.questions.filter((id,i)=>row.choices[i]!==row.solutions[i].answer)
   return <section className="space-y-4">
@@ -122,7 +89,6 @@ function Workspace({data}){
   const revision=useRef(0)
   const [history,setHistory]=useState(data.history)
   const [result,setResult]=useState(null)
-  const [playing,setPlaying]=useState(false)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [localError,setLocalError]=useState(false)
@@ -131,8 +97,12 @@ function Workspace({data}){
   const bank=Object.fromEntries(data.questions.map(q=>[q.id,q]))
   const [draft,setDraft]=useState(()=>{
     const saved=readQuiz(localStorage,tokenKey,bank,data.version)
-    return saved && !data.history.some(row=>row.id===saved.id) ? saved : null
+    if(saved && !data.history.some(row=>row.id===saved.id))return saved
+    if(params.get('daily')!=='1'||!data.questions.length)return null
+    const questions=dailyQuestions(data.questions)
+    return {id:crypto.randomUUID(),version:data.version,questions,choices:questions.map(()=>null),index:0,daily:true}
   })
+  const [playing,setPlaying]=useState(()=>!!draft && (params.get('daily')==='1'||params.get('resume')==='1'))
   const topics=data.topics
   const pool=data.questions.filter(q=>(!topic||q.topic===topic)&&(!difficulty||q.difficulty===difficulty))
   const filtered=pool.filter(q=>[q.prompt,q.concept,topics[q.topic]].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
@@ -170,9 +140,9 @@ function Workspace({data}){
       setLocalError(false)
     } catch {setLocalError(true)}
   }
-  function start(questions){
+  function start(questions,isDaily=false){
     if(draft || !questions.length) return
-    save({id:crypto.randomUUID(),version:data.version,questions,choices:questions.map(()=>null),index:0})
+    save({daily:isDaily===true,id:crypto.randomUUID(),version:data.version,questions,choices:questions.map(()=>null),index:0})
     setPlaying(true)
     setResult(null)
     jump()
@@ -203,7 +173,7 @@ function Workspace({data}){
   return <>
     {error && <p role="alert" className="rounded-lg bg-red-50 text-red-800 p-4">{error} {playing && 'Your answers are still here. Try submitting again.'}</p>}
     {localError && <p role="alert">Device storage is unavailable. Keep this page open until you submit.</p>}
-    {playing ? <Quiz {...{draft,bank,topics,save,busy}} submit={()=>send()} pause={()=>{setPlaying(false);setTab('Practice');jump()}}/> :
+    {playing ? <Quiz {...{draft,bank,topics,save,busy,localError}} submit={()=>send()} pause={()=>{save(draft);setPlaying(false);setTab('Practice');jump()}}/> :
     result ? <Review {...{bank,topics,start,learning,open}} reserved={!!draft} row={result} close={()=>{if(tab!=='Career paths')setTab('Practice');setResult(null);jump()}} fromPath={tab==='Career paths'}/> :
     <>
       <div role="group" aria-label="Core tools" className="flex flex-wrap gap-2">
@@ -229,7 +199,7 @@ function Workspace({data}){
           <p className="text-xs font-semibold tracking-widest uppercase text-teal-200">Daily five</p>
           <h2 className="font-semibold text-2xl">Five questions, five topics</h2>
           <p className="text-teal-100">A fresh mix each day. Review the reasoning after submitting and retry anything you missed.</p>
-          <button className="px-4 py-3 bg-white text-teal-950 rounded-xl font-semibold" onClick={()=>start(daily)}>Start daily quiz →</button>
+          <button className="px-4 py-3 bg-white text-teal-950 rounded-xl font-semibold" onClick={()=>start(daily,true)}>Start daily quiz →</button>
         </section>)}
       {(tab==='Practice'||tab==='Question bank') && !(tab==='Practice' && draft) && <section className={card}>
         <h2 className="text-lg font-semibold">{tab==='Practice'?'Build a quiz':'Study at your pace'}</h2>
@@ -284,6 +254,11 @@ function Workspace({data}){
 }
 
 export default function CorePage(){
+  const [query]=useSearchParams()
+  return <CoreScreen key={query.toString()}/>
+}
+
+function CoreScreen(){
   const [data,setData]=useState(null)
   const [error,setError]=useState('')
   const [reload,setReload]=useState(0)

@@ -1,3 +1,4 @@
+import {Answers} from './Quiz'
 import {useEffect, useState} from 'react'
 import {requestJSON} from '../api'
 import {formatSavedDateTime} from '../dates'
@@ -83,13 +84,11 @@ function Session({active, bank, name, busy, send, error, until}){
     {!left ? <button className={primary} disabled={busy} onClick={finish}>Get final result</button> : <>
       <fieldset disabled={busy} className="min-w-0 space-y-2">
         <legend className="text-base font-semibold mb-3">{q.prompt}</legend>
-        {q.options.map((option,i)=><label key={i} className={'flex gap-3 p-3 border rounded-xl '+(selected===i?'bg-teal-50 border-teal-700':'border-stone-200')}>
-          <input type="radio" name="mock" checked={selected===i} onChange={()=>{
+        <div className="pm"><Answers question={q} name="mock" value={selected} busy={busy} choose={i=>{
             setConfirm(false)
             setPending(i)
             send('/'+active.id+'/answer',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({index,choice:i})}).finally(()=>setPending(null))
-          }}/>{option}
-        </label>)}
+          }}/></div>
       </fieldset>
       <div className="flex gap-2 flex-wrap">{active.choices.map((choice,i)=><button key={i} disabled={busy}
         aria-current={index===i?'step':undefined} aria-label={'Question '+(i+1)+(choice===null?', unanswered':', saved')}

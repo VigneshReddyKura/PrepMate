@@ -108,14 +108,16 @@ test('load failures provide retry without fabricating progress', async () => {
 })
 
 test('navigation groups tools and closes the phone menu after choosing a destination', async () => {
-  mount(); await screen.findByRole('button', { name: 'Open navigation' })
-  fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
-  expect(screen.getByRole('button', { name: 'Close navigation' }).getAttribute('aria-expanded')).toBe('true')
-  const nav = screen.getByRole('navigation', { name: 'Main navigation' })
-  expect(within(nav).getByRole('region', { name: 'Prepare' })).toBeTruthy()
-  expect(within(nav).getByRole('region', { name: 'Practise' })).toBeTruthy()
-  fireEvent.click(within(nav).getByRole('link', { name: 'Resume' }))
-  expect(screen.getByRole('button', { name: 'Open navigation' }).getAttribute('aria-expanded')).toBe('false')
+  mount()
+  const nav = await screen.findByRole('navigation', {name:'Student navigation'})
+  const menu = document.querySelector('dialog')
+  menu.showModal = () => menu.setAttribute('open','')
+  menu.close = () => menu.removeAttribute('open')
+  fireEvent.click(within(nav).getByRole('button',{name:'Career'}))
+  expect(screen.getByRole('dialog',{name:'Career'})).toBeTruthy()
+  expect(within(menu).getByRole('link',{name:'Resume builder'}).getAttribute('href')).toBe('/resume/build')
+  fireEvent.click(within(menu).getByRole('link',{name:'Resume'}))
+  expect(menu.hasAttribute('open')).toBe(false)
 })
 
 test('interview entry point accepts a role from the dashboard without starting AI', async () => {
@@ -134,6 +136,7 @@ test('schedule and optional pilot are explicit choices and appear on the dashboa
   expect(pilot.checked).toBe(false)
   fireEvent.click(pilot)
   fireEvent.click(screen.getByText('Save my goal'))
-  await screen.findByText('Today’s practice')
+  await screen.findByText('Today’s plan')
+  await screen.findByText(/Share pilot feedback/)
   expect(calls.find(c=>c.method==='PUT').body).toMatchObject({daily_minutes:5,interview_date:'2030-02-01',pilot:true})
 })
