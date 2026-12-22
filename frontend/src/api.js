@@ -120,10 +120,19 @@ export function accessError(response,data,fallback) {
 function coordinatedProbe(){
   const locks=globalThis.navigator?.locks
   if(!viaSite||!locks?.request)return probe()
-  return locks.request(wakeKey,async()=>{
+  async function checkAfterLock(){
     syncWake()
     if(Date.now()<resumeAt)throw new Error(pausedMessage())
     if(Date.now()-lastReady>=warmFor)await probe()
+  }
+  return locks.request(wakeKey,{ifAvailable:true},lock=>{
+    if(lock)return checkAfterLock()
+    // A waiting tab can receive the lock before the previous holder's
+    // localStorage update reaches its renderer. Give that update a turn.
+    return locks.request(wakeKey,async()=>{
+      await new Promise(resolve=>setTimeout(resolve,80))
+      return checkAfterLock()
+    })
   })
 }
 

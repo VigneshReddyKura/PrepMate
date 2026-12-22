@@ -214,6 +214,27 @@ test('submit joins a sign-in wake respecting Retry-After before a single POST',a
   assert.deepEqual(calls,[['/status/health','GET'],['/status/health','GET'],[api.API_URL+'/login','POST']])
 })
 
+test('a queued tab waits for delayed storage propagation before checking again',async()=>{
+  const {api}=await setup(source.replaceAll('DEV: true','DEV: false'))
+  const original=Object.getOwnPropertyDescriptor(globalThis,'navigator')
+  const locks={request:async(key,options,callback)=>{
+    if(callback)return callback(null)
+    setTimeout(()=>localStorage.setItem(key,JSON.stringify({lastReady:Date.now(),resumeAt:0})),10)
+    return options({})
+  }}
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{locks}})
+  try{
+    const calls=[]
+    globalThis.fetch=async url=>{calls.push(url);return response(200,{success:true})}
+    api.enableColdStartProtection(()=>{},false)
+    await api.serverFetch(api.API_URL+'/login',{method:'POST'})
+    assert.deepEqual(calls,[api.API_URL+'/login'])
+  }finally{
+    if(original)Object.defineProperty(globalThis,'navigator',original)
+    else delete globalThis.navigator
+  }
+})
+
 test('logout during wake cancels pending requests before they leave the tab', async () => {
   const { api } = await setup()
   let finish
