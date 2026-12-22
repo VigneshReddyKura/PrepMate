@@ -1,6 +1,6 @@
 import { beforeEach,afterEach,expect,test,vi } from 'vitest'
 import { cleanup,fireEvent,render,screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import CorePage from '../src/pages/CorePage'
 import { accuracy, coreKey, dailyQuestions, readQuiz, sample } from '../src/core'
 import { clearMyDrafts } from '../src/studentSession'
@@ -41,6 +41,21 @@ beforeEach(()=>{
   }))
 })
 afterEach(()=>{cleanup();localStorage.clear();vi.unstubAllGlobals()})
+
+test('browser Back restores the previous tool without losing the selected topic',async()=>{
+  function History(){
+    const location=useLocation()
+    const go=useNavigate()
+    return <button onClick={()=>go(-1)}>Back {location.search}</button>
+  }
+  render(<MemoryRouter initialEntries={['/core?tab=bank&topic=t1']}><History/><CorePage/></MemoryRouter>)
+  await screen.findByText('Prompt 1')
+  click('History')
+  screen.getByText('Quiz history')
+  click('Back ?tab=history&topic=t1')
+  await screen.findByText('Prompt 1')
+  expect(screen.getByLabelText('Topic').value).toBe('t1')
+})
 
 test('daily mix is stable, uses five topics and samples without replacement',()=>{
   const today=new Date(2026,11,20)
@@ -100,11 +115,19 @@ test('pause, reload, failed save, retry, history review and mistakes only',async
   fail=false
   click('Submit quiz')
   await screen.findByText('Quiz review')
+  click('Missed only (1)')
+  screen.getByText('Feedback '+submissions[0].questions[0])
+  expect(screen.queryByText('Feedback '+submissions[0].questions[1])).toBeNull()
+  click('All answers (2)')
+  screen.getByText('Feedback '+submissions[0].questions[1])
   expect(submissions[0]).toEqual(submissions[1])
   expect(localStorage.getItem(coreKey(token))).toBeNull()
   cleanup()
   mount('/core?tab=history')
   await screen.findByText('Quiz history')
+  click(/Review →/)
+  await screen.findByText('Retry mistakes (1)')
+  click('Back to history')
   click(/Review →/)
   await screen.findByText('Retry mistakes (1)')
   click('Retry mistakes (1)')
@@ -148,6 +171,31 @@ test('study deep link narrows the bank and supports reporting after revealing',a
   await screen.findByText('Reference text')
   screen.getByText(/Report a question · q1/)
   expect(submissions).toEqual([])
+})
+
+test('study recovers from empty results and starts only the selected topic',async()=>{
+  mount('/core?tab=bank&topic=t1')
+  fireEvent.change(await screen.findByLabelText('Search questions or concepts'),{target:{value:'xyz'}})
+  click('Clear all filters')
+  screen.getByText('Prompt 0')
+  fireEvent.change(screen.getByLabelText('Topic'),{target:{value:'t1'}})
+  click('Practise Topic t1 · 2 questions')
+  const saved=JSON.parse(localStorage.getItem(coreKey(token)))
+  expect(saved.questions.sort()).toEqual(['q1','q6'])
+  expect(submissions).toEqual([])
+})
+
+test('cross-set retry skips corrected or retired items and never replaces paused work',async()=>{
+  learning=plan()
+  learning.items.q1={stage:1,misses:1}
+  learning.items.retired={stage:0}
+  learning.items.q2={stage:0,due:'2026-01-01'}
+  mount()
+  fireEvent.click(await screen.findByText('Retry 2 missed'))
+  screen.getByText('Prompt 2')
+  click('Save & exit')
+  expect(screen.queryByText('Retry 2 missed')).toBeNull()
+  expect(JSON.parse(localStorage.getItem(coreKey(token))).questions).toEqual(['q2','q0'])
 })
 
 function plan(){

@@ -8,6 +8,7 @@ let data, calls, failSave, conflict, failSummary
 const copy = value => JSON.parse(JSON.stringify(value))
 const response = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const empty = () => ({ success: true, settings: { version: 0, status: 'new', stage: 'starting', target_role: '', resume_status: 'have' }, target_role: '', resume: null, roadmap: null, interviews: [], continue_work: [], communication: [], progress: { total: 0, completed: 0 }, next_action: { title: 'Start with your resume', description: 'Upload or build a resume.', to: '/resume', label: 'Add a resume', reason: 'Start your preparation' } })
+const openGoal = async () => fireEvent.click(await screen.findByRole('button',{name:'Choose my goal'}))
 const mount = () => render(<MemoryRouter><Dashboard /></MemoryRouter>)
 beforeEach(() => {
   data = empty(); calls = []; failSave = false; conflict = false; failSummary = false
@@ -31,7 +32,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 test('a new user gets optional setup and an honest empty progress state', async () => {
-  mount(); await screen.findByRole('heading', { name: 'What are you working towards?' })
+  mount(); await openGoal(); await screen.findByRole('heading', { name: 'What are you working towards?' })
   expect(screen.getByRole('button', { name: 'Skip for now' })).toBeTruthy()
   expect(screen.getByText('No resume selected yet')).toBeTruthy()
   expect(screen.getByText('No score yet')).toBeTruthy()
@@ -39,7 +40,7 @@ test('a new user gets optional setup and an honest empty progress state', async 
 })
 
 test('saving a goal persists choices and refreshes the next action', async () => {
-  mount(); await screen.findByRole('heading', { name: 'What are you working towards?' })
+  mount(); await openGoal(); await screen.findByRole('heading', { name: 'What are you working towards?' })
   fireEvent.change(screen.getByLabelText('Target role'), { target: { value: 'Backend Developer' } })
   fireEvent.change(screen.getByLabelText('Where are you in your preparation?'), { target: { value: 'practising' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save my goal' }))
@@ -50,7 +51,7 @@ test('saving a goal persists choices and refreshes the next action', async () =>
 })
 
 test('skip is durable and does not reappear when the dashboard is reopened', async () => {
-  const view = mount(); await screen.findByRole('button', { name: 'Skip for now' })
+  const view = mount(); await openGoal(); await screen.findByRole('button', { name: 'Skip for now' })
   fireEvent.change(screen.getByLabelText('Target role'), { target: { value: 'Unconfirmed role' } })
   fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
   await screen.findByText(/Setup skipped/)
@@ -63,7 +64,7 @@ test('skip is durable and does not reappear when the dashboard is reopened', asy
 })
 
 test('failed save keeps the entered goal and supports an explicit reload after conflict', async () => {
-  conflict = true; mount(); await screen.findByLabelText('Target role')
+  conflict = true; mount(); await openGoal(); await screen.findByLabelText('Target role')
   fireEvent.change(screen.getByLabelText('Target role'), { target: { value: 'My unsaved role' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save my goal' })); await screen.findByRole('alert')
   expect(screen.getByLabelText('Target role').value).toBe('My unsaved role')
@@ -104,7 +105,7 @@ test('load failures provide retry without fabricating progress', async () => {
   failSummary = true; mount(); await screen.findByRole('alert')
   expect(screen.queryByRole('progressbar')).toBeNull()
   failSummary = false; fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-  await screen.findByRole('heading', { name: 'What are you working towards?' })
+  await screen.findByRole('link', { name: /Start daily quiz/ })
 })
 
 test('navigation groups tools and closes the phone menu after choosing a destination', async () => {
@@ -128,7 +129,7 @@ test('interview entry point accepts a role from the dashboard without starting A
 })
 
 test('schedule and optional pilot are explicit choices and appear on the dashboard', async () => {
-  mount()
+  mount(); await openGoal()
   fireEvent.change(await screen.findByLabelText('Target role'), { target: { value:'Backend Developer' } })
   fireEvent.change(screen.getByLabelText(/Interview date/), {target:{value:'2030-02-01'}})
   fireEvent.change(screen.getByLabelText(/Daily practice budget/), {target:{value:'5'}})

@@ -41,7 +41,7 @@ export default function Quiz({draft,bank,topics,save,submit,busy,pause,localErro
   useEffect(()=>{title.current?.focus({preventScroll:true});window.scrollTo(0,0)},[index])
   useEffect(()=>{
     function keys(e){
-      if(busy||e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.closest?.('a,textarea,[contenteditable]'))return
+      if(busy||document.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.closest?.('a,textarea,[contenteditable]'))return
       const i='abcd'.indexOf(e.key.toLowerCase())
       if(i>=0 && e.key.length===1){e.preventDefault();choose(i)}
       if(e.key==='Enter' && !e.target.closest?.('button') && !last && choices[index]!==null){e.preventDefault();goto(index+1)}

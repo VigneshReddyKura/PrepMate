@@ -41,6 +41,7 @@ export default function PracticePage(){
   function update(changes){
     setSessions(previous=>({...previous,[topic]:{...previous[topic],...changes}}))
   }
+  const related=topic==='Fundamentals'?'structures':topic.toLowerCase()
   const missed=questions.filter((q,i)=>answers[i]!==q[2])
   const [prompt,options,key,explanation]=questions[index]||[]
   const choice=answers[index]
@@ -60,6 +61,10 @@ export default function PracticePage(){
       </>:<>
         <h2 className="text-xl font-bold">{retry?'Retry · ':''}{questions.length-missed.length} of {questions.length} correct</h2>
         {!!missed.length && <button className="bg-indigo-700 text-white px-5 py-3 rounded-xl" onClick={()=>update({questions:missed,answers:[],index:0,retry:true})}>Retry mistakes ({missed.length})</button>}
+        <div className="rounded-xl bg-teal-50 p-4 space-y-1">
+          <Link className="font-semibold text-teal-900 underline" to={'/core?tab=bank&topic='+related}>Study {topic==='Fundamentals'?'data structures':topic} in Core →</Link>
+          <p className="text-sm text-teal-950">Sign in for worked answers and a new quiz. This guest score stays separate.</p>
+        </div>
         {questions.map(([question,choices,correct,why],i)=><details className="border-t pt-3" key={question}>
           <summary className="cursor-pointer"><strong>{answers[i]===correct?'Correct':'Review'}</strong> · {question}</summary>
           <p className="mt-2">You chose {choices[answers[i]]}. Correct answer · {choices[correct]}</p><p>{why}</p>

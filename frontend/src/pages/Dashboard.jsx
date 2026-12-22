@@ -107,7 +107,7 @@ export default function Dashboard() {
   const settings = data?.settings || { status: 'new', version: 0, stage: 'starting', target_role: '', resume_status: 'have' }
   const firstVisit = !!data && settings.status === 'new' && !core?.learning?.seen && !data.resume && !data.roadmap && !data.interviews.length && !(data.continue_work || []).length
   useEffect(()=>{
-    if(!data||editing||firstVisit)return
+    if(!data||editing)return
     let day=new Date().toDateString()
     function refreshIfVisible(){
       if(document.hidden)return
@@ -121,13 +121,17 @@ export default function Dashboard() {
       clearInterval(timer)
       document.removeEventListener('visibilitychange',refreshIfVisible)
     }
-  },[data,editing,firstVisit])
+  },[data,editing])
   const role = data?.target_role || ''
   const progress = data?.progress || { total: 0, completed: 0 }
   const recentScored = data?.interviews.find(i => i.score != null)
   const work = (data?.continue_work || []).filter(item => item.to !== data?.next_action.to)
+  function closeGoal(){
+    setEditing(false)
+    requestAnimationFrame(()=>document.getElementById('edit-goal')?.focus())
+  }
   function saved(next) {
-    setData(current => ({ ...current, settings: next })); setEditing(false)
+    setData(current => ({ ...current, settings: next })); closeGoal()
     setNotice(next.status === 'skipped' ? 'Setup skipped. You can choose your goal whenever you are ready.' : 'Goal saved. Your next steps are being refreshed.')
     setAttempt(a => a + 1)
   }
@@ -142,17 +146,19 @@ export default function Dashboard() {
     requestAnimationFrame(()=>goal.current?.focus())
   }
   return <Layout dashboard {...{name,initials,status}}>
-      {(editing || firstVisit) && <div ref={goal} tabIndex={-1} className="setup-panel"><GoalSetup key={settings.version} settings={settings} inferredRole={role} hasResume={!!data.resume} onSaved={saved} onClose={firstVisit ? undefined : () => setEditing(false)} /></div>}
+      {editing && <div ref={goal} tabIndex={-1} className="setup-panel"><GoalSetup key={settings.version} settings={settings} inferredRole={role} hasResume={!!data.resume} onSaved={saved} onClose={closeGoal} /></div>}
+    {notice && <p role="status" className="rounded-xl bg-indigo-50 text-indigo-800 p-4 text-sm">{notice}</p>}
     {data && <StudentHome {...{data,core,stats,name,edit,status,now,firstVisit}}/>}
     <div className="home-details space-y-5">
     {firstVisit && <Link className="block text-indigo-700 text-sm underline" to="/pilot">Have a Core pilot invitation? Review it here</Link>}
     {data?.in_core_pilot && <Link className="block rounded-xl bg-indigo-700 p-4 text-white font-semibold" to="/pilot">Continue your four-week Core pilot</Link>}
-    {notice && <p role="status" className="rounded-xl bg-indigo-50 text-indigo-800 p-4 text-sm">{notice}</p>}
     {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4"><Link className="underline mr-4" to="/practice">Practise without the server</Link><p className="text-red-700 text-sm">{error}</p><button onClick={() => setAttempt(a => a + 1)} className="mt-2 text-sm text-red-800 underline">Try again</button></div>}
     {!data && !error ? <div role="status" className="h-64 rounded-2xl bg-gray-100 animate-pulse"><span className="sr-only">Loading your preparation</span></div> : data && <>
-      {firstVisit && !editing && <section className="rounded-2xl bg-teal-950 text-white p-6 space-y-3">
+      <details className="rounded-xl bg-white border border-gray-200 p-5 space-y-4" open={!firstVisit}>
+      <summary className="cursor-pointer font-semibold text-teal-900">Career preparation · Resume, interviews and next steps</summary>
+      {firstVisit && !editing && <section className="rounded-xl bg-teal-50 p-4 space-y-2">
         <h2 className="text-xl font-semibold">Try your first interview</h2>
-        <p className="text-sm text-teal-100">Choose a role and answer three questions. Get feedback on each answer, then retry one. No resume or setup required.</p>
+        <p className="text-sm text-teal-900">Choose a role and answer three questions. Get feedback on each answer, then retry one. No resume or setup required.</p>
         <div className="flex flex-wrap gap-4 items-center text-sm font-semibold">
           <Link className="bg-white text-teal-950 rounded-lg px-4 py-3" to="/interview?mode=quick">Start quick practice →</Link>
           <Link className="underline" to="/communication">Practise speaking</Link>
@@ -162,6 +168,7 @@ export default function Dashboard() {
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm border-b border-gray-200 pb-4"><div className="min-w-0"><p className="font-medium break-words">{role || 'Choose a direction when you are ready'}</p><p className="text-gray-500 text-xs mt-1">{settings.status === 'complete' ? stages[settings.stage] : 'Your saved preparation'} · <span>{data.resume?.parsed_data?.name || (data.resume ? 'Saved resume' : 'No resume selected yet')}</span></p></div><Link className="text-indigo-600 text-sm" to="/resume">{data.resume ? 'Review or change resume' : 'Upload or build a resume'} →</Link></div>
       <section aria-labelledby="next-step-title" className="rounded-2xl border border-gray-200 border-l-4 border-l-indigo-600 bg-white p-6 sm:p-8 shadow-sm"><p className="text-xs font-semibold tracking-wider uppercase text-indigo-600">Career preparation</p><h2 id="next-step-title" className="text-xl sm:text-2xl font-semibold mt-3 break-words">{data.next_action.title}</h2><p className="text-sm text-gray-600 mt-3 leading-relaxed max-w-2xl">{data.next_action.description}</p><Link to={data.next_action.to} className={`${primary} mt-5`}>{data.next_action.label || 'Continue preparation'} →</Link><p className="text-xs text-gray-400 mt-4">{data.next_action.reason || 'Based on your saved preparation'}</p></section>
 
+      </details>
       {work.length > 0 && <section aria-labelledby="continue-title"><h2 id="continue-title" className="text-base font-semibold mb-3">Pick up where you left off</h2><div className="grid sm:grid-cols-2 gap-3">{work.slice(0,2).map(item => <Link key={item.to} to={item.to} className="rounded-xl border border-gray-200 bg-white p-4 hover:border-indigo-300 min-w-0"><h3 className="text-sm font-semibold break-words">{item.title} →</h3><p className="text-xs text-gray-500 mt-2">{item.detail}</p>{item.saved_at && <p className="text-xs text-gray-400 mt-2">{formatSavedDateTime(item.saved_at)}</p>}</Link>)}</div></section>}
       <Link className="block text-indigo-700 font-medium text-sm" to="/progress">View weekly summary and practice trends →</Link>
       <details className="rounded-xl border border-gray-200 bg-white group"><summary className="cursor-pointer p-4 text-sm font-semibold">Progress and recent feedback</summary><div className="border-t border-gray-100 p-4 space-y-5"><div className="grid sm:grid-cols-3 gap-5"><div><h2 className="text-sm font-medium">Preparation plan</h2><p className="text-xl font-semibold mt-2">{data.roadmap ? `${progress.completed} / ${progress.total}` : 'Not started'}</p><progress aria-label="Roadmap task completion" className="w-full accent-indigo-600 mt-2" value={progress.completed} max={progress.total || 1} /><p className="text-xs text-gray-500">Tasks checked off</p><Link className="text-sm text-indigo-600 inline-block mt-2" to={data.roadmap ? `/roadmap?plan=${data.roadmap.id}` : roleLink('/roadmap',role)}>Open preparation plan →</Link></div><div><h2 className="text-sm font-medium">Recent interview</h2><p className="text-xl font-semibold mt-2">{recentScored ? `${recentScored.score}/100` : 'No score yet'}</p><p className="text-xs text-gray-500 mt-2">AI practice estimate; review the explanation.</p><Link className="text-sm text-indigo-600 inline-block mt-2" to={recentScored ? `/interview?session=${recentScored.id}` : roleLink('/interview',role)}>{recentScored ? 'Review interview feedback' : 'Interview practice'} →</Link></div><div><h2 className="text-sm font-medium">Communication</h2><p className="text-sm text-gray-500 mt-2">Speak, review your feedback, and try again.</p><Link className="text-sm text-indigo-600 inline-block mt-2" to="/communication">Practise speaking →</Link></div></div>{data.interviews.slice(0,3).map(item => <Link key={item.id} to={`/interview?session=${item.id}`} className="flex justify-between items-center gap-3 border-t border-gray-100 pt-3 text-sm"><span>{item.target_role || 'Mock interview'}<span className="block text-xs text-gray-400 mt-1">{formatSavedDateTime(item.created_at) || 'Saved interview'}</span></span><span className="text-indigo-600 shrink-0">{item.score != null ? `${item.score}/100` : 'Open'} →</span></Link>)}</div></details>
