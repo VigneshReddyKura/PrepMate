@@ -11,6 +11,9 @@ function Weekly({stats,limited}) {
     <div className="flex big"><strong>{total}</strong>questions
       <span className="trend">{delta>0?'+':''}{delta}</span></div>
     <p>Core quizzes vs the previous 7 days{limited?' · Recent sets only':''}</p>
+    {stats.accuracy!=null && <p><strong>{stats.accuracy}% correct</strong> over 7 days
+      {stats.previousAccuracy!=null && <> · {stats.previousAccuracy}% the week before</>}
+      <br/>Includes retries. Difficulty can vary by set.</p>}
     <div className="bars">{days.map(({date,count})=><div key={date.toDateString()} title={date.toDateString()}>
       <span>{count}</span><i style={{height:Math.max(2,count*90/max)}}/>{date.toLocaleDateString('en',{weekday:'short'}).slice(0,2)}
     </div>)}</div>
@@ -35,7 +38,7 @@ export default function StudentHome({data,core,stats,name,edit,status,now,firstV
   const role=data.target_role
   const draft=draftFor(core)
   const plan=preparationPlan(data,now,draft)
-  const skills=(core?.skills||[]).filter(row=>row.mastery!=null).sort((a,b)=>a.mastery-b.mastery).slice(0,4).reverse()
+  const skills=(core?.skills||[]).filter(row=>row.mastery!=null).sort((a,b)=>a.mastery-b.mastery).slice(0,4)
   const hour=now.getHours()
   return <div className="pm"><div className="board">
     <header className="desktop flex"><div className="flex date"><Icon name="CalendarDays" size={18}/>{now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</div>{status}</header>
@@ -61,7 +64,8 @@ export default function StudentHome({data,core,stats,name,edit,status,now,firstV
           <Link className="green flex" to="/core?diagnostic=1">Take optional diagnostic <Icon name="ArrowRight"/></Link>
         </article>}
         {!!skills.length && <article className="panel mastery"><h3>Topic mastery</h3>
-          {skills.map(row=><div className="skill" key={row.topic}><div className="flex between">{core.topics[row.topic]}<strong>{row.mastery}%</strong></div>
+          <p>Lowest mastery first. Select a topic to review its questions.</p>
+          {skills.map(row=><div className="skill" key={row.topic}><div className="flex between"><Link className="green" to={'/core?tab=bank&topic='+encodeURIComponent(row.topic)}>{core.topics[row.topic]}</Link><strong>{row.mastery}%</strong></div>
             <div><i style={{width:row.mastery+'%',background:row.mastery<60?'#e9b04e':'#218778'}}/></div><small>{row.seen}/{row.total} seen · {row.accuracy}% accuracy · {row.retained} retained</small></div>)}
 
           <Link className="green flex" to="/core?tab=plan">{skills.length?'Review weak topics':'Open learning plan'} <Icon name="ArrowRight" size={16}/></Link>

@@ -12,6 +12,7 @@ from preparation_journey import read_settings, write_settings
 
 TRACKS = {
     'general': ('General placement', ['rates','reason','charts','arrays','sql']),
+    'mixed': ('Mixed skills', ['verbal','percent','dbms','complexity','tracing']),
     'tcs': ('TCS', ['aptitude','reason','counting','tracing','arrays']),
     'infosys': ('Infosys', ['sets','reason','rates','structures','python']),
     'accenture': ('Accenture', ['charts','bits','network','web','tracing']),
@@ -50,7 +51,7 @@ def catalog(settings):
 
 
 def report(row):
-    return dict(**row, solutions=[{k:BANK[q][k] for k in ('answer','explanation')} for q in row['questions']])
+    return dict(**row, solutions=[{k:BANK[q][k] for k in ('answer','explanation','reasons') if k in BANK[q]} for q in row['questions']])
 
 
 class Answer(BaseModel):

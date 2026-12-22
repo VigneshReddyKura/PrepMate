@@ -15,16 +15,26 @@ const topics=[
 export default function HelpPage(){
   const [status,setStatus]=useState('')
   const [busy,setBusy]=useState(false)
+  const [diagnostic,setDiagnostic]=useState('')
   async function check(){
+    const start=performance.now()
+    setDiagnostic('')
     setBusy(true)
     setStatus('Checking access to saved work. The first connection can take a minute.')
     try{
       const response=await checkService(true)
+      const id=response.headers.get('x-request-id')||''
+      const timing=((performance.now()-start)/1000).toFixed(1)
+      const ref=/^[0-9a-f-]{36}$/i.test(id)?' · Support ID '+id:''
+      setDiagnostic(new Date().toISOString()+' · HTTP '+response.status+' · '+timing+' s'+ref)
       if(response.status===429){setStatus('The host is limiting connections. Wait before retrying or start guest practice.');return}
       setStatus(response.ok && (await response.json()).ready
         ? 'PrepMate can reach saved work. Email delivery and AI services are checked separately.'
         : 'Saved work is temporarily unavailable. Wait a few minutes before retrying.')
-    }catch(error){setStatus(error.message?.startsWith('Saved work')?error.message:'Could not connect. Check your network or try again in a few minutes.')}
+    }catch(error){
+      setDiagnostic(new Date().toISOString()+' · '+(navigator.onLine===false?'Device offline':error.name==='TimeoutError'?'Timed out':error.message?.startsWith('Saved work')?'Waiting before retry':'No response'))
+      setStatus(error.message?.startsWith('Saved work')?error.message:'Could not connect. Check your network or try again in a few minutes.')
+    }
     finally{setBusy(false)}
   }
   return <main className="max-w-3xl mx-auto space-y-6 p-6 sm:p-10">
@@ -35,6 +45,11 @@ export default function HelpPage(){
       <h2 className="text-xl font-semibold">Having trouble connecting?</h2>
       <button className="bg-indigo-600 text-white px-4 py-3 rounded-xl font-semibold" disabled={busy} onClick={check}>{busy?'Checking…':'Check connection'}</button>
       <p role="status">{status}</p>
+      {diagnostic && <div className="rounded-xl bg-stone-50 p-3 text-sm">
+        <strong>Connection details</strong>
+        <p className="break-words font-mono text-xs my-2">{diagnostic}</p>
+        <p>If campus Wi-Fi fails, compare with mobile data and share these details with support. No account details are included.</p>
+      </div>}
       <Link to="/practice" className="block text-indigo-700 underline">Practise without the server</Link>
       <a className="text-indigo-700 underline" href="/guides.html">Open free practice guides while you wait</a>
     </section>

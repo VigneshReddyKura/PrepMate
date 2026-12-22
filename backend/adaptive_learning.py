@@ -7,7 +7,13 @@ from coding_lab import PATHS, selected_path
 TOPICS = json.loads(Path(__file__).with_name('core_bank_v1.json').read_text(encoding='utf8'))
 TOPICS.update(json.loads(Path(__file__).with_name('core_extension.json').read_text(encoding='utf8')))
 TOPICS.update(json.loads(Path(__file__).with_name('core_placement.json').read_text(encoding='utf8')))
+expansion = json.loads(Path(__file__).with_name('core_expansion.json').read_text(encoding='utf8'))
+if TOPICS.keys() & expansion.keys():
+    raise ValueError('Expansion cannot replace an existing topic')
+TOPICS.update(expansion)
 BANK = {q['id']: dict(q, topic=topic) for topic, data in TOPICS.items() for q in data['items']}
+for key, reasons in json.loads(Path(__file__).with_name('core_general_reasons.json').read_text(encoding='utf8')).items():
+    BANK[key]['reasons'] = reasons
 LEVELS = ('Foundation', 'Intermediate', 'Challenge')
 DAYS = (0, 1, 3, 7, 14, 30, 60)
 CREDIT = (0, 50, 75, 90, 100, 100, 100)
@@ -82,9 +88,11 @@ def plan(settings, now=None):
     interests = set(PATHS[path][1]) if settings.get('core_path') or settings.get('target_role') else set()
     role = settings.get('target_role', '').lower()
     if 'backend' in role or 'back end' in role:
-        interests.update(('sql', 'network', 'python'))
+        interests.update(('sql', 'dbms', 'network', 'python'))
     if 'front' in role or 'web' in role:
         interests.update(('web', 'network'))
+    if any(term in role for term in ('software','developer','engineer')):
+        interests.add('complexity')
     if 'python' in role:
         interests.add('python')
     # A limited role bonus leaves room for less-covered topics. Scheduled

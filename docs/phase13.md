@@ -8,11 +8,11 @@ A successful signup, resend or recovery request pauses email actions for one min
 
 ## Operations
 
-Production readiness checks the same anonymous liveness route, followed by direct database readiness through the API. A failed wake marks the second check blocked. Manual GitHub Pilot retention dispatches only preview the four existing rules. A scheduled event can apply them after a successful readiness check. Credentials go only to the fixed API maintenance endpoint. A 429 during wake stops the job. Inspect the next scheduled run before claiming cleanup succeeded.
+Production readiness checks the same anonymous liveness route, followed by direct database readiness through the API. A failed wake marks the second check blocked. Manual GitHub Pilot retention dispatches only preview the four existing rules. The GitHub schedule was retired after the first successful Supabase run. Credentials go only to the fixed API maintenance endpoint. A 429 during wake stops the preview. Supabase Cron runs independently of Render.
 
 ### Independent database schedule
 
-The production database schedule was enabled on December 21, 2026 for 02:17 UTC daily. A read-only scheduler test succeeded. Verify the first actual scheduled result before retiring the fallback. An isolated synthetic restore was tested. A live backup has not been verified.
+The production database schedule was enabled on December 21, 2026 for 02:17 UTC daily. The first production cleanup succeeded at 02:17 UTC on December 22, 2026. No rate-limit records expired before the run remained. GitHub keeps its manual preview. An isolated synthetic restore was tested. A live backup has not been verified.
 
 For a new installation only, an authorized database owner should activate this. Confirm the project and Cron availability, review the aggregate preview and ensure a recoverable backup. Apply backend/migrations/009_retention.sql and then backend/schedule_retention.sql with pg_cron enabled. The job deletes only expired security buckets and telemetry older than 2160 hours. Check cron.job_run_details for the named job and compare a fresh preview. After confirming operation, retire the duplicate GitHub schedule and retain manual previews. To stop the database schedule run select cron.unschedule('prepmate-expire-telemetry') as its owner. Do not drop any student tables.
 

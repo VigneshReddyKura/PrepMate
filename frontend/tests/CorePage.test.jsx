@@ -140,6 +140,16 @@ test('diagnostic opens its own set and shows the starting point after saving',as
   expect(submissions[0].questions).toEqual(['q1'])
 })
 
+test('study deep link narrows the bank and supports reporting after revealing',async()=>{
+  mount('/core?tab=bank&topic=t1')
+  await screen.findByText('Prompt 1')
+  expect(screen.queryByText('Prompt 2')).toBeNull()
+  fireEvent.click(screen.getAllByText('Show answer')[0])
+  await screen.findByText('Reference text')
+  screen.getByText(/Report a question · q1/)
+  expect(submissions).toEqual([])
+})
+
 function plan(){
   return {seen:1,due:['q0'],upcoming:[],repeated:['q0'],recommended:['q0','q1'],
     items:{q0:{stage:0,attempts:3,misses:2,due:'2026-12-10T12:00:00Z'}},

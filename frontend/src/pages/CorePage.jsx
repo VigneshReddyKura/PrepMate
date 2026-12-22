@@ -1,3 +1,4 @@
+import QuestionReview from '../components/QuestionReview'
 import Quiz from '../components/Quiz'
 import { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -21,6 +22,7 @@ function Reference({question,solution,choice}) {
     {choice!==undefined && choice!==solution.answer && <p className="text-amber-950">Your answer · {question.options[choice]}</p>}
     <p className="font-semibold">Reference answer · {question.options[solution.answer]}</p>
     <p>{solution.explanation}</p>
+    <QuestionReview {...{question,solution,choice}}/>
   </div>
 }
 
@@ -58,6 +60,12 @@ function Review({row,bank,topics,start,close,reserved,learning,open,fromPath}){
         <p>{missed.length?'Practise next · '+[...new Set(missed.map(id=>topics[bank[id].topic]))].join(', '):'All correct. Your next set will introduce new concepts.'}</p>
         <p>These answers guide practice. A short sample cannot measure your full skill level.</p>
       </div>}
+      {!!missed.length && <div className="rounded-xl bg-stone-50 p-4 space-y-2">
+        <h3 className="font-semibold">Review before retrying</h3>
+        {[...new Set(missed.map(id=>bank[id].topic))].map(topic=><Link key={topic} className="block text-indigo-700 underline" to={'/core?tab=bank&topic='+encodeURIComponent(topic)}>
+          {topics[topic]} · {missed.filter(id=>bank[id].topic===topic).length} missed → Study topic
+        </Link>)}
+      </div>}
       <Link className="block font-semibold text-indigo-700" to="/dashboard">See today’s updated plan →</Link>
       {learning && <button className="font-semibold text-indigo-700 underline text-left" onClick={open}>Open learning plan · {learning.due.length} due now</button>}
       {reserved ? <p>Finish or discard your paused quiz before starting another.</p> :
@@ -92,7 +100,7 @@ function Workspace({data}){
   const [curriculum,setCurriculum]=useState(data.curriculum)
   const [drafts,setDrafts]=useState({})
   const [mockActive,setMockActive]=useState(data.mocks?.active)
-  const [tab,setTab]=useState(params.get('tab')==='mocks' && data.mocks?'Timed mocks':params.get('tab')==='paths' && data.curriculum?'Career paths':params.get('tab')==='history'?'History':params.get('tab')==='plan'&&data.learning?'Learning plan':'Practice')
+  const [tab,setTab]=useState(params.get('tab')==='bank'?'Question bank':params.get('tab')==='mocks' && data.mocks?'Timed mocks':params.get('tab')==='paths' && data.curriculum?'Career paths':params.get('tab')==='history'?'History':params.get('tab')==='plan'&&data.learning?'Learning plan':'Practice')
   const [topic,setTopic]=useState(Object.hasOwn(data.topics,params.get('topic'))?params.get('topic'):'')
   const [difficulty,setDifficulty]=useState('')
   const [count,setCount]=useState(5)

@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 log = logging.getLogger(__name__)
-FEATURES = {'dashboard','resume','roadmap','interview','communication','pitch','job_match','cover_letter','jobs','account','other'}
+FEATURES = {'dashboard','resume','roadmap','interview','communication','pitch','job_match','cover_letter','jobs','account','core','other'}
 AI_PATHS = {'parse-resume':'resume','generate-built-resume':'resume','build-resume-chat':'resume','generate-roadmap':'roadmap', 'generate-pitch':'pitch','match-jd':'job_match','start-interview':'interview','interview-message':'interview','end-interview':'interview','generate-cover-letter':'cover_letter'}
 
 @dataclass
@@ -167,7 +167,7 @@ class PageView(BaseModel):
 
 class UserReport(BaseModel):
     id: UUID
-    feature: Literal['dashboard','resume','roadmap','interview','communication','pitch','job_match','cover_letter','jobs','account','other']
+    feature: Literal['dashboard','resume','roadmap','interview','communication','pitch','job_match','cover_letter','jobs','account','core','other']
     category: Literal['problem','useful','not_useful','suggestion']
     message: str = Field(default='',max_length=2000)
 

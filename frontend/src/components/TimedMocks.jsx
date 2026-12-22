@@ -1,3 +1,4 @@
+import QuestionReview from './QuestionReview'
 import {Answers} from './Quiz'
 import {useEffect, useState} from 'react'
 import {requestJSON} from '../api'
@@ -47,6 +48,7 @@ function Report({row, mocks, bank, topics, start, close}){
         <p>{choice===null?'Skipped':(choice===solution.answer?'Correct':'Incorrect')+' · Your choice · '+q.options[choice]}</p>
         <p className="text-teal-900 font-semibold">Answer · {q.options[solution.answer]}</p>
         <p>{solution.explanation}</p>
+        <QuestionReview question={q} solution={solution} choice={choice}/>
       </article>
     })}
   </section>

@@ -14,7 +14,7 @@ from preparation_journey import read_settings, write_settings
 
 VERSION = 1
 HISTORY_LIMIT = 100
-PUBLIC = [{k: v for k, v in row.items() if k not in ('answer', 'explanation')} for row in BANK.values()]
+PUBLIC = [{k: row[k] for k in ('id','topic','concept','difficulty','prompt','options')} for row in BANK.values()]
 
 
 class Attempt(BaseModel):
@@ -38,7 +38,7 @@ def grade(row):
 
 
 def reference(key):
-    return {name: BANK[key][name] for name in ('id', 'answer', 'explanation')}
+    return {name: BANK[key][name] for name in ('id', 'answer', 'explanation', 'reasons') if name in BANK[key]}
 
 
 def review(row):

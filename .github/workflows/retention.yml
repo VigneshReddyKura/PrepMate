@@ -1,7 +1,6 @@
 name: Pilot retention
 on:
-  schedule:
-    - cron: '23 3 * * *'
+  # Daily cleanup moved to Supabase Cron. This workflow is a read-only preview.
   workflow_dispatch:
 
 permissions:
@@ -17,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Wake API and request scheduled cleanup or manual preview
+      - name: Verify readiness and preview eligible counts
         shell: bash
         run: |
           set -euo pipefail
@@ -30,7 +29,7 @@ jobs:
             case "$code" in
               200) break ;;
               000|408|500|502|503|504) continue ;;
-              *) echo "::error::Readiness returned HTTP $code. Cleanup was not attempted."; exit 1 ;;
+              *) echo "::error::Readiness returned HTTP $code. Preview was not attempted."; exit 1 ;;
             esac
           done
           test "$code" = 200

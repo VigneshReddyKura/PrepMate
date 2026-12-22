@@ -1,0 +1,302 @@
+{
+  "arrays-1": [
+    null,
+    "12 is one past the end.",
+    "Index 10 is the eleventh element.",
+    "13 is already beyond the array."
+  ],
+  "arrays-2": [
+    "Checking 24 leaves one element untested.",
+    "Linear search cannot discard half the list at a time.",
+    null,
+    "One check rules out only the first item."
+  ],
+  "arrays-3": [
+    "Positive values may be unordered.",
+    null,
+    "Length parity does not order the values.",
+    "Distinct values can still be in arbitrary order."
+  ],
+  "arrays-4": [
+    "The right value can only stay the same or decrease.",
+    "A larger left value could still make a match.",
+    null,
+    "No change leaves the sum short."
+  ],
+  "arrays-5": [
+    "P[5] stops before index 5.",
+    "Subtracting P[3] also removes index 2.",
+    null,
+    "This covers indices 1 through 4."
+  ],
+  "arrays-6": [
+    "Doubling skips most integers.",
+    null,
+    "There is no nested linear scan.",
+    "Larger bounds require more doublings."
+  ],
+  "arrays-7": [
+    "Index 6 is already in the window.",
+    "Index 4 must stay in the window.",
+    "Index 3 still needs to leave.",
+    null
+  ],
+  "arrays-8": [
+    "Space usage does not preserve ties.",
+    "Randomness does not guarantee tie order.",
+    null,
+    "Swaps can reverse equal-priority items."
+  ],
+  "arrays-9": [
+    "Zero would require an empty subarray.",
+    "Taking all three includes unnecessary negative terms.",
+    "The single element −2 has a larger sum.",
+    null
+  ],
+  "arrays-10": [
+    "Index 1 equals 3.",
+    "Index 3 still equals 3.",
+    "Index 5 is beyond the array.",
+    null
+  ],
+  "sql-1": [
+    "HAVING filters groups after aggregation.",
+    null,
+    "ORDER BY sorts rows.",
+    "LIMIT caps the result size."
+  ],
+  "sql-2": [
+    "Text can be a key.",
+    "Keys may have gaps.",
+    null,
+    "Applications can supply their own keys."
+  ],
+  "sql-3": [
+    null,
+    "Equality with NULL evaluates to unknown.",
+    "Inequality with NULL also yields unknown.",
+    "Zero is a value, not a missing entry."
+  ],
+  "sql-4": [
+    "An inner join drops unmatched students.",
+    "A cross join pairs every row and fails to preserve students with an empty right side.",
+    "A right join preserves applications instead.",
+    null
+  ],
+  "sql-5": [
+    "COUNT(*) counts all three rows.",
+    "18 is the sum of the non-null values.",
+    "9 is their average.",
+    null
+  ],
+  "sql-6": [
+    null,
+    "WHERE runs before the groups exist.",
+    "Sorting by size does not remove groups.",
+    "This caps the number of groups, not their size."
+  ],
+  "sql-7": [
+    "Durability concerns changes after commit.",
+    "Execution order alone cannot prevent partial changes.",
+    null,
+    "An index is an access structure."
+  ],
+  "sql-8": [
+    "An index may speed up selective reads.",
+    "A normal index permits duplicates.",
+    "Updates still work, with index maintenance.",
+    null
+  ],
+  "sql-9": [
+    "Each order matches more than one address.",
+    "Each address matches both orders.",
+    null,
+    "Additive counting misses the pair combinations."
+  ],
+  "sql-10": [
+    "DENSE_RANK would give this sequence.",
+    null,
+    "ROW_NUMBER assigns distinct numbers.",
+    "SQL ranks begin at one."
+  ],
+  "rates-1": [
+    "At 10 per minute the output would be 70.",
+    "At 14 per minute the output would be 98.",
+    null,
+    "Seven is the elapsed time."
+  ],
+  "rates-2": [
+    "45 is the time in minutes.",
+    "32 km takes 40 minutes at this speed.",
+    "40 km takes 50 minutes.",
+    null
+  ],
+  "rates-3": [
+    null,
+    "120 buys eight notebooks.",
+    "135 buys nine notebooks.",
+    "180 buys twelve notebooks."
+  ],
+  "rates-4": [
+    "Doubling the workers halves the time.",
+    null,
+    "Ten workers for five days supply 50 worker-days.",
+    "This counts workers rather than days."
+  ],
+  "rates-5": [
+    "Three hours is the faster pipe alone.",
+    null,
+    "Averaging times ignores simultaneous flow.",
+    "Adding times treats the pipes as sequential."
+  ],
+  "rates-6": [
+    "The faster cyclist alone travels 90 km in five hours.",
+    "In six hours they cover 180 km together.",
+    null,
+    "Relative speed is the sum because they approach."
+  ],
+  "rates-7": [
+    "Eight minutes adds 96 litres.",
+    "Ten minutes adds 120 litres.",
+    "Fifteen minutes adds 180 litres.",
+    null
+  ],
+  "rates-8": [
+    null,
+    "The arithmetic mean assumes equal times.",
+    "The slower leg takes longer, so the mean is below 45.",
+    "At 36 km/h the trip would take over three hours."
+  ],
+  "rates-9": [
+    "Six days assumes nobody leaves.",
+    "Four workers in eight days supply 32 worker-days.",
+    "Four workers in twelve days supply 48 worker-days.",
+    null
+  ],
+  "rates-10": [
+    "One hour closes just 2 km.",
+    null,
+    "Ninety minutes closes 3 km.",
+    "150 minutes includes the head start."
+  ],
+  "reason-1": [
+    "Isha is ahead of Mira.",
+    "Dev is behind Mira.",
+    null,
+    "Ranks start at one here."
+  ],
+  "reason-2": [
+    null,
+    "31 is the seventh term.",
+    "23 is the fifth term.",
+    "24 adds six steps without the initial value."
+  ],
+  "reason-3": [
+    null,
+    "Three full cycles leave a green at flash 11.",
+    "The fifth green is flash 14.",
+    "This misses flashes 8 and 11."
+  ],
+  "reason-4": [
+    "16 is the path length.",
+    "The east and west legs cancel completely.",
+    null,
+    "Six is a horizontal leg, not the final displacement."
+  ],
+  "reason-5": [
+    "Day 22 is Monday.",
+    "Day 28 is Sunday.",
+    "Day 26 is Friday.",
+    null
+  ],
+  "reason-6": [
+    "Seat 12 is seventh from the right.",
+    null,
+    "Seat 11 is eighth from the right.",
+    "Seat 14 is fifth from the right."
+  ],
+  "reason-7": [
+    "In ten years the ages would be 25 and 15.",
+    "The ages would be 55 and 25.",
+    null,
+    "The ages would be 70 and 30."
+  ],
+  "reason-8": [
+    "31 would follow 15, but the fourth term is 23.",
+    "23 is the fourth term.",
+    "63 would follow 31, which is absent.",
+    null
+  ],
+  "reason-9": [
+    null,
+    "30 ignores the movement of the hour hand.",
+    "10 is how far the hour hand moved after three.",
+    "40 places the hour hand on the wrong side of three."
+  ],
+  "reason-10": [
+    "The third repeat comes at minute 108.",
+    null,
+    "18-minute alerts do not always coincide with 12-minute alerts.",
+    "This counts the 12-minute alerts alone."
+  ],
+  "charts-1": [
+    "This compares only the first two values.",
+    "This compares only the last two values.",
+    "This is the maximum alone.",
+    null
+  ],
+  "charts-2": [
+    "20% of 360 is 72.",
+    null,
+    "30% of 360 is 108.",
+    "40% of 360 is 144."
+  ],
+  "charts-3": [
+    "110 more totals 490.",
+    "130 more totals 510.",
+    null,
+    "140 more totals 520."
+  ],
+  "charts-4": [
+    "Three is the reduced denominator.",
+    "Twelve is the common divisor.",
+    "The ratio 8 to 6 can still be reduced.",
+    null
+  ],
+  "charts-5": [
+    null,
+    "23 is the change in completed counts.",
+    "Compare 55% with 40%, using the denominators.",
+    "Ten points would raise 40% only to 50%."
+  ],
+  "charts-6": [
+    "Subtracting 20% from 300 uses the wrong base.",
+    null,
+    "260 increased by 20% gives 312.",
+    "280 increased by 20% gives 336."
+  ],
+  "charts-7": [
+    "45 counts responses, not degrees.",
+    null,
+    "60 degrees is one sixth of a circle.",
+    "120 degrees is one third of a circle."
+  ],
+  "charts-8": [
+    "91 omits the returns.",
+    "86 subtracts the returns.",
+    null,
+    "101 adds the returns twice."
+  ],
+  "charts-9": [
+    "The loss is based on a larger amount than the gain.",
+    "460 would require subtracting 140 from 600.",
+    "490 would require subtracting 110 from 600.",
+    null
+  ],
+  "charts-10": [
+    null,
+    "12 is 10% of 120 finalists.",
+    "24 is 20% of 120 finalists.",
+    "30 is 25% of 120 finalists."
+  ]
+}

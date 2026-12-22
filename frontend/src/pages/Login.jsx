@@ -20,7 +20,19 @@ function limited(response,data,setUntil){
   return true
 }
 
-function markSent(setSentAt){setSentAt(Date.now())}
+const sentKey='prepmate:mail-request-time'
+function recentSend(){
+  try{
+    const at=Number(sessionStorage.getItem(sentKey))
+    const elapsed=Date.now()-at
+    return elapsed>=0 && elapsed<60000 ? at : 0
+  }catch{return 0}
+}
+function markSent(setSentAt){
+  const at=Date.now()
+  try{sessionStorage.setItem(sentKey,String(at))}catch{/* Memory-only cooldown. */}
+  setSentAt(at)
+}
 
 export default function Login() {
   const [params] = useSearchParams()
@@ -36,10 +48,10 @@ export default function Login() {
   const {state} = useLocation()
   const next = destination(state?.from)
   const [until,setUntil]=useState(mailDeadline)
-  const [sentAt,setSentAt]=useState(0)
+  const [sentAt,setSentAt]=useState(recentSend)
   useEffect(()=>{
     if(!sentAt)return
-    const timer=setTimeout(()=>setSentAt(0),60000)
+    const timer=setTimeout(()=>setSentAt(0),Math.max(0,sentAt+60000-Date.now()))
     return ()=>clearTimeout(timer)
   },[sentAt])
   useEffect(()=>{

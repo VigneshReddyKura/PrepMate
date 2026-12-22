@@ -23,6 +23,7 @@ test('help is public and the connection check is read only',async()=>{
   expect(screen.getByRole('link',{name:/@gmail/}).getAttribute('href')).toMatch(/^mailto:/)
   fireEvent.click(screen.getByRole('button',{name:'Check connection'}))
   await screen.findByText(/can reach saved work/)
+  screen.getByText(/HTTP 200/)
   expect(fetch.mock.calls[0][0]).toMatch(/\/ready$/)
   expect(fetch.mock.calls[0][1].headers).toBeUndefined()
 })

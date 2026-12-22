@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { requestJSON } from '../api'
 import { formatSavedDateTime } from '../dates'
-const features = {dashboard:'Dashboard',resume:'Resume',roadmap:'Preparation plan',interview:'Mock interview',communication:'Speaking practice',pitch:'Elevator pitch',job_match:'Job matching',cover_letter:'Cover letters',jobs:'Target jobs',account:'Account or recovery',other:'Something else'}
+const features = {dashboard:'Dashboard',resume:'Resume',roadmap:'Preparation plan',interview:'Mock interview',communication:'Speaking practice',pitch:'Elevator pitch',job_match:'Job matching',cover_letter:'Cover letters',jobs:'Target jobs',core:'Core practice',account:'Account or recovery',other:'Something else'}
 const field='w-full border border-gray-300 rounded-xl px-3 py-2.5 mt-2 text-sm bg-white'
 export default function FeedbackPage() {
   const [params]=useSearchParams()

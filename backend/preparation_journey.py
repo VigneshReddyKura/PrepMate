@@ -140,7 +140,7 @@ def practice_snapshot(settings, learning, now):
         index={k:q['topic'] for k,q in BANK.items()},
         learning={k:learning[k] for k in ('seen','recommended','reason','diagnostic','next_due')},
         skills=[{k:v for k,v in item.items() if k!='practice'} for item in learning['topics'] if item['seen']],
-        history=[dict(id=q['id'],completed_at=q['completed_at'],count=len(q['questions']))
+        history=[dict(id=q['id'],completed_at=q['completed_at'],count=len(q['questions']),correct=q.get('correct'))
                  for q in settings.get('core_history', [])],
         active=dict(track=active['track'],deadline=active['deadline']) if active else None,
         mocks=[dict(track=m['track'],completed=m['completed'],answered=m['answered'])

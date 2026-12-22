@@ -7,7 +7,7 @@ import PracticePage from '../src/pages/PracticePage'
 const button=name=>screen.getByRole('button',{name})
 const click=name=>fireEvent.click(button(name))
 const mount=()=>render(<MemoryRouter initialEntries={['/login?mode=forgot']}><Login/></MemoryRouter>)
-afterEach(()=>{cleanup();localStorage.clear();vi.useRealTimers();vi.unstubAllGlobals()})
+afterEach(()=>{cleanup();sessionStorage.clear();localStorage.clear();vi.useRealTimers();vi.unstubAllGlobals()})
 
 test('guest progress is per-topic and retries only missed items',()=>{
   const fetch=vi.fn()
@@ -64,6 +64,9 @@ test('a successful recovery pauses extra mail requests but keeps sign-in availab
   fireEvent.change(screen.getByLabelText('Email'),{target:{value:'student@example.org'}})
   click('Send recovery link')
   await screen.findByText('Check your mail')
+  cleanup()
+  mount()
+  expect(sessionStorage.getItem('prepmate:mail-request-time')).toMatch(/^\d+$/)
   expect(button('Send recovery link').disabled).toBe(true)
   click('Back to sign in')
   expect(button('Resend confirmation email').disabled).toBe(true)

@@ -1,0 +1,822 @@
+{
+  "verbal": {
+    "label": "Verbal ability",
+    "items": [
+      {
+        "id": "verbal-1",
+        "concept": "Agreement",
+        "prompt": "Which verb completes “Each of the servers ___ a backup”?",
+        "options": [
+          "have",
+          "having",
+          "has",
+          "are"
+        ],
+        "answer": 2,
+        "explanation": "The subject is “each”, which is singular. Remove “of the servers” to hear the agreement.",
+        "reasons": [
+          "“Have” agrees with a plural subject here.",
+          "“Having” needs a finite verb.",
+          null,
+          "“Are” is plural and does not express possession."
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "verbal-2",
+        "concept": "Concise writing",
+        "prompt": "Which phrase means “because” in the fewest words?",
+        "options": [
+          "because",
+          "due to the fact that",
+          "for the reason that",
+          "on account of the fact that"
+        ],
+        "answer": 0,
+        "explanation": "Count the words. The single conjunction already introduces a reason.",
+        "reasons": [
+          null,
+          "Five words express the same cause.",
+          "This phrase uses four words.",
+          "This version adds six unnecessary words."
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "verbal-3",
+        "concept": "Sequence",
+        "prompt": "The report must be checked before release. Which step occurs first?",
+        "options": [
+          "Release the report",
+          "Check and release simultaneously",
+          "No order is specified",
+          "Check the report"
+        ],
+        "answer": 3,
+        "explanation": "“Before” puts checking earlier on the timeline than release.",
+        "reasons": [
+          "This reverses the stated order.",
+          "Simultaneous actions cannot satisfy “before”.",
+          "The sentence gives an explicit order.",
+          null
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "verbal-4",
+        "concept": "Precise verbs",
+        "prompt": "Which word means to make a problem less severe?",
+        "options": [
+          "Magnify",
+          "Mitigate",
+          "Replicate",
+          "Postpone"
+        ],
+        "answer": 1,
+        "explanation": "Mitigation reduces harm even when the problem still exists.",
+        "reasons": [
+          "Magnifying increases the effect.",
+          null,
+          "Replicating reproduces it.",
+          "A delay does not necessarily reduce harm."
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "verbal-5",
+        "concept": "Evidence",
+        "prompt": "A team tested 60 Android phones. Fifty-four passed. Which statement is supported?",
+        "options": [
+          "90% of the tested phones passed",
+          "90% of all phones pass",
+          "Only six Android models failed",
+          "Every device will pass after an update"
+        ],
+        "answer": 0,
+        "explanation": "Divide 54 by 60 to get 90%. Limit the claim to the tested sample.",
+        "reasons": [
+          null,
+          "The sample cannot establish a universal percentage.",
+          "Devices and models are different units.",
+          "The test supplies no update results."
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "verbal-6",
+        "concept": "Clear references",
+        "prompt": "“Mira told Nila that she won.” Which rewrite explicitly says Nila won?",
+        "options": [
+          "Mira told Nila that she had won.",
+          "Mira won and told Nila.",
+          "Mira told Nila that Nila had won.",
+          "Nila told Mira that she won."
+        ],
+        "answer": 2,
+        "explanation": "Identify the winner by name while keeping Mira as the speaker.",
+        "reasons": [
+          "The pronoun could still refer to either person.",
+          "This makes Mira the winner.",
+          null,
+          "This changes the speaker and retains ambiguity."
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "verbal-7",
+        "concept": "Reported speech",
+        "prompt": "On Tuesday, Arun said, “I will submit tomorrow.” Which date did he mean?",
+        "options": [
+          "Monday",
+          "Wednesday",
+          "Tuesday",
+          "Thursday"
+        ],
+        "answer": 1,
+        "explanation": "Resolve the relative date from the day of the original statement. Tuesday plus one day is Wednesday.",
+        "reasons": [
+          "Monday is the previous day.",
+          null,
+          "Tuesday is the day of speaking.",
+          "Thursday is two days later."
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "verbal-8",
+        "concept": "Logical connectors",
+        "prompt": "“The patch reduced latency. ___, it increased memory use.” Which connector signals a contrast?",
+        "options": [
+          "Therefore",
+          "For example",
+          "Similarly",
+          "However"
+        ],
+        "answer": 3,
+        "explanation": "A gain in latency and a cost in memory pull in different directions. “However” signals that contrast.",
+        "reasons": [
+          "This claims a consequence.",
+          "This introduces an illustration.",
+          "This suggests parallel effects.",
+          null
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "verbal-9",
+        "concept": "Necessary conditions",
+        "prompt": "“Only verified applicants may book a slot.” Which conclusion follows?",
+        "options": [
+          "All verified applicants have bookings",
+          "Anyone permitted to book is verified",
+          "Verification guarantees permission",
+          "No verified applicant may book"
+        ],
+        "answer": 1,
+        "explanation": "Translate “only” into an implication. Permission to book requires verification.",
+        "reasons": [
+          "Permission does not imply a booking was made.",
+          null,
+          "This reverses the implication.",
+          "Verified applicants are not excluded by this rule."
+        ],
+        "difficulty": "Challenge"
+      },
+      {
+        "id": "verbal-10",
+        "concept": "Quantifiers",
+        "prompt": "“Every shortlisted team submitted a demo. Some demo submissions were late.” What must be true?",
+        "options": [
+          "Some shortlisted teams submitted late",
+          "All late teams were shortlisted",
+          "A team without a demo was not shortlisted",
+          "Every demo team was shortlisted"
+        ],
+        "answer": 2,
+        "explanation": "Take the contrapositive of the first sentence. No demo rules out shortlisting.",
+        "reasons": [
+          "Late demos could all come from other teams.",
+          "The second sentence gives no shortlist status.",
+          null,
+          "A demo is required but may not be sufficient."
+        ],
+        "difficulty": "Challenge"
+      }
+    ]
+  },
+  "dbms": {
+    "label": "Database transactions & keys",
+    "items": [
+      {
+        "id": "dbms-1",
+        "concept": "Atomicity",
+        "prompt": "A transfer debits one account and fails before crediting the other. Which ACID property requires the entire transaction to roll back?",
+        "options": [
+          "Durability",
+          "Isolation",
+          "Availability",
+          "Atomicity"
+        ],
+        "answer": 3,
+        "explanation": "Treat both updates as one unit. Atomicity prevents committing just the debit.",
+        "reasons": [
+          "Durability protects committed changes.",
+          "Isolation separates concurrent transactions.",
+          "Availability concerns access to a service.",
+          null
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "dbms-2",
+        "concept": "Durability",
+        "prompt": "Which ACID property protects a successfully committed purchase after a crash?",
+        "options": [
+          "Atomicity",
+          "Durability",
+          "Isolation",
+          "Consistency"
+        ],
+        "answer": 1,
+        "explanation": "Locate the crash after commit. Durability requires the committed state to survive recovery.",
+        "reasons": [
+          "Atomicity addresses partial execution.",
+          null,
+          "Isolation controls concurrent visibility.",
+          "Consistency concerns preserving valid states."
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "dbms-3",
+        "concept": "Rollback",
+        "prompt": "A transaction changes a balance from 70 to 95, then rolls back. With no other writes, what balance remains?",
+        "options": [
+          "70",
+          "95",
+          "25",
+          "0"
+        ],
+        "answer": 0,
+        "explanation": "The original balance was 70. Rollback discards the pending increase of 25.",
+        "reasons": [
+          null,
+          "This would require a commit.",
+          "This is the size of the change.",
+          "Rollback does not erase the original value."
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "dbms-4",
+        "concept": "Candidate keys",
+        "prompt": "A student number alone uniquely identifies a row. Why is (student number, city) not a candidate key?",
+        "options": [
+          "It cannot identify rows",
+          "It contains two columns",
+          "It is not minimal",
+          "City must be numeric"
+        ],
+        "answer": 2,
+        "explanation": "Remove city. The remaining student number still identifies the row, so the pair is a nonminimal superkey.",
+        "reasons": [
+          "A superset of a unique identifier is still unique.",
+          "Composite candidate keys can exist.",
+          null,
+          "Key attributes need not be numeric."
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "dbms-5",
+        "concept": "Dirty reads",
+        "prompt": "A reads a change made by B before B commits. B then rolls back. What did A experience?",
+        "options": [
+          "Phantom read",
+          "Dirty read",
+          "Lost update",
+          "Deadlock"
+        ],
+        "answer": 1,
+        "explanation": "The observed change never committed. Reading uncommitted data is a dirty read.",
+        "reasons": [
+          "Phantoms involve changes in a query result set.",
+          null,
+          "No write by A was overwritten.",
+          "Neither transaction is described as waiting."
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "dbms-6",
+        "concept": "Nonrepeatable reads",
+        "prompt": "A reads a price of 50. B commits an update to 60. A rereads the same row in the same transaction and sees 60. What changed?",
+        "options": [
+          "A dirty read occurred",
+          "A deadlock occurred",
+          "An update was lost",
+          "A nonrepeatable read occurred"
+        ],
+        "answer": 3,
+        "explanation": "Compare the two reads of the same row. The value changed after a committed update.",
+        "reasons": [
+          "B committed before the second read.",
+          "No cycle of waits is described.",
+          "Only B wrote a price. There was no competing update to lose.",
+          null
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "dbms-7",
+        "concept": "Savepoints",
+        "prompt": "A counter starts at 10. Add 5, set savepoint S, double the counter, roll back to S, then commit. What is stored?",
+        "options": [
+          "10",
+          "30",
+          "15",
+          "20"
+        ],
+        "answer": 2,
+        "explanation": "First reach 15 and save it. Doubling makes 30 temporarily. Rolling back to S restores 15.",
+        "reasons": [
+          "Only rolling back the entire transaction restores 10.",
+          "The doubling is undone.",
+          null,
+          "Doubling the original value ignores both the addition and the rollback."
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "dbms-8",
+        "concept": "Deadlocks",
+        "prompt": "T1 owns an exclusive lock on X and waits for Y. T2 owns an exclusive lock on Y and waits for X. Neither releases until completion. What is this?",
+        "options": [
+          "Deadlock",
+          "Dirty read",
+          "Cache miss",
+          "Successful serialization"
+        ],
+        "answer": 0,
+        "explanation": "Draw the wait edges T1 to T2 and T2 to T1. Each needs the other to release a lock.",
+        "reasons": [
+          null,
+          "No uncommitted read occurred.",
+          "The issue is lock ownership.",
+          "Both transactions are blocked."
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "dbms-9",
+        "concept": "Attribute closure",
+        "prompt": "In R(A,B,C,D) with only A → B and B → C, which is a candidate key?",
+        "options": [
+          "A",
+          "BD",
+          "AD",
+          "ABCD"
+        ],
+        "answer": 2,
+        "explanation": "A yields B then C. D cannot be derived. AD reaches all four attributes and removing either loses coverage.",
+        "reasons": [
+          "A cannot derive D.",
+          "BD cannot derive A.",
+          null,
+          "All attributes are unique together but this set is not minimal."
+        ],
+        "difficulty": "Challenge"
+      },
+      {
+        "id": "dbms-10",
+        "concept": "Conflict serializability",
+        "prompt": "Consider r1(X), w2(X), r2(Y), w1(Y). What does the conflict graph show?",
+        "options": [
+          "Only T1 → T2",
+          "Only T2 → T1",
+          "No edges",
+          "A cycle, so no conflict-equivalent serial order"
+        ],
+        "answer": 3,
+        "explanation": "On X the read precedes a conflicting write, giving T1 → T2. On Y the reverse edge closes the cycle.",
+        "reasons": [
+          "This omits the conflict on Y.",
+          "This omits the conflict on X.",
+          "Reads conflict with writes to the same item across transactions.",
+          null
+        ],
+        "difficulty": "Challenge"
+      }
+    ]
+  },
+  "complexity": {
+    "label": "Algorithm analysis",
+    "items": [
+      {
+        "id": "complexity-1",
+        "concept": "Single pass",
+        "prompt": "A loop visits each of 37 elements once. How many visits occur?",
+        "options": [
+          "37",
+          "36",
+          "38",
+          "74"
+        ],
+        "answer": 0,
+        "explanation": "There is one visit per element. Multiply 37 elements by one visit.",
+        "reasons": [
+          null,
+          "36 is the last zero-based index.",
+          "A final loop check is not an element visit.",
+          "74 would require two passes."
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "complexity-2",
+        "concept": "Doubling",
+        "prompt": "Starting at 1, repeatedly double until reaching 64. How many doublings are required?",
+        "options": [
+          "5",
+          "7",
+          "6",
+          "32"
+        ],
+        "answer": 2,
+        "explanation": "Trace 1, 2, 4, 8, 16, 32, 64. Count the transitions between values.",
+        "reasons": [
+          "Five steps reach only 32.",
+          "Seven counts the initial value as a step.",
+          null,
+          "32 is the penultimate value."
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "complexity-3",
+        "concept": "Nested loops",
+        "prompt": "For each of 8 rows a loop visits 5 columns. How many cells are visited?",
+        "options": [
+          "13",
+          "40",
+          "8",
+          "64"
+        ],
+        "answer": 1,
+        "explanation": "Each of the eight rows contributes five visits. Compute 8 × 5.",
+        "reasons": [
+          "Adding dimensions counts separate loops.",
+          null,
+          "This counts only the rows.",
+          "The inner loop runs five times rather than eight."
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "complexity-4",
+        "concept": "Auxiliary space",
+        "prompt": "An algorithm scans n integers using two fixed-size counters and no other work storage. What is its tight auxiliary space bound?",
+        "options": [
+          "Θ(n)",
+          "Θ(log n)",
+          "Θ(n²)",
+          "Θ(1)"
+        ],
+        "answer": 3,
+        "explanation": "Exclude the input. Two fixed-size counters require the same number of bytes at every input length.",
+        "reasons": [
+          "Input length does not count toward extra space.",
+          "No recursive stack or growing buffer is present.",
+          "There is no additional matrix.",
+          null
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "complexity-5",
+        "concept": "Triangular work",
+        "prompt": "For i from 1 through 10, an inner loop runs i times. How many total iterations occur?",
+        "options": [
+          "45",
+          "100",
+          "55",
+          "10"
+        ],
+        "answer": 2,
+        "explanation": "Pair 1 with 10, 2 with 9 and so on. Five pairs each sum to 11.",
+        "reasons": [
+          "45 omits the last ten iterations.",
+          "Only the final row has ten iterations.",
+          null,
+          "10 counts the outer loop alone."
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "complexity-6",
+        "concept": "Geometric work",
+        "prompt": "A loop runs in batches of 32, 16, 8, 4, 2 and 1 operations. How many operations in total?",
+        "options": [
+          "63",
+          "64",
+          "32",
+          "192"
+        ],
+        "answer": 0,
+        "explanation": "Add the halving sequence. The sum is twice the first term minus one.",
+        "reasons": [
+          null,
+          "A finite series ends one short of 64.",
+          "This is only the first batch.",
+          "The batches shrink instead of staying at 32."
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "complexity-7",
+        "concept": "Merging",
+        "prompt": "Two sorted lists contain 6 and 9 distinct keys. What is the maximum number of key comparisons in a standard two-way merge?",
+        "options": [
+          "15",
+          "9",
+          "54",
+          "14"
+        ],
+        "answer": 3,
+        "explanation": "Each comparison removes one current head. At most 14 removals leave one key to copy without comparison.",
+        "reasons": [
+          "The last item has no opposing head.",
+          "The lists may interleave until the last two items.",
+          "Merge does not compare every possible pair.",
+          null
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "complexity-8",
+        "concept": "Binary search",
+        "prompt": "For conventional binary search on 31 sorted distinct keys, how many midpoint probes can a successful search require in the worst case?",
+        "options": [
+          "4",
+          "5",
+          "6",
+          "31"
+        ],
+        "answer": 1,
+        "explanation": "The remaining sizes before each probe can be 31, 15, 7, 3 and 1. Count five probes.",
+        "reasons": [
+          "Four reductions leave one key to check.",
+          null,
+          "No extra probe follows a successful match.",
+          "31 is the full linear scan bound."
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "complexity-9",
+        "concept": "Recurrence",
+        "prompt": "T(1) = 1 and T(n) = 2T(n/2) + n for powers of two. What is T(16)?",
+        "options": [
+          "64",
+          "96",
+          "32",
+          "80"
+        ],
+        "answer": 3,
+        "explanation": "Four internal levels contribute 16 each. The sixteen leaves contribute one each, giving 64 + 16.",
+        "reasons": [
+          "This omits the leaves.",
+          "This adds an extra level.",
+          "This counts just two levels.",
+          null
+        ],
+        "difficulty": "Challenge"
+      },
+      {
+        "id": "complexity-10",
+        "concept": "Amortized resizing",
+        "prompt": "An empty dynamic array starts with capacity 1 and doubles only before an insertion into a full array. How many existing elements are copied across the first 17 appends?",
+        "options": [
+          "31",
+          "15",
+          "17",
+          "32"
+        ],
+        "answer": 0,
+        "explanation": "Growth occurs at insertions 2, 3, 5, 9 and 17. Add the old sizes 1 + 2 + 4 + 8 + 16.",
+        "reasons": [
+          null,
+          "This omits growth at append 17.",
+          "This counts new writes instead of copies.",
+          "32 is the final capacity."
+        ],
+        "difficulty": "Challenge"
+      }
+    ]
+  },
+  "percent": {
+    "label": "Percentages & proportions",
+    "items": [
+      {
+        "id": "percent-1",
+        "concept": "Percent of a total",
+        "prompt": "A group has 80 students. If 25% attend a workshop, how many attend?",
+        "options": [
+          "25",
+          "20",
+          "40",
+          "60"
+        ],
+        "answer": 1,
+        "explanation": "Convert 25% to one quarter. Divide 80 by 4.",
+        "reasons": [
+          "25 is the percentage, not the headcount.",
+          null,
+          "40 is half of 80.",
+          "60 is the number absent."
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "percent-2",
+        "concept": "Percentage increase",
+        "prompt": "A score rises from 40 to 50. What is the percentage increase?",
+        "options": [
+          "10%",
+          "20%",
+          "125%",
+          "25%"
+        ],
+        "answer": 3,
+        "explanation": "The gain is 10. Divide by the original 40, then multiply by 100.",
+        "reasons": [
+          "10 is the absolute change.",
+          "20% uses the final score as the base.",
+          "125% is the new score relative to the old score.",
+          null
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "percent-3",
+        "concept": "Discounts",
+        "prompt": "A book costs ₹800 before a 15% discount. What is the sale price?",
+        "options": [
+          "₹120",
+          "₹785",
+          "₹680",
+          "₹920"
+        ],
+        "answer": 2,
+        "explanation": "Ten percent is ₹80 and five percent is ₹40. Subtract both from ₹800.",
+        "reasons": [
+          "This is the discount alone.",
+          "The discount is a percentage, not ₹15.",
+          null,
+          "This adds the discount."
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "percent-4",
+        "concept": "Converting fractions",
+        "prompt": "Nine of 12 test cases pass. What percentage pass?",
+        "options": [
+          "75%",
+          "25%",
+          "9%",
+          "90%"
+        ],
+        "answer": 0,
+        "explanation": "Reduce 9/12 to 3/4. Multiply by 100 to get 75%.",
+        "reasons": [
+          null,
+          "25% is the fraction of cases that failed.",
+          "This treats the count as a percentage.",
+          "90% would require a denominator of 10."
+        ],
+        "difficulty": "Foundation"
+      },
+      {
+        "id": "percent-5",
+        "concept": "Reverse percentages",
+        "prompt": "After a 20% discount a ticket costs ₹480. What was its original price?",
+        "options": [
+          "₹576",
+          "₹384",
+          "₹500",
+          "₹600"
+        ],
+        "answer": 3,
+        "explanation": "The sale price is 80% of the original. Divide ₹480 by 0.8.",
+        "reasons": [
+          "Adding 20% of the lower price uses the wrong base.",
+          "This applies another discount.",
+          "₹500 discounted by 20% gives ₹400.",
+          null
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "percent-6",
+        "concept": "Relative share",
+        "prompt": "A team grows from 20 to 30 people while its six designers remain. How many percentage points does the designer share fall?",
+        "options": [
+          "6",
+          "10",
+          "20",
+          "30"
+        ],
+        "answer": 1,
+        "explanation": "Calculate 6/20 = 30% and 6/30 = 20%. Subtract the percentages to obtain the point change.",
+        "reasons": [
+          "Six is a count of people.",
+          null,
+          "20 is the final percentage.",
+          "30 is the initial percentage."
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "percent-7",
+        "concept": "Successive discounts",
+        "prompt": "A ₹1,000 device gets discounts of 10% then 20% on the reduced price. What is the final price?",
+        "options": [
+          "₹720",
+          "₹700",
+          "₹800",
+          "₹900"
+        ],
+        "answer": 0,
+        "explanation": "The first discount leaves ₹900. Keep 80% of that amount to get ₹720.",
+        "reasons": [
+          null,
+          "Adding discounts ignores the changed base.",
+          "This applies only the second discount.",
+          "This applies only the first discount."
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "percent-8",
+        "concept": "Weighted rates",
+        "prompt": "In one group 30 of 50 students passed. In a second group 90 of 100 passed. What is the combined pass rate?",
+        "options": [
+          "75%",
+          "60%",
+          "80%",
+          "90%"
+        ],
+        "answer": 2,
+        "explanation": "Pool the counts. There are 120 passes out of 150 students. Divide to obtain 0.8.",
+        "reasons": [
+          "Averaging the rates gives unequal groups the same weight.",
+          "This uses only group one.",
+          null,
+          "This uses only group two."
+        ],
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "percent-9",
+        "concept": "Restoring a value",
+        "prompt": "A value falls by 20%. What percentage rise from the reduced value restores it?",
+        "options": [
+          "25%",
+          "20%",
+          "16%",
+          "80%"
+        ],
+        "answer": 0,
+        "explanation": "Start at 100 and fall to 80. Recovering 20 requires 20/80 of the reduced value.",
+        "reasons": [
+          null,
+          "A 20% gain on 80 reaches 96.",
+          "16 is the gain from applying 20% to 80.",
+          "80 is the remaining value on a base of 100."
+        ],
+        "difficulty": "Challenge"
+      },
+      {
+        "id": "percent-10",
+        "concept": "Changing mix",
+        "prompt": "A 40-litre mixture is 30% juice. How many litres of pure juice must be added to reach 50% juice?",
+        "options": [
+          "8",
+          "16",
+          "12",
+          "20"
+        ],
+        "answer": 1,
+        "explanation": "The mixture contains 12 litres of juice and 28 of water. At 50% these volumes match, so add 28 − 12 litres of juice.",
+        "reasons": [
+          "Eight assumes total volume stays fixed.",
+          null,
+          "12 is the initial juice volume.",
+          "20 is half the original volume, but the total grows."
+        ],
+        "difficulty": "Challenge"
+      }
+    ]
+  }
+}
