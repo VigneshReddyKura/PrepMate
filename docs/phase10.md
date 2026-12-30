@@ -10,7 +10,7 @@ For a release run backend unit discovery, npm ci, npm run lint, npm test, npm ru
 
 ## Campus delivery gate
 
-The app has separate ten-minute IP budgets for signup, login, refresh, reset and combined mail requests. Each permits at most 60. Per-address limits stay active. Provider quotas are independent. The offline 50-student test uses mock storage and authentication. It cannot establish real simultaneous delivery or production throughput.
+The app has separate ten-minute IP budgets for signup, login, refresh, reset and combined mail requests. Login and refresh permit 600 requests, signup 200, and reset and mail 60. Sign-in also stops for an IP after 60 failed passwords in ten minutes. Successful sign-ins do not count towards that limit. Per-address limits stay active. Provider quotas are independent. The offline 50-student test uses mock storage and authentication. It cannot establish real simultaneous delivery or production throughput.
 
 1. Verify the sender, authentication links, custom SMTP connection, sender-domain records and actual hourly allowance in Supabase and the email provider. Use a transactional sender with capacity for the whole batch plus retries and recovery. Never put credentials in the repo or chat.
 2. Test confirmation and recovery using consenting Gmail and campus recipients, including inbox placement and expiry. A 200 response alone does not prove delivery. If a provider reports an email quota error, stop sending until the limit resets or capacity is increased. Preserve the generic response for individual account failures.

@@ -286,15 +286,18 @@ def signup(request: SignupRequest):
             "options": {"email_redirect_to": reset_redirect().removesuffix("/reset-password") + "/login"}
         })
 
-        user_id = response.user.id
+        user = response.user
+        # Supabase hides existing accounts behind a placeholder user with no identities.
+        # Answer exactly as for a new account so signup never reveals who is registered.
+        if getattr(user, "identities", None) != []:
+            # A repeated signup before confirmation returns the same user again.
+            supabase.table("profiles").upsert({
+                "id": user.id,
+                "full_name": None,
+                "target_role": None
+            }, on_conflict="id", ignore_duplicates=True).execute()
 
-        supabase.table("profiles").insert({
-            "id": user_id,
-            "full_name": None,
-            "target_role": None
-        }).execute()
-
-        return {"success": True, "user_id": user_id}
+        return {"success": True, "user_id": user.id}
     except Exception as e:
         return operation_error(e)
 
@@ -325,6 +328,7 @@ def refresh_session(request: RefreshRequest):
 
 @app.post("/login")
 def login(request: LoginRequest):
+    pilot.check_login_failures()
     pilot.security_slot('login-email', request.email, 20, 600)
     try:
         response = new_supabase_client().auth.sign_in_with_password({
@@ -338,6 +342,12 @@ def login(request: LoginRequest):
             "expires_at": response.session.expires_at,
             "user_id": response.user.id
         }
+    except AuthApiError as e:
+        # Provider limits and unconfirmed email are not wrong passwords.
+        if (str(getattr(e, 'status', '')) in ('400', '401', '403', '422')
+                and getattr(e, 'code', None) != 'email_not_confirmed'):
+            pilot.record_login_failure()
+        return operation_error(e)
     except Exception as e:
         return operation_error(e)
 

@@ -4,7 +4,7 @@ Guest practice is available at /practice with no signup, API or model call. Four
 
 A provider-wide mail quota response starts a local wait across signup, recovery and confirmation resend. Only an expiry timestamp is stored. Sign-in stays available. The UI never sends automatically at expiry. This does not increase email capacity. Address-specific responses retain existing behavior.
 
-Open the Production readiness workflow summary to see the latest four first-attempt scheduled checks on main. The current scheduled run uses its probe result until the workflow finishes. The report ignores manual checks, rejects stale evidence and requires no gaps above eight hours within a rolling 24-hour window. Manual checks can show healthy services while the scheduled history still says to hold invitations. Missing Actions history also means hold.
+Open the Production readiness workflow summary to see the latest four first-attempt scheduled checks on main. The current scheduled run uses its probe result until the workflow finishes. The report ignores manual checks, rejects stale evidence and requires no gaps above 16 hours within a rolling 48-hour window, because GitHub often starts scheduled jobs late. Manual checks can show healthy services while the scheduled history still says to hold invitations. Missing Actions history also means hold.
 
 Keep the pilot closed pending the separate campus access, confirmation and recovery inbox, email capacity, volunteer rehearsal and recovery checks in phase10.md and controlled-pilot.md. No enrollment or service plan changes occur automatically.
 

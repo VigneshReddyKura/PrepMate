@@ -72,7 +72,7 @@ def register_recovery(app,control,auth_client):
     @app.post('/reset-password')
     def reset_password(request:ResetPassword):
         ctx=context.get()
-        control.security_slot('recovery-submit',ctx.ip if ctx else 'unknown',10,3600)
+        control.security_slot('recovery-submit',ctx.ip if ctx else 'unknown',60,3600)
         client=auth_client()
         try:
             if request.token_hash:

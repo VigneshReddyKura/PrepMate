@@ -69,12 +69,16 @@ def estimate_usage(response, model):
     return {**usage,'estimated_usd':cost,'rates':rates}
 
 # Separate operations so campus signups do not consume login or refresh slots.
-# Each lane remains bounded by the original 60 requests per ten minutes.
 AUTH_LANES = {
     '/signup': 'signup', '/login': 'login', '/refresh-session': 'refresh',
     '/forgot-password': 'mail', '/resend-confirmation': 'mail',
     '/reset-password': 'reset',
 }
+# Requests allowed per network address in ten minutes. A campus shares one address,
+# so these only bound volume. Failed passwords have their own lower limit below.
+LANE_LIMITS = {'signup': 200, 'login': 600, 'refresh': 600, 'mail': 60, 'reset': 60}
+LOGIN_FAILURES = 60
+LOGIN_FAILURE_WINDOW = 600
 
 
 class PilotControl:
@@ -90,7 +94,7 @@ class PilotControl:
             # Public auth endpoints use isolated auth clients and never inherit a student's session.
             lane = AUTH_LANES.get(request.url.path.rstrip('/'))
             if lane:
-                await run_in_threadpool(self.security_slot, 'auth-ip-' + lane, ctx.ip, 60, 600)
+                await run_in_threadpool(self.security_slot, 'auth-ip-' + lane, ctx.ip, LANE_LIMITS[lane], 600)
             elif header:
                 ctx.user_id = await run_in_threadpool(verify, header)
                 ctx.bearer = header
@@ -114,10 +118,32 @@ class PilotControl:
                 except Exception as error: log.warning('Request measurement unavailable (%s)',type(error).__name__)
             context.reset(token)
 
-    def security_slot(self,kind,value,limit,seconds):
+    def security_key(self,kind,value):
         secret = os.environ.get('SECURITY_HASH_SECRET') or os.environ.get('SUPABASE_SECRET_KEY','')
         if not secret: raise HTTPException(503,'Security checks are temporarily unavailable. Please try again.')
-        key = kind + ':' + hmac.new(secret.encode(),str(value).strip().lower().encode(),hashlib.sha256).hexdigest()
+        return kind + ':' + hmac.new(secret.encode(),str(value).strip().lower().encode(),hashlib.sha256).hexdigest()
+
+    def check_login_failures(self):
+        """Stop password guessing from one address without counting successful sign-ins."""
+        ctx = context.get()
+        key = self.security_key('login-failed-ip', ctx.ip if ctx else 'unknown')
+        try:
+            rows = self.db.table('security_buckets').select('hits,expires_at').eq('key',key).execute().data
+            expires = rows[0]['expires_at'] if rows else None
+            if isinstance(expires,str): expires = datetime.fromisoformat(expires.replace('Z','+00:00'))
+            left = (expires-datetime.now(timezone.utc)).total_seconds() if expires else 0
+            blocked = left > 0 and rows[0]['hits'] >= LOGIN_FAILURES
+        except Exception as error:
+            log.error("Rate check unavailable (%s) id=%s", type(error).__name__, getattr(ctx, "id", None))
+            raise HTTPException(503,'Security checks are temporarily unavailable. Please try again.')
+        if blocked: raise HTTPException(429,'Too many requests. Please wait before trying again.',headers={'Retry-After':str(int(left)+1)})
+
+    def record_login_failure(self):
+        ctx = context.get()
+        self.security_slot('login-failed-ip', ctx.ip if ctx else 'unknown', LOGIN_FAILURES, LOGIN_FAILURE_WINDOW)
+
+    def security_slot(self,kind,value,limit,seconds):
+        key = self.security_key(kind,value)
         try: allowed = self.db.rpc('take_security_slot',{'p_key':key,'p_limit':limit,'p_seconds':seconds}).execute().data
         except Exception as error:
             log.error("Rate check unavailable (%s) id=%s", type(error).__name__, getattr(context.get(), "id", None))
