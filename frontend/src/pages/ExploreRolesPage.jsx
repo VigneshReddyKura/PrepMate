@@ -39,6 +39,7 @@ function ExploreRolesPage() {
         </div>
         <input 
           type="text" 
+          aria-label="Search roles"
           placeholder="Search by role title or skill (e.g. Python, React, testing)..." 
           value={search} 
           onChange={(e) => setSearch(e.target.value)} 

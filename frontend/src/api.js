@@ -110,10 +110,16 @@ export function retryDelay(response) {
 
 export function accessError(response,data,fallback) {
   const id=response.headers.get('x-request-id')
-  const minutes=Math.ceil(retryDelay(response)/60000)
-  const reason=response.status===429
-    ? (data.error?.startsWith('Email delivery')?'Email delivery is temporarily limited.':'Too many requests.')+' Try again in about '+minutes+(minutes===1?' minute.':' minutes.')
-    : data.error || fallback
+  let reason=data.error || fallback
+  if(response.status===429){
+    const minutes=Math.ceil(retryDelay(response)/60000)
+    const wait=' Try again in about '+minutes+(minutes===1?' minute.':' minutes.')
+    // Specific limits, such as the daily AI allowance, explain themselves. Only
+    // promise a wait time when the server sent one.
+    if(data.error?.startsWith('Email delivery'))reason='Email delivery is temporarily limited.'+wait
+    else if(!data.error||data.error.startsWith('Too many requests'))reason='Too many requests.'+wait
+    else if(response.headers.get('retry-after'))reason=data.error+wait
+  }
   return new Error(reason + (id && (response.status===429||response.status>=500)?' Support ID '+id:''))
 }
 

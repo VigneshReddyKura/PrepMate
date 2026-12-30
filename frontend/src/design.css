@@ -479,3 +479,11 @@
 @media(prefers-reduced-motion:reduce){
  .workspace *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+.pm .rail button{text-align:left}
+/* Browsers draw an empty native bar as solid dark grey, which reads as complete. */
+progress{appearance:none;border:0;border-radius:99px;overflow:hidden;background:#dde8e4;color:#087364}
+progress::-webkit-progress-bar{background:#dde8e4;border-radius:99px}
+progress::-webkit-progress-value{background:currentColor;border-radius:99px}
+progress::-moz-progress-bar{background:currentColor;border-radius:99px}
+progress.on-dark{background:#ffffff33;color:#5eead4}
+progress.on-dark::-webkit-progress-bar{background:#ffffff33}

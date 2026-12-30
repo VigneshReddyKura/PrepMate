@@ -41,6 +41,20 @@ def check_mail_capacity(error):
                             headers={'Retry-After': '3600'})
 
 
+def password_problem(error):
+    # Fixed wording only: provider messages can carry private details.
+    code = getattr(error, 'code', None)
+    if code == 'weak_password':
+        return 'Choose a stronger password. Mix upper and lower case letters, numbers and symbols, and avoid common or leaked passwords.'
+    if code == 'same_password':
+        return 'Your new password must be different from your current one.'
+    return None
+
+def check_password_rules(error):
+    problem = password_problem(error)
+    if problem:raise HTTPException(400, problem)
+
+
 def register_recovery(app,control,auth_client):
     @app.post('/resend-confirmation')
     def resend_confirmation(request: ForgotPassword):
@@ -83,7 +97,10 @@ def register_recovery(app,control,auth_client):
         except Exception:
             raise HTTPException(400,'This recovery link is invalid or expired. Request a new link. If you already submitted a new password, try signing in with it.')
         try:client.auth.update_user({'password':request.password})
-        except Exception:
+        except Exception as error:
+            problem=password_problem(error)
+            # The link was consumed above, so another attempt needs a new one.
+            if problem:raise HTTPException(400,problem+' Request a new recovery link to try again.')
             raise HTTPException(400,'The password could not be updated. Request a fresh recovery link and try a different password.')
         try:client.auth.sign_out({'scope':'global'})
         except Exception as error:log.warning('Recovery session sign-out unavailable (%s)',type(error).__name__)

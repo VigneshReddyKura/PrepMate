@@ -70,3 +70,11 @@ test('email throttling gives a retry window and support reference',()=>{
   const response=new Response('',{status:429,headers:{'Retry-After':'3600','X-Request-ID':'sample-id'}})
   expect(accessError(response,{error:'Email delivery is temporarily limited.'}).message).toMatch(/Email delivery.*60 minutes.*sample-id/)
 })
+
+test('specific limits keep their explanation and never invent a wait time',()=>{
+  const allowance='The AI usage allowance has been reached. Saved work is still available; try after the daily allowance resets.'
+  expect(accessError(new Response('',{status:429}),{error:allowance}).message).toBe(allowance)
+  const busy=new Response('',{status:429,headers:{'Retry-After':'60'}})
+  expect(accessError(busy,{error:'Sign-in service is busy.'}).message).toBe('Sign-in service is busy. Try again in about 1 minute.')
+  expect(accessError(busy,{}).message).toBe('Too many requests. Try again in about 1 minute.')
+})

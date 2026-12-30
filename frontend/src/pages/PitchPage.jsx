@@ -51,6 +51,7 @@ function PitchPage() {
         <div className="space-y-4">
           <input 
             type="text" 
+            aria-label="Target role (optional)"
             placeholder="Target role (optional, e.g. Backend Developer)" 
             value={targetRole} 
             onChange={(e) => setTargetRole(e.target.value)} 

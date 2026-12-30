@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from fastapi import HTTPException, UploadFile
 from pydantic import ValidationError
 from schemas import Feedback, InterviewTurn, Roadmap, roadmap_tasks
-from supabase_auth.errors import AuthApiError
+from supabase_auth.errors import AuthApiError, AuthWeakPasswordError
 
 
 USER = "11111111-1111-4111-8111-111111111111"
@@ -301,6 +301,34 @@ class MilestoneTests(unittest.TestCase):
         result = self.client.post("/refresh-session", json={"refresh_token": "expired"})
         self.assertEqual(result.status_code, 401)
         self.assertNotIn("private", result.text)
+
+    def test_provider_outage_does_not_sign_the_student_out(self):
+        for status in (500, 502):
+            self.auth.auth.refresh_session.side_effect = AuthApiError("private provider detail", status, None)
+            result = self.client.post("/refresh-session", json={"refresh_token": "valid"})
+            self.assertEqual(result.status_code, 503)
+            self.assertNotIn("private", result.text)
+
+    def test_password_rules_are_explained_at_signup(self):
+        form = {"email": "new@example.com", "password": "synthetic-test-only"}
+        self.auth.auth.sign_up.side_effect = AuthWeakPasswordError("private provider detail", 422, ["pwned"])
+        weak = self.client.post("/signup", json=form)
+        self.assertEqual(weak.status_code, 400)
+        self.assertIn("stronger password", weak.text)
+        self.assertNotIn("private", weak.text)
+        self.auth.auth.sign_up.side_effect = AuthApiError("private provider detail", 500, None)
+        outage = self.client.post("/signup", json=form)
+        self.assertEqual(outage.status_code, 503)
+        self.assertNotIn("Check your details", outage.text)
+
+    def test_unknown_builder_messages_are_rejected_before_ai(self):
+        with patch.object(main, "generate_with_retry") as generate:
+            for path in ("/build-resume-chat", "/generate-built-resume"):
+                for transcript in ([{"text": "missing role"}], ["plain"], [{"role": "system", "content": "x"}],
+                                   [{"role": "user", "content": "x" * 5001}]):
+                    result = self.client.post(path, headers=AUTH, json={"transcript": transcript})
+                    self.assertEqual(result.status_code, 422)
+            generate.assert_not_called()
 
     def test_transient_refresh_failure_does_not_invalidate_session(self):
         self.auth.auth.refresh_session.side_effect = TimeoutError()

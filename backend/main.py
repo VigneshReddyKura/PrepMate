@@ -15,10 +15,10 @@ from schemas import (ParsedResume, BuiltResume, Roadmap, Pitch, Match, Opening,
 from interview_learning import assess_interview, register_interview_learning
 from resume_builder import preparation_resumes, register_resume_builder
 from types import SimpleNamespace
-from typing import Optional
+from typing import Literal, Optional
 from pilot import PilotControl, context, register_pilot
 from target_jobs import register_target_jobs, interview_job_context
-from auth_recovery import register_recovery, reset_redirect, check_mail_capacity
+from auth_recovery import register_recovery, reset_redirect, check_mail_capacity, check_password_rules
 from account_settings import register_account
 from core_practice import register_core
 
@@ -66,11 +66,15 @@ logger = logging.getLogger(__name__)
 def operation_error(error):
     if isinstance(error, HTTPException):
         raise error
+    # Weak passwords have their own provider error type, outside AuthApiError.
+    check_password_rules(error)
     if isinstance(error, AuthApiError):
         check_mail_capacity(error)
         if str(getattr(error, 'status', '')) == '429':
             raise HTTPException(429, "Sign-in service is busy. Please wait before trying again.",
                                 headers={"Retry-After": "60"})
+        if str(getattr(error, 'status', '')).startswith('5'):
+            raise HTTPException(503, "Sign-in is temporarily unavailable. Please try again shortly.")
         raise HTTPException(400, "Sign-in or signup failed. Check your details and email confirmation.")
     # Validation errors can contain resume text; do not put model payloads in logs.
     logger.error("PrepMate operation failed (%s)", type(error).__name__)
@@ -261,11 +265,6 @@ def read_root():
     return {"message": "PrepMate backend is alive"}
 
 
-@app.get("/test-supabase")
-def test_supabase():
-    return {"connected": True, "url": SUPABASE_URL}
-
-
 def resume_total(scores):
     dimensions = ("clarity", "technical_depth", "ats_friendliness", "impact")
     return round(sum(scores[key] for key in dimensions) * 2.5, 1)
@@ -321,6 +320,9 @@ def refresh_session(request: RefreshRequest):
     except AuthApiError as error:
         if str(getattr(error, 'status', '')) == '429':
             raise HTTPException(429, "Session refresh is busy. Try again later.", headers={"Retry-After": "60"})
+        # A 401 signs the student out, so a provider outage must not produce one.
+        if str(getattr(error, 'status', '')) not in ('400', '401', '403', '422'):
+            raise HTTPException(503, "Could not refresh your session. Please try again.")
         raise HTTPException(401, "Session expired. Please sign in again.")
     except Exception:
         raise HTTPException(503, "Could not refresh your session. Please try again.")
@@ -872,8 +874,13 @@ def end_interview(request: EndInterviewRequest, authorization: str = Header(None
         return operation_error(e)
 
 
+class BuilderMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=5000)
+
+
 class BuildResumeChatRequest(BaseModel):
-    transcript: list
+    transcript: list[BuilderMessage] = Field(max_length=60)
 
 
 @app.post("/build-resume-chat")
@@ -883,10 +890,10 @@ def build_resume_chat(request: BuildResumeChatRequest, authorization: str = Head
     try:
         transcript = request.transcript
         history_text = "\n".join(
-            f"{m['role'].capitalize()}: {m['content']}" for m in transcript
+            f"{m.role.capitalize()}: {m.content}" for m in transcript
         )
 
-        assistant_turns = len([m for m in transcript if m["role"] == "assistant"])
+        assistant_turns = len([m for m in transcript if m.role == "assistant"])
 
         prompt = f"""You are helping a student who has no resume yet build one from scratch, by asking about their background one question at a time.
 
@@ -927,7 +934,7 @@ ready_to_generate must be a JSON boolean (true or false, no quotes), not a strin
 
 
 class GenerateBuiltResumeRequest(BaseModel):
-    transcript: list
+    transcript: list[BuilderMessage] = Field(min_length=1, max_length=60)
 
 
 @app.post("/generate-built-resume")
@@ -937,7 +944,7 @@ def generate_built_resume(request: GenerateBuiltResumeRequest, authorization: st
     try:
         transcript = request.transcript
         history_text = "\n".join(
-            f"{m['role'].capitalize()}: {m['content']}" for m in transcript
+            f"{m.role.capitalize()}: {m.content}" for m in transcript
         )
 
         prompt = f"""Based on this conversation with a student about their background, write polished, professional resume content for them.
@@ -984,9 +991,9 @@ Write in professional resume language: strong action verbs (Built, Designed, Imp
 
 
 class CoverLetterRequest(BaseModel):
-  target_role: Optional[str] = None
-  job_description: Optional[str] = None
-  company_name: Optional[str] = None
+  target_role: Optional[str] = Field(default=None, max_length=200)
+  job_description: Optional[str] = Field(default=None, max_length=15000)
+  company_name: Optional[str] = Field(default=None, max_length=200)
 
 
 @app.post("/generate-cover-letter")
