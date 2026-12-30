@@ -8,6 +8,7 @@ import hmac
 import json
 import logging
 import os
+import re
 import time
 from typing import Literal
 from uuid import UUID, uuid4
@@ -130,7 +131,8 @@ class PilotControl:
         try:
             rows = self.db.table('security_buckets').select('hits,expires_at').eq('key',key).execute().data
             expires = rows[0]['expires_at'] if rows else None
-            if isinstance(expires,str): expires = datetime.fromisoformat(expires.replace('Z','+00:00'))
+            # PostgREST trims trailing zeros, which Python 3.10 cannot parse. Seconds are enough.
+            if isinstance(expires,str): expires = datetime.fromisoformat(re.sub(r'\.\d+','',expires).replace('Z','+00:00'))
             left = (expires-datetime.now(timezone.utc)).total_seconds() if expires else 0
             blocked = left > 0 and rows[0]['hits'] >= LOGIN_FAILURES
         except Exception as error:

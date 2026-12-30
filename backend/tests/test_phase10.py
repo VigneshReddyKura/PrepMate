@@ -75,7 +75,7 @@ class CampusTests(TestCase):
         self.auth.auth.sign_in_with_password.side_effect = None
         self.assertEqual(self.client.post('/login', json={'email':'a@example.com','password':'x'}).status_code, 429)
         for bucket in self.db.rows['security_buckets']:
-            bucket['expires_at'] = '2026-01-01T00:00:00+00:00'  # PostgREST returns text.
+            bucket['expires_at'] = '2026-01-01T00:00:00.12345+00:00'  # PostgREST returns text.
         with patch.object(main.pilot, 'security_slot'):
             main.pilot.check_login_failures()
 
