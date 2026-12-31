@@ -156,6 +156,22 @@ class CoverLetterTests(unittest.TestCase):
         self.assertEqual(row['document']['paragraphs'], before)
         self.assertEqual(row['document']['proposals'][0]['paragraphs'][0]['text'], data['paragraphs'][0]['text'])
 
+    def test_numbers_must_match_whole_values_in_the_sources(self):
+        from cover_letter_routes import validate_paragraph
+        facts = 'Portal built 2025 in Python3 for 120 users, 1,000 records, 20% faster, over three months, GPA 8.5'
+        document = {'selected_ids':['f1'],'mapping':[],'facts':[{'id':'f1','kind':'Project','text':facts}],
+                    'inputs':{'company_interest':'','company_name':'Example','target_role':'Developer'}}
+        def check(text):
+            validate_paragraph({'text':text,'evidence_ids':['f1'],'requirement_ids':[],'uses_personalization':False},document,'p1')
+        for text in ['I have 5 years of experience.','I have five years of experience.','I led 12 people.','I led 20 people.',
+                     'A 120% gain.','It took 25 days.','I handled 100 records.','I grew it five percent.']:
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                check(text)
+        for text in ['Built in 2025.','It served 120 users.','It held 1000 records.','It held 1,000 records.','It ran 20 percent faster.',
+                     'It took 3 months.','It took three months.','I used Python 3.','My GPA is 8.5.','Two projects taught me this.']:
+            with self.subTest(text=text):
+                check(text)
+
     def test_selected_evidence_and_numerical_claims_are_validated(self):
         self.setup_draft()
         for data in [paragraph_data('I improved performance by 99%.'), {**paragraph_data(), 'evidence_ids': ['f99']}]:

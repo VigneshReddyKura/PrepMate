@@ -94,18 +94,16 @@ export default function ProgressPage(){
     finally{setBusy(false)}
   }
   return <Layout><div className="max-w-5xl mx-auto space-y-5">
-    <header><h1 className="font-bold text-2xl sm:text-3xl">Your progress</h1>
-      <p className="text-gray-600 mt-2 text-sm">Review your week and choose what to practise next.</p></header>
+    <header><h1 className="font-bold text-2xl sm:text-3xl">Weak areas and progress</h1>
+      <p className="text-gray-600 mt-2 text-sm">Pick one weak area to fix, then see how your practice is going.</p></header>
     <Link className="block rounded-xl p-4 text-sm bg-teal-50 text-teal-900 font-semibold" to="/core?tab=history">Core quiz history · Review answers and retry mistakes →</Link>
     {error && <p role="alert" className="text-red-700">{error} <button className="underline" onClick={()=>setReload(v=>v+1)}>Reload</button></p>}
     {!data && !error && <p role="status">Loading saved practice…</p>}
     {data && <>
-      {data.core_learning && <Link className="block rounded-xl p-4 text-sm font-semibold bg-teal-950 text-white" to="/core?tab=mocks">Compare timed mock scores and review missed questions</Link>}
       {data.core_learning && <Link className="block rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-950" to="/core?tab=plan">
         <strong>Topic mastery &amp; revision →</strong>
         <span className="block mt-1">{data.core_learning.seen} questions explored · {data.core_learning.due} due for review · {data.core_learning.repeated} repeated mistakes</span>
       </Link>}
-      <Weekly weeks={data.weeks} limited={data.limited}/>
       <section className={card}>
         <h2 className="font-semibold text-lg">What to work on</h2>
         <p className="text-xs text-gray-600 leading-relaxed">Each row averages up to five recent sessions using the current rubric. Interview criteria use the latest assessed retry per answer. Below 70% in two or more sessions is flagged for practice. These are coaching estimates.</p>
@@ -132,6 +130,8 @@ export default function ProgressPage(){
             <Link className="underline" to={'/interview?session='+task.session_id+'#question-'+task.number}>Review answer</Link></div>
         </article>)}
       </section>
+      <Weekly weeks={data.weeks} limited={data.limited}/>
+      {data.core_learning && <Link className="block rounded-xl p-4 text-sm font-semibold bg-teal-950 text-white" to="/core?tab=mocks">Compare timed mock scores and review missed questions</Link>}
       <div className="grid lg:grid-cols-2 gap-4"><Trend title="Interview scores" items={data.scores.interview}/><Trend title="Speaking scores" items={data.scores.speaking}/></div>
       <p className="text-xs text-gray-500">Insights review the latest 30 completed sessions of each type. Score charts show up to 10 compatible reports.</p>
     </>}

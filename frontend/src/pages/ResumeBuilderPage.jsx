@@ -169,6 +169,7 @@ export default function ResumeBuilderPage() {
         <button className={button} onClick={() => { setConflict(false); setNotice('Local edits kept. Save draft to replace the current saved version.') }}>Keep my local edits</button>
         <button className={button} onClick={() => install({ builder: row, checks })}>Use saved version</button>
       </div></div>}
+      {row.version === 0 && row.document.import_shortened && <p role="status" className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4 text-sm">Some long details did not fit and were shortened in this copy. Your original resume is unchanged. Check each section before saving.</p>}
       <nav aria-label="Builder sections" className="flex flex-wrap gap-4 text-sm text-indigo-700 mb-4"><a href="#resume-details">Edit details</a>{suggestion && <a href="#resume-suggestions">AI suggestions</a>}<a href="#resume-preview">Preview</a><a href="#resume-review">Review and use</a></nav>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <div className="space-y-5 min-w-0"><fieldset disabled={!!busy} className="space-y-5 min-w-0">

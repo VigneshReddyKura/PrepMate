@@ -86,6 +86,6 @@ export function preparationPlan(data,now,draft=null){
   const extra=priority && ['active','draft','ongoing','pilot'].includes(priority.kind)&&minutes+priority.cost>budget?priority:null
   for(const item of candidates)if(!item.done && item!==extra && (!interviewLink||item.kind!=='interview_completed'))include(item)
   const next=extra||items.find(item=>!item.done)
-  return {items,minutes,budget,days:career.days,next,extra,
+  return {items,minutes,budget,days:career.days,next,extra,more:candidates.filter(i=>!i.done),
     additional:completed.filter(i=>!items.some(x=>x.kind===i.kind)),mission}
 }

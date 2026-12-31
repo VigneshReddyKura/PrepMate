@@ -1,6 +1,7 @@
 import {Link} from 'react-router-dom'
 import {Icon} from './Brand'
 import {draftFor, preparationPlan} from '../plan'
+import {practiceLoop} from '../loop'
 import DailyPractice from './DailyPractice'
 
 function Weekly({stats,limited}) {
@@ -20,17 +21,17 @@ function Weekly({stats,limited}) {
   </article>
 }
 
-function PracticeCard({plan,draft}) {
-  const {next,extra}=plan
+function PracticeCard({loop,draft}) {
+  const {next,beyondBudget}=loop
   const answered=draft?.choices.filter(c=>c!==null).length || 0
-  const resume=next?.kind==='draft'
+  const resume=next?.kind==='quiz' && next.started
   return <article className="resume">
-    <div className="eyebrow"><i/>{extra?'OUTSIDE TODAY’S BUDGET':resume?'CONTINUE PRACTICE':next?'UP NEXT':'TODAY’S PLAN'}</div>
-    <h2>{next?.title||(plan.minutes>=plan.budget?'Plan complete':'No more tasks fit today')}</h2>
-    {next && <div className="flex sub"><Icon name="Clock" size={16}/>{next.kind==='quiz' && next.cost+' questions · '}About {next.cost} min</div>}
-    <p className="plan-reason">{next?.reason||'Review your progress or choose another activity below.'}</p>
+    <div className="eyebrow"><i/>{resume?'CONTINUE PRACTICE':beyondBudget?'BEYOND TODAY’S TIME GOAL':next?'UP NEXT':'TODAY’S PLAN'}</div>
+    <h2>{next?.title||'All done for today'}</h2>
+    {next && <div className="flex sub"><Icon name="Clock" size={16}/>{!!next.questions && next.questions+(next.questions===1?' question · ':' questions · ')}About {next.cost} min</div>}
+    <p className="plan-reason">{next?.reason||'Come back tomorrow for a new practice set.'}</p>
     {resume && <div className="flex meter">{draft.questions.map((q,i)=><i key={q} className={draft.choices[i]!==null?'filled':''}/>)}<span>{answered} of {draft.questions.length} answered</span></div>}
-    <Link to={next?.to||'/progress'} className="primary">{next?.cta||'See progress'} <Icon name="ArrowRight"/></Link>
+    <Link to={next?.to||'/progress'} className="primary">{next?.cta||'See weak areas'} <Icon name="ArrowRight"/></Link>
   </article>
 }
 
@@ -38,6 +39,7 @@ export default function StudentHome({data,core,stats,name,edit,status,now,firstV
   const role=data.target_role
   const draft=draftFor(core)
   const plan=preparationPlan(data,now,draft)
+  const loop=practiceLoop(data,now,draft,plan)
   const skills=(core?.skills||[]).filter(row=>row.mastery!=null).sort((a,b)=>a.mastery-b.mastery).slice(0,4)
   const hour=now.getHours()
   return <div className="pm"><div className="board">
@@ -49,15 +51,9 @@ export default function StudentHome({data,core,stats,name,edit,status,now,firstV
     </div>
     <div className="boardgrid">
       <div className="leftcol">
-        <PracticeCard plan={plan} draft={draft}/>
+        <PracticeCard loop={loop} draft={draft}/>
         {firstVisit && !draft && <p className="first-hint">You can start without a resume or goal. Pause a quiz and return on this device.</p>}
-        <DailyPractice data={data} plan={plan}/>
-        <article className="panel quick"><h3>Quick start</h3><div className="flex">
-          <Link to="/core?tab=bank"><Icon name="BookOpen"/>Study</Link>
-          <Link to="/core?tab=mocks"><Icon name="Timer"/>Timed mock</Link>
-          <Link to="/core?tab=paths"><Icon name="CodeXml"/>Coding</Link>
-          <Link to={'/interview?mode=quick&role='+encodeURIComponent(role||'')}><Icon name="MessagesSquare"/>Interview</Link>
-        </div></article>
+        <DailyPractice data={data} plan={plan} loop={loop}/>
       </div>
       <div className="rightcol">
         {core && !firstVisit && <Weekly stats={stats} limited={core.history.length===core.limit}/>}
@@ -73,7 +69,6 @@ export default function StudentHome({data,core,stats,name,edit,status,now,firstV
           <Link className="green flex" to="/core?tab=plan">{skills.length?'Review weak topics':'Open learning plan'} <Icon name="ArrowRight" size={16}/></Link>
           <p>Mastery includes topic coverage and spaced recall.</p>
         </article>}
-        <Link to="/intelligence" className="panel flex green"><Icon name="Compass"/>Open Core coach <Icon name="ArrowRight"/></Link>
       </div>
     </div>
   </div></div>

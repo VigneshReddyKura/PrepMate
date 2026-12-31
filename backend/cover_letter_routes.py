@@ -168,6 +168,29 @@ def review_checks(document):
             'personalization_provided': bool(inputs['company_interest'].strip())}
 
 
+NUMBER_WORDS = {word: str(value) for value, word in enumerate(
+    'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen '
+    'sixteen seventeen eighteen nineteen twenty'.split(), 1)}
+
+
+def plain_numbers(text):
+    """Write 1,000 as 1000, and 20 percent as 20%, so equal claims compare equal."""
+    text = re.sub(r'(?<=\d),(?=\d{3}(?!\d))', '', text)
+    return re.sub(r'(?<=\d)\s*(?:%|per\s?cent\b)', '%', text, flags=re.I)
+
+
+def source_numbers(text):
+    words = {NUMBER_WORDS[word] for word in re.findall(r'[a-z]+', text.lower()) if word in NUMBER_WORDS}
+    return words | set(re.findall(r'\d+(?:[.,]\d+)*%?', plain_numbers(text)))
+
+
+def claimed_numbers(text):
+    # Spelled-out durations and percentages are claims. "Two projects" is ordinary prose.
+    text = re.sub(r'\b(' + '|'.join(NUMBER_WORDS) + r')(?=[\s-]+(?:years?|months?|per\s?cent)\b)',
+                  lambda match: NUMBER_WORDS[match[1].lower()], text, flags=re.I)
+    return re.findall(r'\b\d+(?:[.,]\d+)*%?', plain_numbers(text))
+
+
 def validate_paragraph(paragraph, document, identifier):
     value = copy.deepcopy(paragraph)
     if not set(value['evidence_ids']) <= set(document['selected_ids']):
@@ -182,9 +205,11 @@ def validate_paragraph(paragraph, document, identifier):
         raise ValueError('Graduation status is not established by the cited education')
     sources = facts + ' ' + document['inputs']['company_interest'] + ' ' + document['inputs']['company_name'] + ' ' + document['inputs']['target_role']
     # Job requirements are not proof of a candidate's years, metrics or achievements.
-    for number in re.findall(r'\b\d+(?:[.,]\d+)*%?', value['text']):
-        if number not in sources:
-            raise ValueError('Unsupported numerical claim')
+    # Compare whole numbers: 2025 in a resume does not support "5 years".
+    supported = source_numbers(sources)
+    for number in claimed_numbers(value['text']):
+        if number not in supported:
+            raise ValueError(f'Unsupported numerical claim: {number}')
     value.update(id=identifier, verified_text=value['text'], reviewed_text=None)
     return value
 

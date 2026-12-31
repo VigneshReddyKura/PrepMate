@@ -10,16 +10,18 @@ const groups={
   Practice:['Layers',[['/core','Core practice'],['/core?tab=bank','Question bank'],['/practice','Guest practice'],['/core?tab=mocks','Timed mocks'],['/communication','Speaking practice']]],
   Interview:['Mic',[['/interview?mode=quick','Quick practice'],['/interview','Mock interview'],['/pitch','Elevator pitch']]],
   Career:['BriefcaseBusiness',[['/resume','Resume'],['/resume/build','Resume builder'],['/explore-roles','Explore roles'],['/jobs','Target jobs'],['/jd-match','JD matcher'],['/cover-letter','Cover letter']]],
-  Progress:['ChartNoAxesCombined',[['/progress','Weekly progress'],['/core?tab=history','Quiz history']]],
+  Progress:['ChartNoAxesCombined',[['/progress','Weak areas & progress'],['/core?tab=history','Quiz history']]],
   'Help & feedback':['CircleHelp',[['/help','Access help'],['/feedback','Feedback & support'],['/research','Shape PrepMate'],['/pilot','Core pilot'],['/guides.html','Placement guides']]],
   Settings:['Settings',[['/account','Account & privacy'],['/usage','AI allowance'],['/privacy','Data and privacy']]]
 }
 
+// The daily loop stays one tap away. Every other tool lives under More.
+const loop=[['/core','Practice','Layers'],['/interview','Interview','Mic'],['/progress','Weak areas','Target']]
 const finder='Find a tool'
 const aliases={
   '/resume':'cv upload check', '/resume/build':'create cv', '/core':'quiz daily questions aptitude',
   '/core?tab=bank':'study answers concepts explanations', '/core?tab=history':'results mistakes marks scores',
-  '/core?tab=plan':'weak topics mastery review', '/core?tab=paths':'python lab code',
+  '/progress':'weekly summary improve','/core?tab=plan':'weak topics mastery review', '/core?tab=paths':'python lab code',
   '/communication':'voice speech english', '/jd-match':'job description skills',
   '/account':'delete password settings','/feedback':'report problem contact','/practice':'without login'
 }
@@ -89,12 +91,14 @@ function Sidebar({name,initials,children}) {
   }
 
   const home=<Link aria-current={pathname==='/dashboard'?'page':undefined} className={pathname==='/dashboard'?'active green':''} to="/dashboard"><Icon name="House"/>Home</Link>
+  const steps=loop.map(([to,label,icon])=><Link key={to} to={to} className={pathname===to?'active green':''} aria-current={pathname===to?'page':undefined}><Icon name={icon}/>{label}</Link>)
+  const inMore=!!active&&!loop.some(([to])=>to===pathname)
   const trigger=key=><button key={key} className={active===key?'active green':''} onClick={()=>open(key)} aria-haspopup="dialog"><Icon name={groups[key][0]}/>{key}</button>
-  const sections=menu==='More'?['Interview','Progress','Help & feedback','Settings']:menu&&!searching?[menu]:[]
+  const sections=menu==='More'?Object.keys(groups):menu&&!searching?[menu]:[]
   return <>
     <aside className="rail desktop">
       <Brand to="/dashboard"/>
-      <nav aria-label="Student workspace">{home}<button onClick={()=>open(finder)} aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"><Icon name="Compass"/>Find a tool</button>{Object.keys(groups).slice(0,5).map(trigger)}</nav>
+      <nav aria-label="Student workspace">{home}{steps}<button className={inMore&&!['Help & feedback','Settings'].includes(active)?'active green':''} onClick={()=>open('More')} aria-haspopup="dialog"><Icon name="Menu"/>More tools</button><button onClick={()=>open(finder)} aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"><Icon name="Compass"/>Find a tool</button></nav>
       <div className="extras">
         {trigger('Help & feedback')}{trigger('Settings')}
         <button className="profile flex" onClick={()=>open('Settings')} aria-label="Profile and logout">
@@ -102,8 +106,8 @@ function Sidebar({name,initials,children}) {
         </button>
       </div>
     </aside>
-    <nav className="mobile dock" aria-label="Student navigation">{home}{['Learn','Practice','Career'].map(trigger)}
-      <button aria-haspopup="dialog" className={['Interview','Progress','Help & feedback','Settings'].includes(active)?'active green':''} onClick={()=>open('More')}><Icon name="Menu"/>More</button>
+    <nav className="mobile dock" aria-label="Student navigation">{home}{steps}
+      <button aria-haspopup="dialog" className={inMore?'active green':''} onClick={()=>open('More')}><Icon name="Menu"/>More</button>
     </nav>
     <dialog className="navigator" aria-labelledby="nav-title" ref={dialog} onClose={()=>setMenu('')} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
       <div>

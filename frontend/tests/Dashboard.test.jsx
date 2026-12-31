@@ -101,6 +101,22 @@ test('feedback action links to its exact saved question and zero scores remain v
   expect(screen.getAllByText('0/100').length).toBeGreaterThan(0)
 })
 
+test('the plan moves on from finished practice to the interview, then to the weak answer', async () => {
+  const today = new Date().toISOString()
+  data.practice = { topics: {}, index: {}, skills: [], mocks: [], labs: {}, limit: 100, version: 1, history: [{ id: 'set', completed_at: today, count: 5, correct: 3 }],
+    learning: { seen: 5, recommended: ['a', 'b'], reason: 'Due now', diagnostic: [] } }
+  data.weak_answer = null
+  const view = mount(); const start = await screen.findByRole('link', { name: /Start interview/ })
+  expect(start.getAttribute('href')).toBe('/interview?mode=quick&role=')
+  expect(screen.getByText('1 of 2 done')).toBeTruthy()
+  view.unmount()
+  data.interviews = [{ id: 'done', completed: true, has_feedback: true, created_at: today, score: 60 }]
+  data.weak_answer = { to: '/interview?session=done#question-2', description: 'Explain the tradeoff.' }
+  mount(); const fix = await screen.findByRole('link', { name: /^Review and retry/ })
+  expect(fix.getAttribute('href')).toBe('/interview?session=done#question-2')
+  expect(screen.getByText('2 of 3 done')).toBeTruthy()
+})
+
 test('load failures provide retry without fabricating progress', async () => {
   failSummary = true; mount(); await screen.findByRole('alert')
   expect(screen.queryByRole('progressbar')).toBeNull()
@@ -108,14 +124,20 @@ test('load failures provide retry without fabricating progress', async () => {
   await screen.findByRole('link', { name: /Start daily quiz/ })
 })
 
-test('navigation groups tools and closes the phone menu after choosing a destination', async () => {
+test('navigation leads with the loop and keeps every other tool under More', async () => {
   mount()
   const nav = await screen.findByRole('navigation', {name:'Student navigation'})
   const menu = document.querySelector('dialog')
   menu.showModal = () => menu.setAttribute('open','')
   menu.close = () => menu.removeAttribute('open')
-  fireEvent.click(within(nav).getByRole('button',{name:'Career'}))
-  expect(screen.getByRole('dialog',{name:'Career'})).toBeTruthy()
+  expect(within(nav).getAllByRole('link').map(link=>[link.textContent,link.getAttribute('href')])).toEqual([
+    ['Home','/dashboard'],['Practice','/core'],['Interview','/interview'],['Weak areas','/progress']])
+  fireEvent.click(within(nav).getByRole('button',{name:'More'}))
+  expect(screen.getByRole('dialog',{name:'More'})).toBeTruthy()
+  const reachable=within(menu).getAllByRole('link').map(link=>link.getAttribute('href'))
+  for(const path of ['/core?tab=plan','/core?tab=paths','/roadmap','/intelligence','/core?tab=bank','/practice','/core?tab=mocks','/communication',
+    '/interview?mode=quick','/pitch','/resume','/explore-roles','/jobs','/jd-match','/cover-letter','/core?tab=history','/help','/feedback',
+    '/research','/pilot','/account','/usage','/privacy'])expect(reachable).toContain(path)
   expect(within(menu).getByRole('link',{name:'Resume builder'}).getAttribute('href')).toBe('/resume/build')
   fireEvent.click(within(menu).getByRole('link',{name:'Resume'}))
   expect(menu.hasAttribute('open')).toBe(false)

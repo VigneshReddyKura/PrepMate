@@ -34,6 +34,8 @@ export default function InterviewPage() {
   const bottom = useRef(null)
   const key = draftKey(localStorage.getItem('access_token') || '', selected)
   const view = interviewView(session || {})
+  const weakest = (session?.feedback?.reviews || []).filter(review => review.score < 70 && !review.practice_task?.completed &&
+    !review.retries?.some(retry => retry.status === 'completed')).sort((a, b) => a.score - b.score)[0]
 
   useEffect(() => {
     const epoch = ++generation.current
@@ -238,12 +240,13 @@ export default function InterviewPage() {
         <div className="grid sm:grid-cols-2 gap-5">{[['Strengths', session.feedback.strengths], ['Practise next', session.feedback.areas_to_improve]].map(([title, items]) => <div key={title} className="rounded-xl border border-gray-200 p-4">
           <h3 className="font-semibold mb-3">{title}</h3><ul className="list-disc pl-5 space-y-3 text-sm leading-relaxed">{items.map((text, index) => <li key={index}>{text}</li>)}</ul>
         </div>)}</div>
+        {weakest && <Link className={`${primary} inline-block`} to={`/interview?session=${session.id}#question-${weakest.question_number}`}>Fix your weakest answer · Question {weakest.question_number}</Link>}
         <Usefulness key={session.id} feature="interview" />
         <InterviewLearning key={session.id} session={session} onSession={setSession} />
         <details className="rounded-xl border border-gray-200 p-4"><summary className="cursor-pointer text-sm font-semibold">Review interview transcript</summary>
           <div className="mt-4 space-y-4">{view.transcript.map((turn, index) => <div key={index}><p className="text-xs font-semibold text-indigo-700">{turn.role === 'candidate' ? 'You' : 'Interviewer'}</p><p className="mt-1 text-sm whitespace-pre-wrap break-words">{turn.content}</p></div>)}</div>
         </details>
-        <div className="flex flex-wrap gap-3"><button className={secondary} onClick={download}>Download report</button><button className={primary} onClick={() => setParams({})}>Back to saved interviews</button></div>
+        <div className="flex flex-wrap gap-3"><button className={secondary} onClick={download}>Download report</button><button className={secondary} onClick={() => setParams({})}>Back to saved interviews</button><Link className={primary} to="/dashboard">Continue today’s plan</Link></div>
       </section>}
     </div>
   </Layout>

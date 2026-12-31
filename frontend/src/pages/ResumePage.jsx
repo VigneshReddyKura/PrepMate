@@ -3,7 +3,7 @@ import Usefulness from '../components/Usefulness'
 import ResumeComparison from '../components/ResumeComparison'
 import Layout from '../components/Layout'
 import { useNavigate } from 'react-router-dom'
-import { API_URL, apiFetch, requestJSON } from '../api'
+import { API_URL, accessError, apiFetch, requestJSON } from '../api'
 import { displayTimeZone, formatSavedDateTime } from '../dates'
 
 function ResumePage() {
@@ -20,7 +20,8 @@ function ResumePage() {
   const [selectedFile, setSelectedFile] = useState(null)
   const [targetRole, setTargetRole] = useState('')
   const [parsedResume, setParsedResume] = useState(null)
-  const [message, setMessage] = useState('')
+  const [message, setMessageState] = useState({ text: '', kind: 'info' })
+  const setMessage = (text, kind = 'info') => setMessageState({ text, kind })
   const [loading, setLoading] = useState(false)
 
   const [mode, setMode] = useState('view') // 'view' or 'upload'
@@ -42,7 +43,7 @@ function ResumePage() {
 
   const handleResumeUpload = async () => {
     if (!selectedFile) {
-      setMessage('Please choose a PDF file first')
+      setMessage('Please choose a PDF file first', 'error')
       return
     }
 
@@ -61,24 +62,34 @@ function ResumePage() {
       })
       const data = await response.json()
       if (data.success) {
-        setMessage('Resume analysed and saved!')
+        setMessage('Resume analysed and saved!', 'success')
         setParsedResume(data.parsed_data)
         setSelectedResume(data.resume_id)
         requestedView.current = data.resume_id
         setMode('view'); setSelectedFile(null); setTargetRole('')
         setHistoryRevision(r => r + 1)
-      } else { setMessage(data.error || 'Could not analyse this resume.') }
-    } catch { setMessage('Could not reach backend. Check saved history before trying the upload again.') }
+      } else { setMessage(accessError(response, data, 'Could not analyse this resume.').message, 'error') }
+    } catch { setMessage('Could not reach PrepMate. Check your saved resumes before trying the upload again.', 'error') }
     finally { setLoading(false) }
   }
+
+  const chooseFile = event => {
+    const file = event.target.files[0]
+    event.target.value = ''
+    if (!file) return
+    if (file.size > 5 * 1024 * 1024) { setMessage('Resume must be smaller than 5 MB.', 'error'); return }
+    setMessage(''); setSelectedFile(file)
+  }
+  const messageColor = { success: 'text-emerald-700', error: 'text-red-700', info: 'text-gray-600' }[message.kind]
+  const messageRole = message.kind === 'error' ? 'alert' : 'status'
 
   const startBuildMode = () => navigate('/resume/build')
   const useForPreparation = async () => {
     setLoading(true)
     try {
       const data = await requestJSON('/preparation-resume', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resume_id: selectedResume }) })
-      setActiveResume(data.resume_id); setMessage('This resume will be used for new preparation.')
-    } catch (error) { setMessage(error.message) }
+      setActiveResume(data.resume_id); setMessage('This resume will be used for new preparation.', 'success')
+    } catch (error) { setMessage(error.message, 'error') }
     finally { setLoading(false) }
   }
 
@@ -140,6 +151,7 @@ function ResumePage() {
           <div className="space-y-4">
             <input
               type="text"
+              aria-label="Target role (optional)"
               placeholder="Target role (optional, e.g. Backend Developer)"
               value={targetRole}
               onChange={(e) => setTargetRole(e.target.value)}
@@ -154,16 +166,16 @@ function ResumePage() {
               {selectedFile ? (
                 <div className="flex items-center gap-2 bg-indigo-50 border border-indigo-100 text-indigo-700 px-3 py-1.5 rounded-lg text-sm mb-2 font-medium">
                   <span>📄 {selectedFile.name}</span>
-                  <button type="button" onClick={() => setSelectedFile(null)} className="text-indigo-400 hover:text-indigo-600 font-bold ml-1">✕</button>
+                  <button type="button" aria-label="Remove selected file" disabled={loading} onClick={() => setSelectedFile(null)} className="text-indigo-400 hover:text-indigo-600 font-bold ml-1">✕</button>
                 </div>
               ) : (
-                <label className="cursor-pointer bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition-all duration-200 mb-2 shadow-xs">
+                <label className="cursor-pointer focus-within:ring-2 focus-within:ring-indigo-500 bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition-all duration-200 mb-2 shadow-xs">
                   Browse PDF File
                   <input
                     type="file"
                     accept=".pdf"
-                    onChange={(e) => setSelectedFile(e.target.files[0])}
-                    className="hidden"
+                    onChange={chooseFile}
+                    className="sr-only"
                   />
                 </label>
               )}
@@ -179,11 +191,7 @@ function ResumePage() {
               {loading ? <span className="spinner"></span> : 'Upload & Analyze Resume'}
             </button>
 
-            {message && (
-              <p className={`text-sm text-center font-medium ${message.includes('saved') ? 'text-emerald-600' : 'text-gray-600'}`}>
-                {message}
-              </p>
-            )}
+            {message.text && <p role={messageRole} className={`text-sm text-center font-medium ${messageColor}`}>{message.text}</p>}
 
             <div className="text-center pt-2 border-t border-gray-100">
               <button
@@ -197,7 +205,7 @@ function ResumePage() {
         </div>
       )}
 
-      {mode === 'view' && message && <p role="status" className="text-sm text-emerald-700 mb-4">{message}</p>}
+      {mode === 'view' && message.text && <p role={messageRole} className={`text-sm mb-4 ${messageColor}`}>{message.text}</p>}
 
       {displayResume && <div className="mb-5 flex flex-wrap gap-3 max-w-3xl">
         <button disabled={busy} onClick={() => navigate(`/resume/build?from=${selectedResume}`)} className="border rounded-lg px-4 py-2 text-sm">Edit a copy</button>
@@ -220,7 +228,7 @@ function ResumePage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                 <div>
                   <p className="text-xs text-gray-500 mb-1">Name</p>
-                  <p className="text-sm font-medium text-gray-900">{displayResume.name}</p>
+                  <p className="text-sm font-medium text-gray-900">{displayResume.name || 'Not found'}</p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500 mb-1">Email</p>
@@ -245,7 +253,7 @@ function ResumePage() {
               {displayResume.projects.map((proj, i) => (
                 <li key={i} className="text-sm text-gray-600 bg-gray-50/80 p-3.5 rounded-xl border border-gray-100">
                   <span className="font-semibold text-gray-900 block mb-1">{proj.title}</span>
-                  {proj.description}
+                  <span className="block whitespace-pre-line">{proj.description}</span>
                 </li>
               ))}
             </ul>
@@ -257,7 +265,7 @@ function ResumePage() {
                   {displayResume.experience.map((exp, i) => (
                     <li key={i} className="text-sm text-gray-600 bg-gray-50/80 p-3.5 rounded-xl border border-gray-100">
                       <span className="font-semibold text-gray-900 block mb-1">{exp.role} <span className="text-gray-400 font-normal">at</span> {exp.organization}</span>
-                      {exp.description}
+                      <span className="block whitespace-pre-line">{exp.description}</span>
                     </li>
                   ))}
                 </ul>
@@ -276,11 +284,6 @@ function ResumePage() {
               ))}
             </ul>
 
-            {mode === 'build' && (
-              <p className="text-xs text-gray-400 mt-6 pt-4 border-t border-gray-100">
-                This resume has been saved — visit Roadmap, Elevator Pitch, or JD Matcher to use it right away.
-              </p>
-            )}
           </div>
 
           {displayResume.analysis && (

@@ -145,6 +145,32 @@ class ResumeBuilderTests(unittest.TestCase):
         self.assertEqual(row['document']['content']['experience'][0]['title'], 'Intern')
         self.assertEqual(self.db.rows['resumes'][0], original)
 
+    def test_long_resumes_import_with_a_notice_instead_of_failing(self):
+        words = 'Built and tested a service. ' * 400
+        def parsed(count):
+            return {'name': 'Candidate', 'skills': [f'Skill number {i}' for i in range(300)],
+                    'projects': [{'title': 'T' * 400, 'description': words} for _ in range(count)],
+                    'experience': [{'role': 'Intern', 'organization': 'Company', 'description': words} for _ in range(count)],
+                    'education': []}
+        for count in (1, 12):
+            self.db.rows['resume_builders'] = []
+            self.db.rows['resumes'] = [{'id': fixture.PLAN, 'user_id': fixture.USER, 'parsed_data': parsed(count)}]
+            document = self.create(resume_id=fixture.PLAN)['document']
+            self.assertTrue(document['import_shortened'])
+            content = ResumeContent.model_validate(document['content'])
+            self.assertEqual(len(content.projects), min(count, 10))
+            self.assertTrue(all(e.bullets.startswith('Built and tested') for e in content.projects + content.experience))
+            self.assertTrue(content.skills.endswith(tuple('0123456789')))
+            self.assertLessEqual(len(content.skills), 2000)
+
+    def test_ordinary_import_is_not_marked_as_shortened(self):
+        self.db.rows['resumes'] = [{'id': fixture.PLAN, 'user_id': fixture.USER, 'parsed_data': {
+            'name': None, 'skills': ['Python', 'SQL'], 'projects': [{'title': 'API', 'description': 'Built an API.'}]}}]
+        document = self.create(resume_id=fixture.PLAN)['document']
+        self.assertFalse(document['import_shortened'])
+        self.assertEqual(document['content']['skills'], 'Python, SQL')
+        self.assertEqual(document['content']['projects'][0]['bullets'], 'Built an API.')
+
     def suggestion(self, **changes):
         bullet = {'text': 'Built a Python task API with owner checks.', 'evidence_ids': ['f1'], 'reason': 'Names the contribution and access control.'}
         return {'bullets': [{**bullet, **changes}], 'follow_up': 'What test cases did you run?'}

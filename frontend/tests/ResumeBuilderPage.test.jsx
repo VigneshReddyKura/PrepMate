@@ -166,3 +166,12 @@ test('history opens saved drafts and creating an editable copy sends the chosen 
   fireEvent.click(screen.getByRole('button', { name: 'Create editable copy' }))
   await waitFor(() => expect(calls.some(c => c.path === '/resume-builders' && c.body.resume_id === 'saved-resume')).toBe(true))
 })
+
+test('an imported copy says when long details were shortened, until the first save', async () => {
+  db.document.import_shortened = true
+  const view = mount()
+  await screen.findByText(/were shortened in this copy/)
+  view.unmount(); db.version = 1; mount()
+  await screen.findByText('Saved draft')
+  expect(screen.queryByText(/were shortened in this copy/)).toBeNull()
+})

@@ -89,3 +89,9 @@ class PilotTests(unittest.TestCase):
   self.assertEqual(self.client.patch(path,headers=fixture.AUTH,json={'status':'resolved'}).status_code,403)
   with patch.dict(os.environ,{'PREPMATE_ADMIN_USER_IDS':fixture.USER}):self.assertEqual(self.client.patch(path,headers=fixture.AUTH,json={'status':'resolved'}).status_code,200)
   self.assertEqual(self.client.get('/feedback',headers=fixture.AUTH).json()['reports'][0]['status'],'resolved')
+ def test_reset_explains_password_rules_without_provider_detail(self):
+  self.auth.auth.verify_otp.return_value=SimpleNamespace(session=SimpleNamespace(),user=SimpleNamespace(id=fixture.USER))
+  for error,text in ((fixture.AuthWeakPasswordError('private detail',422,['length']),'stronger password'),(fixture.AuthApiError('private detail',422,'same_password'),'must be different')):
+   self.auth.auth.update_user.side_effect=error
+   r=self.client.post('/reset-password',json={'token_hash':'x'*30,'password':'Long-Enough-Password-123'})
+   self.assertEqual(r.status_code,400);self.assertIn(text,r.text);self.assertIn('new recovery link',r.text);self.assertNotIn('private',r.text)

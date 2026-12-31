@@ -80,7 +80,7 @@ export default function CareerPaths({initialLab, curriculum, update, learning, t
         </select>
       </label>
       <p>Keep three different questions correct in each topic and pass its Python exercise. A later miss can reopen a step. Switching paths keeps your progress.</p>
-      <progress className="w-full h-2 accent-teal-300" aria-label="Steps completed" max={steps.length} value={completed}/>
+      <progress className="w-full h-2 on-dark" aria-label="Steps completed" max={steps.length} value={completed}/>
       <p className="font-semibold">{completed} of {steps.length} steps complete · {next?'Next up · '+topics[next.key]:'Path complete'}</p>
     </div>
     {!start && <p>Resume or discard your paused quiz in Practice before starting a new quiz. Coding exercises are still available.</p>}

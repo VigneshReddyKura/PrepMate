@@ -63,7 +63,7 @@ export default function VoiceAnswer({ sessionId, version, disabled, draft, onUse
         </label>
       </div>
       {unsupported && <p className="text-xs">{unsupported}</p>}
-      <p className="text-xs leading-relaxed text-gray-600">Speak in English for 8–120 seconds, at least 15 words. Audio goes to PrepMate and the AI provider only when you choose Transcribe. PrepMate does not save audio. Feedback uses the text you send.</p>
+      <p className="text-xs leading-relaxed text-gray-600">Speak in English for 8–120 seconds, at least 15 words. Audio goes to PrepMate and Google Gemini only when you choose Transcribe. PrepMate does not save audio. Feedback uses the text you send.</p>
     </> : <>
       {audio.phase === 'review' ? <>
         <audio controls src={audio.url} className="w-full" aria-label="Listen to your answer"/>

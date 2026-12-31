@@ -14,7 +14,7 @@ def run(hours, **changes):
 
 class HistoryTests(unittest.TestCase):
     def test_schedule_only(self):
-        rows = [run(19), run(7), run(13), run(1), run(0, event='workflow_dispatch', conclusion='failure')]
+        rows = [run(28), run(10), run(25), run(1), run(0, event='workflow_dispatch', conclusion='failure')]
         self.assertEqual(len(evaluate(rows, NOW)[0]), 4)
         self.assertIn('4/4', report(rows, NOW))
 
@@ -23,7 +23,7 @@ class HistoryTests(unittest.TestCase):
         self.assertIn('Hold invitations', report(rows, NOW))
 
     def test_stale_failed_pending_retried_and_missing(self):
-        for bad in [run(7, conclusion=None), run(7, conclusion='failure'), run(7, run_attempt=2), run(11)]:
-            self.assertEqual(len(evaluate([run(1), bad, run(13), run(19)], NOW)[0]), 1)
-        self.assertEqual(evaluate([run(9)], NOW)[0], [])
-        self.assertIn('Hold invitations', report([run(h) for h in (5,12,19,25)], NOW))
+        for bad in [run(7, conclusion=None), run(7, conclusion='failure'), run(7, run_attempt=2), run(18)]:
+            self.assertEqual(len(evaluate([run(1), bad, run(20), run(35)], NOW)[0]), 1)
+        self.assertEqual(evaluate([run(17)], NOW)[0], [])
+        self.assertIn('Hold invitations', report([run(h) for h in (5,20,35,49)], NOW))

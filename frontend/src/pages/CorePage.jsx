@@ -68,7 +68,7 @@ function Review({row,bank,topics,start,close,reserved,learning,open,tab}){
           {topics[topic]} · {missed.filter(id=>bank[id].topic===topic).length} missed → Study topic
         </Link>)}
       </div>}
-      <Link className="block font-semibold text-indigo-700" to="/dashboard">See today’s updated plan →</Link>
+      <Link className="block font-semibold text-indigo-700" to="/dashboard">Continue today’s plan →</Link>
       {learning && <button className="font-semibold text-indigo-700 underline text-left" onClick={open}>Open learning plan · {learning.due.length} due now</button>}
       {reserved ? <p>Finish or discard your paused quiz before starting another.</p> :
         <div className="flex flex-wrap gap-2">

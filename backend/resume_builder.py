@@ -168,22 +168,62 @@ def resume_text(content):
     return '\n'.join(str(p) for p in parts if p)
 
 
+def clip(value, limit):
+    # End on a whole word so a shortened field still reads naturally.
+    value = str(value or '').strip()
+    if len(value) <= limit:
+        return value
+    head = value[:limit - 1]
+    space = head.rfind(' ')
+    return (head[:space] if space > limit // 2 else head).rstrip() + '…'
+
+
 def import_resume(parsed):
+    """Return editable content and whether any imported text had to be left out."""
     if parsed.get('builder_content'):
-        return ResumeContent.model_validate(parsed['builder_content']).model_dump(mode='json')
+        return ResumeContent.model_validate(parsed['builder_content']).model_dump(mode='json'), False
+    shortened = False
+
+    def fit(model, field, value):
+        nonlocal shortened
+        value = str(value or '').strip()
+        limit = next(m.max_length for m in model.model_fields[field].metadata if hasattr(m, 'max_length'))
+        shortened = shortened or len(value) > limit
+        return clip(value, limit)
+
     content = ResumeContent().model_dump(mode='json')
-    content['contact'].update({k: parsed.get(k) or '' for k in content['contact']})
-    content['summary'] = parsed.get('summary') or ''
-    content['skills'] = ', '.join(parsed.get('skills') or [])
+    content['contact'] = {k: fit(Contact, k, parsed.get(k)) for k in content['contact']}
+    content['summary'] = fit(ResumeContent, 'summary', parsed.get('summary'))
+    skills = ''
+    for skill in parsed.get('skills') or []:
+        joined = f'{skills}, {skill}' if skills else str(skill)
+        if len(joined) > 2000:
+            shortened = True
+            break
+        skills = joined
+    content['skills'] = skills
     for section in ('projects', 'experience', 'education'):
-        for old in (parsed.get(section) or [])[:10]:
+        rows = parsed.get(section) or []
+        shortened = shortened or len(rows) > 10
+        for old in rows[:10]:
             entry = Entry(id=uuid4()).model_dump(mode='json')
-            entry.update(title=old.get('title') or old.get('role') or old.get('degree') or '',
+            values = dict(title=old.get('title') or old.get('role') or old.get('degree') or '',
                          organization=old.get('organization') or old.get('institution') or '',
                          bullets=old.get('description') or '', notes=old.get('description') or '',
                          dates=old.get('dates') or '', link=old.get('link') or '', technology=old.get('technology') or '')
+            entry.update({key: fit(Entry, key, value) for key, value in values.items()})
             content[section].append(entry)
-    return ResumeContent.model_validate(content).model_dump(mode='json')
+    # Notes start as a copy of the bullets, so trim them first when the whole
+    # draft is too large; the printed bullets are only cut if that is not enough.
+    for field, limit in (('notes', 1000), ('notes', 0), ('bullets', 2000), ('bullets', 1000)):
+        try:
+            return ResumeContent.model_validate(content).model_dump(mode='json'), shortened
+        except ValueError:
+            shortened = True
+            for section in ('projects', 'experience', 'education'):
+                for entry in content[section]:
+                    entry[field] = clip(entry[field], limit) if limit else ''
+    return ResumeContent.model_validate(content).model_dump(mode='json'), shortened
 
 
 def register_resume_builder(app, db, current_user, generate, parse, operation_error):
@@ -235,13 +275,14 @@ def register_resume_builder(app, db, current_user, generate, parse, operation_er
                 if existing[0]['document'].get('import_id') != (str(request.resume_id) if request.resume_id else None):
                     raise HTTPException(409, 'This draft was already created from different details.')
                 return result(existing[0])
-            content = ResumeContent().model_dump(mode='json')
+            content, shortened = ResumeContent().model_dump(mode='json'), False
             if request.resume_id:
                 resumes = db.table('resumes').select('*').eq('id', str(request.resume_id)).eq('user_id', user).execute().data
                 if not resumes: raise HTTPException(404, 'Saved resume not found.')
-                content = import_resume(resumes[0]['parsed_data'])
+                content, shortened = import_resume(resumes[0]['parsed_data'])
             document = {'content': content, 'versions': [], 'requests': [], 'suggestion': None,
-                        'import_id': str(request.resume_id) if request.resume_id else None}
+                        'import_id': str(request.resume_id) if request.resume_id else None,
+                        'import_shortened': shortened}
             snapshot(document, 'Starting point')
             row = {'id': str(request.builder_id), 'user_id': user, 'document': document, 'version': 0, 'created_at': now(), 'updated_at': now()}
             return result(db.table('resume_builders').insert(row).execute().data[0])

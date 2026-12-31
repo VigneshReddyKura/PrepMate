@@ -98,7 +98,7 @@ export default function Login() {
         markSent(setSentAt)
         if (mode === 'signup') {
           changeMode('login')
-          setMessage('Check your email to confirm your account, then sign in here.')
+          setMessage('Check your email for a confirmation link, then sign in here. If you already have an account, sign in with your password or use Forgot password.')
         } else setMessage(data.message)
       }
     } catch (e) { setError(e instanceof TypeError || e instanceof SyntaxError ? 'Could not reach PrepMate. Please try again.' : e.message) }
