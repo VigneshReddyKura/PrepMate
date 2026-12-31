@@ -125,7 +125,8 @@ export default function Dashboard() {
   const role = data?.target_role || ''
   const progress = data?.progress || { total: 0, completed: 0 }
   const recentScored = data?.interviews.find(i => i.score != null)
-  const work = (data?.continue_work || []).filter(item => item.to !== data?.next_action.to)
+  // The plan above already links to an open interview; other saved work stays listed.
+  const work = (data?.continue_work || []).filter(item => item.to !== data?.next_action.to || !['interview','report'].includes(item.kind))
   function closeGoal(){
     setEditing(false)
     requestAnimationFrame(()=>document.getElementById('edit-goal')?.focus())
@@ -135,7 +136,7 @@ export default function Dashboard() {
     setNotice(next.status === 'skipped' ? 'Setup skipped. You can choose your goal whenever you are ready.' : 'Goal saved. Your next steps are being refreshed.')
     setAttempt(a => a + 1)
   }
-  const tools = [['/resume','Resume'],[roleLink('/roadmap',role),'Preparation plan'],[roleLink('/interview',role),'Mock interview'],['/communication','Speaking practice'],['/jobs','Target jobs'],[roleLink('/pitch',role),'Elevator pitch'],['/cover-letter','Cover letters'],['/explore-roles','Explore roles']]
+  const tools = [['/core?tab=bank','Question bank'],['/core?tab=mocks','Timed mocks'],['/core?tab=paths','Career paths & coding'],['/intelligence','Core coach'],['/resume','Resume'],[roleLink('/roadmap',role),'Preparation plan'],[roleLink('/interview',role),'Mock interview'],['/communication','Speaking practice'],['/jobs','Target jobs'],[roleLink('/pitch',role),'Elevator pitch'],['/cover-letter','Cover letters'],['/explore-roles','Explore roles']]
   const full=String(data?.resume?.parsed_data?.name||'').trim().split(/\s+/)
   const name=full[0].slice(0,28)
   const initials=full.slice(0,2).map(part=>part[0]).join('').toUpperCase()||'PM'
@@ -154,8 +155,8 @@ export default function Dashboard() {
     {data?.in_core_pilot && <Link className="block rounded-xl bg-indigo-700 p-4 text-white font-semibold" to="/pilot">Continue your four-week Core pilot</Link>}
     {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4"><Link className="underline mr-4" to="/practice">Practise without the server</Link><p className="text-red-700 text-sm">{error}</p><button onClick={() => setAttempt(a => a + 1)} className="mt-2 text-sm text-red-800 underline">Try again</button></div>}
     {!data && !error ? <div role="status" className="h-64 rounded-2xl bg-gray-100 animate-pulse"><span className="sr-only">Loading your preparation</span></div> : data && <>
-      <details className="rounded-xl bg-white border border-gray-200 p-5 space-y-4" open={!firstVisit}>
-      <summary className="cursor-pointer font-semibold text-teal-900">Career preparation · Resume, interviews and next steps</summary>
+      <details className="rounded-xl bg-white border border-gray-200 p-5 space-y-4">
+      <summary className="cursor-pointer font-semibold text-teal-900">Career preparation · Resume, roadmap and next steps</summary>
       {firstVisit && !editing && <section className="rounded-xl bg-teal-50 p-4 space-y-2">
         <h2 className="text-xl font-semibold">Try your first interview</h2>
         <p className="text-sm text-teal-900">Choose a role and answer three questions. Get feedback on each answer, then retry one. No resume or setup required.</p>

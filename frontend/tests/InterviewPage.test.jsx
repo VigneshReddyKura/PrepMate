@@ -209,3 +209,16 @@ test('audio requires explicit transcription and review before appending to a typ
     expect(URL.revokeObjectURL).toHaveBeenCalled()
   } finally {cleanup();URL.createObjectURL=create;URL.revokeObjectURL=revoke}
 })
+
+test('a report points to the weakest answer still waiting for a retry', async () => {
+  const review = (question_number, score, retries = []) => ({ question_number, score, question: 'Q', answer: 'A', evidence_quote: 'A', retries,
+    rubric: { relevance: 20, reasoning: 15, examples: 8, structure: 5, explanation: 'Clear direction.' }, strengths: [], gaps: [], improved_outline: [],
+    practice_task: { title: 'Practise', instructions: 'Try again', success_criteria: 'One result' } })
+  db.completed = true; db.feedback = { ...feedback, reviews: [review(1, 65), review(2, 50), review(3, 90)] }
+  const page = mount()
+  expect((await screen.findByRole('link', { name: /Fix your weakest answer/ })).getAttribute('href')).toBe(`/interview?session=${ID}#question-2`)
+  expect(screen.getByRole('link', { name: 'Continue today’s plan' }).getAttribute('href')).toBe('/dashboard')
+  page.unmount(); db.feedback.reviews = [review(3, 90)]
+  mount(); await screen.findByText('Your interview report')
+  expect(screen.queryByRole('link', { name: /Fix your weakest answer/ })).toBeNull()
+})

@@ -184,6 +184,7 @@ def dashboard_journey(db, user, resume, plan, interviews, default_action):
     communication = db.table('communication_attempts').select('id,created_at,status,topic,assessment').eq(
         'user_id', user).order('created_at', desc=True).limit(1).execute().data
     feedback_action = None
+    weak_answer = None  # Only answers below the 70% coaching mark need another try.
     for session in interviews:
         if session.get('completed') and not session.get('feedback'):
             work.append({'kind': 'report', 'title': 'Finish your interview report', 'detail': 'Your interview is saved. Request or retry its assessment.',
@@ -192,10 +193,14 @@ def dashboard_journey(db, user, resume, plan, interviews, default_action):
             task = review.get('practice_task') or {}
             if not task.get('completed') and not any(r.get('status') == 'completed' for r in review.get('retries') or []):
                 number = review.get('question_number')
-                if isinstance(number, int) and number > 0 and feedback_action is None:
-                    feedback_action = {'title': 'Turn your interview feedback into practice',
+                if not isinstance(number, int) or number < 1:
+                    continue
+                link = {'title': 'Turn your interview feedback into practice',
                         'description': (review.get('gaps') or ['Review your answer, then try it again.'])[0],
                         'to': f'/interview?session={session["id"]}#question-{number}', 'label': 'Review and retry', 'reason': 'Based on your saved interview feedback'}
+                feedback_action = feedback_action or link
+                if review.get('score', 100) < 70:
+                    weak_answer = weak_answer or link
     public_interviews = []
     for session in interviews:
         transcript = session.get('transcript') or []
@@ -242,5 +247,5 @@ def dashboard_journey(db, user, resume, plan, interviews, default_action):
         activity = [{'kind': a['kind'], 'occurred_at': a['occurred_at']} for a in activity if a['kind'] != 'page_view']
     except Exception:
         activity = None  # An analytics outage must not block access to saved work.
-    return {'practice': practice, 'in_core_pilot': enrolled, 'core_learning': learning, 'recent_activity': activity, 'settings': settings, 'target_role': goal, 'continue_work': work[:4], 'next_action': action,
+    return {'practice': practice, 'in_core_pilot': enrolled, 'core_learning': learning, 'recent_activity': activity, 'settings': settings, 'target_role': goal, 'weak_answer': weak_answer, 'continue_work': work[:4], 'next_action': action,
             'interviews': public_interviews, 'communication': [{k: r.get(k) for k in ('id', 'created_at', 'topic', 'status')} for r in communication]}

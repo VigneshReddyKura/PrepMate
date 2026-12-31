@@ -487,3 +487,11 @@ progress::-webkit-progress-value{background:currentColor;border-radius:99px}
 progress::-moz-progress-bar{background:currentColor;border-radius:99px}
 progress.on-dark{background:#ffffff33;color:#5eead4}
 progress.on-dark::-webkit-progress-bar{background:#ffffff33}
+/* Daily loop */
+.pm .today ol{list-style:none;margin:0;padding:0}
+.pm .today li+li .task{border-top:1px solid #ebefec}
+.pm .today .step-label{margin:0 0 2px;font-size:12px;font-weight:700;color:var(--green)}
+.pm .today .task strong{display:block}
+.pm .today .waiting{color:var(--soft)}
+.pm .extras-list{border-top:1px solid #ebefec;padding:14px 0}
+.pm .extras-list summary{cursor:pointer;font-size:14px;font-weight:650;color:var(--green)}

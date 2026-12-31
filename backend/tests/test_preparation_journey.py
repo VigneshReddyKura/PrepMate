@@ -70,6 +70,15 @@ class JourneyTests(unittest.TestCase):
         self.db.rows['interview_sessions'][0]['feedback']['reviews'][0]['retries'] = [{'status': 'completed'}]
         self.assertNotIn('#question', self.summary()['next_action']['to'])
 
+    def test_weak_answer_needs_a_low_score_but_not_a_resume(self):
+        reviews = [{'question_number': 1, 'score': 85, 'gaps': [], 'practice_task': {}, 'retries': []},
+                   {'question_number': 2, 'score': 69, 'gaps': ['Add a result'], 'practice_task': {}, 'retries': []}]
+        fixture.MilestoneTests.seed_interview(self, completed=True, feedback={'score': 77, 'reviews': reviews})
+        self.assertTrue(self.summary()['weak_answer']['to'].endswith(fixture.SESSION + '#question-2'))
+        saved = self.db.rows['interview_sessions'][0]['feedback']['reviews']
+        saved[1]['retries'] = [{'status': 'completed'}]
+        self.assertIsNone(self.summary()['weak_answer'])
+
     def test_drafts_are_linked_without_returning_private_draft_content(self):
         self.db.rows['resume_builders'] = [{'id': fixture.PLAN, 'user_id': fixture.USER, 'updated_at': '2026-10-24', 'document': {'content': {'title': 'My draft', 'notes': 'Private text'}}}]
         result = self.summary()
