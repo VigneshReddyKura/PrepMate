@@ -63,7 +63,7 @@ export function preparationPlan(data,now,draft=null){
   // visible even if actual work exceeded the student's chosen target.
   const credit=[]
   if(quizzes.length)credit.push({kind:'quiz',title:'Core practice',cost:quizzes.reduce((n,q)=>n+q.count,0),to:'/core?tab=history',reason:quizzes.length+' saved sets'})
-  if(mocks.length)credit.push({kind:'mock',title:'Timed mock',cost:mocks.length*10,to:'/core?tab=mocks',reason:'Saved mock results'})
+  if(mocks.length)credit.push({kind:'mock',title:'Timed mock',cost:mocks.reduce((n,m)=>n+(m.minutes??10),0),to:'/core?tab=mocks',reason:'Saved mock results'})
   if(labs.length)credit.push({kind:'lab',title:'Coding practice',cost:labs.length*10,to:'/core?tab=paths',reason:labs.length+' new exercises passed'})
   const destinations={resume_saved:'/resume',job_saved:'/jobs',task_completed:'/roadmap',answer_retried:'/progress',interview_completed:'/interview',communication_completed:'/communication'}
   for(const kind of recent){

@@ -59,7 +59,21 @@ function Queue({ids,learning,bank,topics,start,upcoming=false}){
   </details>
 }
 
-export default function LearningPlan({learning,bank,topics,start,resume,refresh,refreshing}){
+function TopicGrid({rows,topics,start}){
+  return <div className="grid gap-3 sm:grid-cols-2">
+    {rows.map(row=><article key={row.topic} className="rounded-xl border border-stone-200 p-4 flex flex-col gap-2">
+      <div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{topics[row.topic]}</h3>
+        <strong className="text-teal-800">{row.mastery===null?'—':row.mastery+'%'}</strong></div>
+      <progress aria-label={topics[row.topic]+' mastery'} value={row.mastery??0} max="100" className="w-full h-2 accent-teal-700"/>
+      <p className="text-xs text-gray-600">{row.seen}/{row.total} seen · {row.accuracy!=null && row.accuracy+'% accuracy · '} {row.retained} retained · {row.due} due</p>
+      <p>Suggested level · {row.level}</p>
+      {start && !!row.practice.length && <button className="text-left mt-auto pt-2 text-indigo-700 font-semibold" aria-label={'Practise '+topics[row.topic]} onClick={()=>start(row.practice)}>Practise {countLabel(row.practice.length)} →</button>}
+      {!row.practice.length && <p className="text-teal-800">Caught up</p>}
+    </article>)}
+  </div>
+}
+
+export default function LearningPlan({learning,bank,topics,areas,start,resume,refresh,refreshing}){
   const {repeated,due,upcoming}=learning
   return <>
     {start?<Recommendation {...{learning,bank,topics,start}}/>:
@@ -86,17 +100,14 @@ export default function LearningPlan({learning,bank,topics,start,resume,refresh,
         <p className="mt-2">Review gaps grow from 1 to 3, 7, 14, 30 and 60 days. Retained means you answered correctly on at least one scheduled review.</p>
         <p className="mt-2">Get three different questions right at each level to move up. Two outstanding misses lower the suggested level by one. When that level runs out, nearby levels fill your set. These are practice estimates, not test grades.</p>
       </details>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {learning.topics.map(row=><article key={row.topic} className="rounded-xl border border-stone-200 p-4 flex flex-col gap-2">
-          <div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{topics[row.topic]}</h3>
-            <strong className="text-teal-800">{row.mastery===null?'—':row.mastery+'%'}</strong></div>
-          <progress aria-label={topics[row.topic]+' mastery'} value={row.mastery??0} max="100" className="w-full h-2 accent-teal-700"/>
-          <p className="text-xs text-gray-600">{row.seen}/{row.total} seen · {row.accuracy!=null && row.accuracy+'% accuracy · '} {row.retained} retained · {row.due} due</p>
-          <p>Suggested level · {row.level}</p>
-          {start && !!row.practice.length && <button className="text-left mt-auto pt-2 text-indigo-700 font-semibold" aria-label={'Practise '+topics[row.topic]} onClick={()=>start(row.practice)}>Practise {countLabel(row.practice.length)} →</button>}
-          {!row.practice.length && <p className="text-teal-800">Caught up</p>}
-        </article>)}
-      </div>
+      {areas ? [...new Set(Object.values(areas))].map(area=>{
+        const rows=learning.topics.filter(row=>areas[row.topic]===area)
+        const seen=rows.reduce((n,row)=>n+row.seen,0)
+        return <details key={area} open={!!seen}>
+          <summary className="cursor-pointer py-2 font-semibold">{area} · {seen}/{rows.reduce((n,row)=>n+row.total,0)} seen</summary>
+          <TopicGrid {...{rows,topics,start}}/>
+        </details>
+      }) : <TopicGrid rows={learning.topics} {...{topics,start}}/>}
     </section>
   </>
 }

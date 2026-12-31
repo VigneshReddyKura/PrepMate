@@ -59,6 +59,7 @@ def register_preparation_settings(app, db, current_user, operation_error):
         settings.pop('lab_completions', None)
         settings.pop('mock_active', None)
         settings.pop('mock_history', None)
+        settings.pop('mock_review', None)
         settings.pop('core_pilot', None)
         settings.pop('pilot_control', None)
         return {'success': True, 'settings': settings}
@@ -75,7 +76,7 @@ def register_preparation_settings(app, db, current_user, operation_error):
                     settings[key] = current[key]
             if settings['pilot']:
                 settings['pilot_since'] = current.get('pilot_since') or datetime.now(timezone.utc).isoformat()
-            for key in ('research', 'college', 'college_since', 'core_history', 'core_checkpoint', 'core_path', 'core_passed', 'lab_completions', 'mock_active', 'mock_history', 'core_pilot', 'pilot_control'):
+            for key in ('research', 'college', 'college_since', 'core_history', 'core_checkpoint', 'core_path', 'core_passed', 'lab_completions', 'mock_active', 'mock_history', 'mock_review', 'core_pilot', 'pilot_control'):
                 if key in current:
                     settings[key] = current[key]
             result = write_settings(db, user, current, settings, request.expected_version)
@@ -86,6 +87,7 @@ def register_preparation_settings(app, db, current_user, operation_error):
             result['settings'].pop('lab_completions', None)
             result['settings'].pop('mock_active', None)
             result['settings'].pop('mock_history', None)
+            result['settings'].pop('mock_review', None)
             result['settings'].pop('core_pilot', None)
             result['settings'].pop('pilot_control', None)
             return result
@@ -143,7 +145,7 @@ def practice_snapshot(settings, learning, now):
         history=[dict(id=q['id'],completed_at=q['completed_at'],count=len(q['questions']),correct=q.get('correct'))
                  for q in settings.get('core_history', [])],
         active=dict(track=active['track'],deadline=active['deadline']) if active else None,
-        mocks=[dict(track=m['track'],completed=m['completed'],answered=m['answered'])
+        mocks=[dict(track=m['track'],completed=m['completed'],answered=m['answered'],minutes=max(1,round(m['elapsed']/60)))
                for m in settings.get('mock_history', [])])
 
 
@@ -161,6 +163,7 @@ def dashboard_journey(db, user, resume, plan, interviews, default_action):
     settings.pop('lab_completions', None)
     settings.pop('mock_active', None)
     settings.pop('mock_history', None)
+    settings.pop('mock_review', None)
     settings.pop('core_pilot', None)
     settings.pop('pilot_control', None)
     goal = settings['target_role'] or ((plan or {}).get('roadmap_data') or {}).get('target_role') or (resume or {}).get('parsed_data', {}).get('target_role') or ''

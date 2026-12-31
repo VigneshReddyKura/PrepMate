@@ -1,5 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import Brand,{Icon} from './Brand'
+import {Context} from './Prompt'
+import {ask} from '../prompt'
 
 function Clock(){
   const [seconds,setSeconds]=useState(0)
@@ -63,7 +65,8 @@ export default function Quiz({draft,bank,topics,save,submit,busy,pause,localErro
             <button id="flag" aria-pressed={flagged} disabled={busy} onClick={()=>save({...draft,marked:flagged?marked.filter(q=>q!==current.id):[...marked,current.id]})}>
               <Icon name="Bookmark" size={18}/>{flagged?'Marked':'Mark for review'}</button></div>
           <div className="mobile qmeter">{questions.map((q,i)=><i key={q} className={index===i?'current':choices[i]!==null?'filled':''}/>)}</div>
-          <h1 tabIndex={-1} ref={title} id="prompt">{current.prompt}</h1>
+          <Context question={current} id="prompt-context"/>
+          <h1 tabIndex={-1} ref={title} id="prompt" className="whitespace-pre-wrap" aria-describedby={ask(current)===current.prompt?undefined:'prompt-context'}>{ask(current)}</h1>
           {current.id==='SQL-5' && <div className="snippet">
             <div className="flex between"><span className="flex"><i/><i/><i/></span>SQL</div>
             <pre><span>1</span>  <b>SELECT</b> <em>COUNT</em>(score){'\n'}<span>2</span>  <b>FROM</b> results;</pre>

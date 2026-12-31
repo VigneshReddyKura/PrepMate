@@ -153,6 +153,7 @@ def parse_json_response(response, schema):
 
 from fastapi import FastAPI, Header, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 import io
@@ -249,6 +250,8 @@ def extract_resume_text(file):
 async def pilot_request_context(request, call_next):
     return await pilot.middleware(request, call_next, get_current_user_id)
 
+# The question bank is large but compresses well.
+app.add_middleware(GZipMiddleware, minimum_size=2000)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[origin.strip() for origin in os.environ.get('CORS_ALLOWED_ORIGINS',

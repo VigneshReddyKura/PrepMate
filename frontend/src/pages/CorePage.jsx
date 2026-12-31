@@ -1,5 +1,6 @@
 import QuestionReview from '../components/QuestionReview'
 import Quiz from '../components/Quiz'
+import Prompt from '../components/Prompt'
 import { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import TimedMocks from '../components/TimedMocks'
@@ -41,7 +42,7 @@ function Study({question,topic}) {
   }
   return <article className={card}>
     <p className="text-xs font-medium text-teal-800">{topic} · {question.concept} · {question.difficulty}</p>
-    <h3 className="font-semibold text-base">{question.prompt}</h3>
+    <Prompt question={question}/>
     <ol className="list-[upper-alpha] pl-6 text-gray-700 space-y-1">{question.options.map(value=><li key={value}>{value}</li>)}</ol>
     <button disabled={busy} className="text-indigo-700 font-semibold underline" onClick={reveal}>{busy?'Loading…':answer?'Hide answer':'Show answer'}</button>
     {error && <p role="alert">{error}</p>}
@@ -86,7 +87,7 @@ function Review({row,bank,topics,start,close,reserved,learning,open,tab}){
       const correct=row.choices[i]===row.solutions[i].answer
       return <article key={key} className={card}>
         <p className={'font-semibold '+(correct?'text-teal-800':'text-amber-800')}>{correct?'Correct':'Review'} · {topics[question.topic]} · {question.concept}</p>
-        <h3 className="font-semibold text-base">{i+1}. {question.prompt}</h3>
+        <Prompt question={question} number={i+1}/>
         <Reference question={question} solution={row.solutions[i]} choice={row.choices[i]}/>
         {learning?.items[key] && <p className="text-xs text-gray-600">Current review schedule · {learning.due.includes(key)?'Due now':formatSavedDateTime(learning.items[key].due)}</p>}
       </article>
@@ -222,11 +223,11 @@ function Workspace({data}){
       <div role="group" aria-label="Core tools" className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1 rounded-xl bg-white p-1 border border-stone-200">
         {available.map(label=><button key={label} disabled={busy||refreshing} aria-pressed={label===tab} onClick={()=>{setTab(label);setDiscard(false);setError('')}} className={'px-3 py-2 rounded-lg font-semibold '+(label===tab?'bg-teal-900 text-white':'text-gray-700 hover:bg-gray-200')}>{label}</button>)}
       </div>
-      {tab==='Timed mocks' && data.mocks && <TimedMocks preferred={params.get('track')} {...{topics,bank,busy,setBusy,setMockActive}} start={draft?null:start}/>}
+      {tab==='Timed mocks' && data.mocks && <TimedMocks preferred={params.get('track')} {...{topics,bank,busy,setBusy,setMockActive,refresh}} start={draft?null:start}/>}
       {mockActive && tab!=='Timed mocks' && <button disabled={busy} className={secondary} onClick={()=>setTab('Timed mocks')}>Resume timed mock or view result</button>}
       {tab==='Career paths' && curriculum && <CareerPaths initialLab={params.get('lab')} {...{curriculum,learning,topics,bank,drafts,setDrafts,busy,setBusy}}
         update={setCurriculum} start={draft?null:start}/>}
-      {tab==='Learning plan' && learning && <LearningPlan {...{learning,bank,topics,refresh,refreshing}} start={draft?null:start} resume={()=>{setPlaying(true);jump()}}/>}
+      {tab==='Learning plan' && learning && <LearningPlan areas={data.areas} {...{learning,bank,topics,refresh,refreshing}} start={draft?null:start} resume={()=>{setPlaying(true);jump()}}/>}
       {tab==='Practice' && learning && !draft && !topic && <Recommendation {...{learning,bank,topics,start,open}}/>}
       {tab==='Practice' && (draft ?
         <section className={card}>
@@ -255,7 +256,9 @@ function Workspace({data}){
         <div className="grid sm:grid-cols-2 gap-3">
           <label className="min-w-0 font-medium">Topic<select className={field} value={topic} onChange={e=>{setTopic(e.target.value);setVisible(10)}}>
             <option value="">All topics</option>
-            {Object.entries(topics).map(([key,name])=><option value={key} key={key}>{name}</option>)}
+            {data.areas ? [...new Set(Object.values(data.areas))].map(area=><optgroup key={area} label={area}>
+              {Object.entries(topics).filter(([key])=>data.areas[key]===area).map(([key,name])=><option value={key} key={key}>{name}</option>)}
+            </optgroup>) : Object.entries(topics).map(([key,name])=><option value={key} key={key}>{name}</option>)}
           </select></label>
           <label className="min-w-0 font-medium">Difficulty<select className={field} value={difficulty} onChange={e=>{setDifficulty(e.target.value);setVisible(10)}}>
             <option value="">All levels</option>

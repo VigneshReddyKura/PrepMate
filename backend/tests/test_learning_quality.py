@@ -22,7 +22,7 @@ class LearningQuality(TestCase):
 
     def test_option_feedback_is_complete_and_private_until_review(self):
         topics=set(TRACKS['general'][1])|{'verbal','complexity','dbms','percent'}
-        self.assertEqual(len(PUBLIC),240)
+        self.assertEqual(len(PUBLIC),len(BANK))
         for row in PUBLIC:
             self.assertEqual(set(row),{'id','concept','prompt','options','topic','difficulty'})
             if row['topic'] not in topics:

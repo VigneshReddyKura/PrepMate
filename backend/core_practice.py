@@ -9,7 +9,7 @@ from typing import Annotated
 from core_pilot import record as record_pilot
 from placement_mocks import register_mocks, catalog as mock_catalog
 from coding_lab import PATHS, Solution, assess, curriculum
-from adaptive_learning import BANK, TOPICS, plan, replay
+from adaptive_learning import AREAS, BANK, TOPICS, plan, replay
 from preparation_journey import read_settings, write_settings
 
 VERSION = 1
@@ -66,6 +66,8 @@ def save_attempt(db, user, attempt):
         record_pilot(data,'quizzes',datetime.fromisoformat(record['completed_at']))
         all_rows = [record, *history]
         data['core_history'] = all_rows[:HISTORY_LIMIT]
+        if data.get('mock_review'):
+            data['mock_review'] = {k: v for k, v in data['mock_review'].items() if k not in payload['questions']}
         if len(all_rows) > HISTORY_LIMIT:
             data['core_checkpoint'] = replay(current.get('core_checkpoint', {}), all_rows[HISTORY_LIMIT:])
         try:
@@ -121,7 +123,7 @@ def register_core(app, db, current_user):
         settings = read_settings(db, current_user(authorization))
         history = settings.get('core_history', [])
         return {'success': True, 'version': VERSION, 'questions': PUBLIC, 'mocks': mock_catalog(settings), 'curriculum': curriculum(settings), 'learning': plan(settings),
-                'topics': {key: value['label'] for key, value in TOPICS.items()},
+                'topics': {key: value['label'] for key, value in TOPICS.items()}, 'areas': AREAS,
                 'history': [summary(row) for row in history], 'limit': HISTORY_LIMIT}
 
     @app.get('/core/learning')

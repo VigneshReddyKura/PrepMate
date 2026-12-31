@@ -11,6 +11,25 @@ expansion = json.loads(Path(__file__).with_name('core_expansion.json').read_text
 if TOPICS.keys() & expansion.keys():
     raise ValueError('Expansion cannot replace an existing topic')
 TOPICS.update(expansion)
+# Built and checked by question_source/build.py. Never edit the JSON by hand.
+company = json.loads(Path(__file__).with_name('core_company.json').read_text(encoding='utf8'))
+if TOPICS.keys() & company.keys():
+    raise ValueError('Company topics cannot replace an existing topic')
+TOPICS.update(company)
+QUANTITATIVE = {'aptitude', 'rates', 'charts', 'percent', 'counting', 'sets'}
+AREAS = {key: data.get('area') or ('Quantitative' if key in QUANTITATIVE else 'Logical reasoning' if key == 'reason' else
+                                   'Verbal ability' if key == 'verbal' else 'Technical') for key, data in TOPICS.items()}
+
+
+def spread():
+    """Topic order with the four areas evenly mixed, so a daily set is never all one subject."""
+    areas = {}
+    for key in TOPICS:
+        areas.setdefault(AREAS[key], []).append(key)
+    return [key for _, key in sorted(((i+.5)/len(keys), key) for keys in areas.values() for i, key in enumerate(keys))]
+
+
+MIXED = spread()
 BANK = {q['id']: dict(q, topic=topic) for topic, data in TOPICS.items() for q in data['items']}
 for key, reasons in json.loads(Path(__file__).with_name('core_general_reasons.json').read_text(encoding='utf8')).items():
     BANK[key]['reasons'] = reasons
@@ -75,11 +94,15 @@ def topic_data(topic, state, due):
 def plan(settings, now=None):
     now = now or datetime.now(timezone.utc)
     state = replay(settings.get('core_checkpoint', {}), settings.get('core_history', []))
+    # Wrong answers in a company mock stay due until they are practised again.
+    for key, when in settings.get('mock_review', {}).items():
+        previous = state.get(key, {})
+        state[key] = dict(stage=0, due=when, attempts=previous.get('attempts', 0)+1, misses=previous.get('misses', 0)+1)
     ordered = sorted(state, key=lambda k: (stamp(state[k]['due']), k))
     due = [k for k in ordered if stamp(state[k]['due']) <= now]
     future = ordered[len(due):]
     # Keep older due items moving, even if a student repeatedly misses one question.
-    topics = [topic_data(t, state, due) for t in TOPICS]
+    topics = [topic_data(t, state, due) for t in MIXED]
     day = now.date().toordinal()
     topics = topics[day % len(topics):] + topics[:day % len(topics)]
     topics.sort(key=lambda row: (-row['missed'], row['seen'], row['mastery'] or 0))

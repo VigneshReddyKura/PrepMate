@@ -21,10 +21,12 @@ class CoreTests(unittest.TestCase):
         return self.client.post(self.path, headers=AUTH, json={**self.payload, **changes})
 
     def test_catalog_quality_and_grading_all_answers(self):
-        self.assertEqual(len(TOPICS), 24)
-        self.assertEqual(len(BANK), 240)
+        original = {key: topic for key, topic in TOPICS.items() if 'area' not in topic}
+        self.assertEqual(len(original), 24)
+        self.assertEqual(sum(len(topic['items']) for topic in original.values()), 240)
+        self.assertGreaterEqual(len(BANK), 1000)
         self.assertEqual(len({q['prompt'] for q in BANK.values()}), len(BANK))
-        for topic in TOPICS.values():
+        for topic in original.values():
             self.assertEqual(Counter(row['difficulty'] for row in topic['items']),
                              {'Foundation':4, 'Intermediate':4, 'Challenge':2})
         for key, q in BANK.items():
@@ -39,8 +41,9 @@ class CoreTests(unittest.TestCase):
             with self.assertRaises(HTTPException):
                 main.provider_request('offline', '', {})
             catalog = self.client.get('/core', headers=AUTH).json()
-            self.assertEqual(len(catalog['questions']), 240)
-            self.assertFalse(any({'answer','explanation','reasons'} & q.keys() for q in catalog['questions']))
+            self.assertEqual(len(catalog['questions']), len(BANK))
+            self.assertEqual(catalog['areas'].keys(), catalog['topics'].keys())
+            self.assertFalse(any({'answer','explanation','reasons','group'} & q.keys() for q in catalog['questions']))
             self.assertEqual(self.submit().json()['result']['correct'], 5)
             key = self.keys[0]
             ref = self.client.get('/core/reference/'+key, headers=AUTH).json()

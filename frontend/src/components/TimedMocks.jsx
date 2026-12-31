@@ -1,5 +1,8 @@
 import QuestionReview from './QuestionReview'
 import {Answers} from './Quiz'
+import Prompt,{Context} from './Prompt'
+import {ask} from '../prompt'
+import {CompanyPicker,CompanyReport,CompanySession} from './CompanyMock'
 import {useEffect, useState} from 'react'
 import {requestJSON} from '../api'
 import {formatSavedDateTime} from '../dates'
@@ -44,7 +47,7 @@ function Report({row, mocks, bank, topics, start, close}){
     {row.questions.map((key,i)=>{
       const q=bank[key], choice=row.choices[i], solution=row.solutions[i]
       return <article className={card} key={key}>
-        <p className="font-semibold">{i+1}. {q.prompt}</p>
+        <Prompt question={q} number={i+1} as="p" className="font-semibold"/>
         <p>{choice===null?'Skipped':(choice===solution.answer?'Correct':'Incorrect')+' · Your choice · '+q.options[choice]}</p>
         <p className="text-teal-900 font-semibold">Answer · {q.options[solution.answer]}</p>
         <p>{solution.explanation}</p>
@@ -84,8 +87,9 @@ function Session({active, bank, name, busy, send, error, until}){
     </div>
     <p role="status">{busy?'Saving…':count+' of 10 answers saved'} · {left?'The clock continues if you leave.':'Time expired.'}</p>
     {!left ? <button className={primary} disabled={busy} onClick={finish}>Get final result</button> : <>
+      <Context question={q}/>
       <fieldset disabled={busy} className="min-w-0 space-y-2">
-        <legend className="text-base font-semibold mb-3">{q.prompt}</legend>
+        <legend className="text-base font-semibold mb-3 whitespace-pre-wrap">{ask(q)}</legend>
         <div className="pm"><Answers question={q} name="mock" value={selected} busy={busy} choose={i=>{
             setConfirm(false)
             setPending(i)
@@ -107,22 +111,24 @@ function Session({active, bank, name, busy, send, error, until}){
   </section>
 }
 
-export default function TimedMocks({preferred,bank,topics,start,busy,setBusy,setMockActive}){
+export default function TimedMocks({preferred,bank,topics,start,busy,setBusy,setMockActive,refresh}){
   const [mocks,setMocks]=useState(null)
-  const [until,setUntil]=useState(0)
+  // Difference between this device's clock and the server's.
+  const [skew,setSkew]=useState(0)
   const [track,setTrack]=useState('general')
   const [report,setReport]=useState(null)
   const [error,setError]=useState('')
   const [retry,setRetry]=useState(0)
+  const [notice,setNotice]=useState('')
 
   useEffect(()=>{
     let live=true
     requestJSON('/core/mocks').then(({mocks:m})=>{
       if(!live)return
-      setTrack(m.active?.track||(Object.hasOwn(m.tracks,preferred)?preferred:null)||m.history[0]?.track||'general')
+      setTrack([m.active?.track,preferred,...m.history.map(r=>r.track)].find(key=>Object.hasOwn(m.tracks,key))||'general')
       setMockActive(m.active)
       setMocks(m)
-      if(m.active)setUntil(Date.now()+Date.parse(m.active.deadline)-Date.parse(m.now))
+      setSkew(Date.now()-Date.parse(m.now))
     }).catch(e=>{if(live)setError(e.message)})
     return ()=>{live=false}
   },[retry,setMockActive,preferred])
@@ -131,19 +137,21 @@ export default function TimedMocks({preferred,bank,topics,start,busy,setBusy,set
     if(busy)return
     setBusy(true)
     setError('')
+    setNotice('')
     try{
-      const {mocks:m,result}=await requestJSON('/core/mocks'+path,options)
+      const {mocks:m,result,late}=await requestJSON('/core/mocks'+path,options)
+      if(late)setNotice('That section had already closed, so the last answer was not saved.')
       setMocks(m)
       setMockActive(m.active)
-      if(m.active){
-        setUntil(Date.now()+Date.parse(m.active.deadline)-Date.parse(m.now))
-        setTrack(m.active.track)
-      }
+      setSkew(Date.now()-Date.parse(m.now))
+      if(m.active&&Object.hasOwn(m.tracks,m.active.track))setTrack(m.active.track)
       if(result){
         setReport(result)
-        setTrack(result.track)
+        // Wrong answers in a company mock change what is due.
+        if(result.sections&&options)refresh?.()
+        if(Object.hasOwn(m.tracks,result.track))setTrack(result.track)
       }
-      if(result||path.startsWith('/start'))document.getElementById('core-title')?.focus()
+      if(result||path.startsWith('/start')||path.includes('/sections/'))document.getElementById('core-title')?.focus()
     }catch(e){setError(e.message)}
     finally{setBusy(false)}
   }
@@ -153,11 +161,15 @@ export default function TimedMocks({preferred,bank,topics,start,busy,setBusy,set
   const list=current.topics.map(key=>topics[key])
   return <>
     {error && <p role="alert" className="text-red-800">{error} Check the saved answers before continuing. Reload to sync.</p>}
-    {report?<Report {...{mocks,bank,topics,start}} row={report} close={()=>setReport(null)}/>:
-      mocks.active?<Session key={mocks.active.id} active={mocks.active} name={mocks.tracks[mocks.active.track].name} {...{bank,busy,error,send,until}}/>:
+    {notice && <p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-950">{notice}</p>}
+    {report?.sections?<CompanyReport key={report.id} {...{mocks,bank,topics,start}} row={report} close={()=>setReport(null)}/>:
+      report?<Report {...{mocks,bank,topics,start}} row={report} close={()=>setReport(null)}/>:
+      mocks.active?.sections?<CompanySession key={mocks.active.id+mocks.active.current} active={mocks.active} name={mocks.companies[mocks.active.track].name} {...{bank,busy,error,send,skew}}/>:
+      mocks.active?<Session key={mocks.active.id} active={mocks.active} name={mocks.tracks[mocks.active.track].name} {...{bank,busy,error,send}} until={Date.parse(mocks.active.deadline)+skew}/>:
       <>
+        {mocks.companies && <CompanyPicker {...{mocks,busy,send,preferred}}/>}
         <section className="rounded-2xl bg-teal-950 text-white space-y-4 p-5 sm:p-6">
-          <h2 className="text-xl font-semibold">Timed placement mocks</h2>
+          <h2 className="text-xl font-semibold">{mocks.companies?'Quick 10-minute mixes':'Timed placement mocks'}</h2>
           <label className="block">Practice track
             <select className="block mt-2 p-3 rounded-xl bg-white text-teal-950 text-base w-full" disabled={busy} value={track} onChange={e=>setTrack(e.target.value)}>
               {Object.entries(mocks.tracks).map(([key,t])=><option value={key} key={key}>{t.name}</option>)}
