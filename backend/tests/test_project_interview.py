@@ -27,6 +27,11 @@ class Claims(unittest.TestCase):
                      'The login is secure as far as I tested: a wrong token and an expired token were both refused.', ''):
             self.assertEqual(self.kinds(text), [], text)
 
+    def test_people_and_features_are_not_technology_choices(self):
+        for text in ('I built it with my friend over two weeks.', 'I built a portal with login and reports.'):
+            self.assertNotIn('choice', self.kinds(text), text)
+        self.assertEqual(claims('I built the site with Django.')[0]['words'], 'built the site with Django')
+
     def test_our_team_with_own_part_named_is_fine(self):
         self.assertNotIn('role', self.kinds('Our team of four made the app. I wrote the payment page and its error messages myself.'))
 

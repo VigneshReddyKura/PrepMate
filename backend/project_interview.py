@@ -19,7 +19,7 @@ RULES = (
     ('quality', re.compile(r'\b(robust|secure|reliable|efficient|user[- ]friendly|seamless\w*|easy to use|high[- ]quality|fully functional|best|powerful)\b', re.I),
      'What makes it so? Name the check or test that showed it.'),
 )
-CHOICE = re.compile(r'\b(used|chose|picked|selected|went with|decided on|built\b[^.]{0,60}?\b(with|using))\b', re.I)
+CHOICE = re.compile(r'\b(used|chose|picked|selected|went with|decided on|built (it )?(with|in|using)(?! (my|our|a|an|the|two|three|four|friends|help)\b)|built\b[^.]{0,60}?\b(with|using) (?-i:[A-Z])\w*)\b', re.I)
 
 
 def sentences(text):

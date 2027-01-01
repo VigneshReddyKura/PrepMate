@@ -146,7 +146,8 @@ def register_core(app, db, current_user):
         if track not in company_mocks.COMPANIES:
             raise HTTPException(404, 'Unknown company style.')
         return {'success': True, 'readiness': readiness(settings, track, datetime.now(timezone.utc)),
-                'companies': {key: c['name'] for key, c in company_mocks.COMPANIES.items()}}
+                'companies': {key: c['name'] for key, c in company_mocks.COMPANIES.items()},
+                'topics': {key: t['label'] for key, t in TOPICS.items()}}
 
     @app.get('/core/learning')
     def learning(authorization: str = Header(None)):
