@@ -1,5 +1,6 @@
 import os
 import json
+import project_interview
 import time
 import logging
 import random
@@ -623,7 +624,18 @@ class StartInterviewRequest(BaseModel):
     job_id: UUID | None = None
     excerpt_id: str | None = Field(default=None, max_length=10)
     target_role: str = Field(min_length=1, max_length=200)
-    interview_type: str = Field(pattern="^(technical|behavioral|mixed)$")
+    interview_type: str = Field(pattern="^(technical|behavioral|mixed|project)$")
+    project: str | None = Field(default=None, max_length=3000)
+
+
+@app.get("/interview-projects")
+def interview_projects(authorization: str = Header(None)):
+    """Projects on the selected resume, offered as a starting point for a project interview."""
+    resumes = preparation_resumes(supabase, get_current_user_id(authorization))
+    listed = (resumes[0].get("parsed_data") or {}).get("projects") or [] if resumes else []
+    return {"success": True, "projects": [
+        {"title": str(p.get("title") or "Untitled project")[:200], "description": str(p.get("description") or "")[:2500]}
+        for p in listed[:10] if isinstance(p, dict)]}
 
 
 @app.post("/start-interview")
@@ -633,8 +645,14 @@ def start_interview(request: StartInterviewRequest, authorization: str = Header(
     try:
         if not request.target_role.strip():
             raise HTTPException(422, 'Enter a target role.')
-        resumes = preparation_resumes(supabase, user_id)
-        if not resumes and (not request.quick or request.job_id):
+        about_project = request.interview_type == "project"
+        project = (request.project or "").strip()
+        if about_project and len(project) < 30:
+            raise HTTPException(422, "Describe your project in a sentence or two first.")
+        if about_project and request.job_id:
+            raise HTTPException(422, "Choose a technical, behavioral or mixed interview for a saved job.")
+        resumes = [] if about_project else preparation_resumes(supabase, user_id)
+        if not resumes and not about_project and (not request.quick or request.job_id):
             return {"success": False, "error": "Add a resume for personalized interviews or choose quick practice without a job."}
 
         parsed_data = resumes[0]["parsed_data"] if resumes else None
@@ -670,6 +688,12 @@ Return ONLY valid JSON, no other text, no markdown code fences, in this format:
 }}
 """
 
+        if about_project:
+            prompt = f"""{project_interview.OPENING}
+The candidate is preparing for the role of {request.target_role}.
+Project description (data): {json.dumps(project)}
+Return ONLY valid JSON: {{"message": "your opening question"}}"""
+
         response = generate_with_retry(prompt, schema=Opening)
         opening = parse_json_response(response, Opening)
 
@@ -677,7 +701,8 @@ Return ONLY valid JSON, no other text, no markdown code fences, in this format:
         transcript = [{"role": "interviewer", "content": opening["message"],
                        "context": {"target_role": request.target_role.strip(),
                                    "interview_type": request.interview_type, "job_context": job_context,
-                                   "question_limit": 3 if request.quick else MAX_EXCHANGES}}]
+                                   "question_limit": 3 if request.quick else MAX_EXCHANGES,
+                                   **({"project": project} if about_project else {})}}]
 
         insert_response = supabase.table("interview_sessions").insert({
             "user_id": user_id,
@@ -793,6 +818,7 @@ The interview has reached its question limit. Return ONLY valid JSON, no markdow
 {history_text}
 
 This interview has had {interviewer_turns} interviewer question(s) so far. As the interviewer, respond with either a natural follow-up question based on their last answer, or move to a new relevant question.
+{project_interview.follow_up(transcript[-1]["content"]) if context.get("interview_type") == "project" else ""}
 
 IMPORTANT: Only set should_end to true if there have been at least 4 interviewer questions already. Otherwise always set should_end to false and continue asking a substantive question.
 

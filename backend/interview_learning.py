@@ -5,6 +5,7 @@ import re
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from pilot import PilotControl
+import project_interview
 from typing import Annotated
 from uuid import UUID
 
@@ -83,7 +84,11 @@ def actual_quote(answer, quote):
     raise ValueError('Evidence is not in this answer')
 
 
-def grounded_review(review, pair):
+def about_project(session):
+    return session['transcript'][0].get('context', {}).get('interview_type') == 'project'
+
+
+def grounded_review(review, pair, project=False):
     result = copy.deepcopy(review)
     if result['question_number'] != pair['question_number']:
         raise ValueError('Wrong question number')
@@ -91,13 +96,17 @@ def grounded_review(review, pair):
     result.update(pair)
     result['score'] = sum(result['rubric'][key] for key in ('relevance', 'reasoning', 'examples', 'structure'))
     result['rubric_version'] = RUBRIC_VERSION
+    if project:
+        result['claims'] = project_interview.claims(pair['answer'])
     return result
 
 
 def assess_interview(session, generate, parse):
     pairs = answer_pairs(session['transcript'])
     context = session['transcript'][0].get('context', {})
+    project = about_project(session)
     prompt = f'''{INSTRUCTIONS}
+{project_interview.ASSESS if project else ''}
 Interview context: {json.dumps(context)}
 Assess EVERY answered question exactly once, in the same order and with the supplied question_number.
 If ended early, say the overall feedback covers only submitted answers. Give actionable overall feedback.
@@ -109,7 +118,7 @@ Return structured JSON matching the supplied schema.'''
             data = parse(response, InterviewAssessment)
             if [r['question_number'] for r in data['reviews']] != [p['question_number'] for p in pairs]:
                 raise ValueError('Reviews must cover every submitted answer exactly once')
-            data['reviews'] = [grounded_review(review, pair) for review, pair in zip(data['reviews'], pairs)]
+            data['reviews'] = [grounded_review(review, pair, project) for review, pair in zip(data['reviews'], pairs)]
             break
         except ValueError:
             if attempt:
@@ -245,12 +254,13 @@ def register_interview_learning(app, db, current_user, generate, parse, operatio
                 attempts = review['retries']
                 attempt = next(r for r in attempts if r['id'] == identifier)
             pair = {'question_number': number, 'question': review['question'], 'answer': attempt['answer']}
-            prompt = f'{INSTRUCTIONS}\nAssess only this question/answer pair (data): {json.dumps(pair)}\nReturn structured JSON matching the supplied schema.'
-            assessment = grounded_review(parse(generate(prompt, schema=AnswerReview), AnswerReview), pair)
+            project = about_project(session)
+            prompt = f'{INSTRUCTIONS}\n{project_interview.ASSESS if project else ""}\nAssess only this question/answer pair (data): {json.dumps(pair)}\nReturn structured JSON matching the supplied schema.'
+            assessment = grounded_review(parse(generate(prompt, schema=AnswerReview), AnswerReview), pair, project)
             previous = next((a['assessment'] for a in reversed(attempts) if a['status'] == 'completed'), review)
             assessment['comparison'] = {'previous_score': previous['score'], 'score_delta': assessment['score'] - previous['score'],
                 'previous_answer': previous['answer'], 'previous_evidence': previous['evidence_quote'],
-                'previous_rubric': previous['rubric']}
+                'previous_rubric': previous['rubric'], **({'previous_claims': previous.get('claims', [])} if project else {})}
             attempt.update(status='completed', assessment=assessment)
             saved = save(session, user, session['feedback'])
             PilotControl(db).event('answer_retried', request.request_id, user, 'interview')

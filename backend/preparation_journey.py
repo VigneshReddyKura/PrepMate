@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 from fastapi import Header, HTTPException
 from pydantic import BaseModel, Field, field_validator, model_validator
 from postgrest.exceptions import APIError
+from mistakes import diagnose, headline
 from adaptive_learning import BANK, TOPICS, overview, plan as learning_plan
 from coding_lab import PATHS, EXTRA, TASKS, selected_path
 
@@ -42,6 +43,11 @@ class Setup(BaseModel):
         return self
 
 
+# Practice state shares this row. It is never sent with the settings form, nor overwritten by it.
+PRACTICE_KEYS = ('core_history', 'core_checkpoint', 'core_path', 'core_passed', 'lab_completions', 'mock_active', 'mock_history',
+                 'mock_review', 'mistake_log', 'code_active', 'code_history', 'core_pilot', 'pilot_control')
+
+
 def read_settings(db, user):
     rows = db.table('preparation_settings').select('*').eq('user_id', user).execute().data
     return {'version': rows[0]['version'], **rows[0]['settings']} if rows else {
@@ -52,16 +58,8 @@ def register_preparation_settings(app, db, current_user, operation_error):
     @app.get('/preparation-settings')
     def get_settings(authorization: str = Header(None)):
         settings = read_settings(db, current_user(authorization))
-        settings.pop('core_history', None)
-        settings.pop('core_checkpoint', None)
-        settings.pop('core_path', None)
-        settings.pop('core_passed', None)
-        settings.pop('lab_completions', None)
-        settings.pop('mock_active', None)
-        settings.pop('mock_history', None)
-        settings.pop('mock_review', None)
-        settings.pop('core_pilot', None)
-        settings.pop('pilot_control', None)
+        for key in PRACTICE_KEYS:
+            settings.pop(key, None)
         return {'success': True, 'settings': settings}
 
     @app.put('/preparation-settings')
@@ -76,20 +74,12 @@ def register_preparation_settings(app, db, current_user, operation_error):
                     settings[key] = current[key]
             if settings['pilot']:
                 settings['pilot_since'] = current.get('pilot_since') or datetime.now(timezone.utc).isoformat()
-            for key in ('research', 'college', 'college_since', 'core_history', 'core_checkpoint', 'core_path', 'core_passed', 'lab_completions', 'mock_active', 'mock_history', 'mock_review', 'core_pilot', 'pilot_control'):
+            for key in ('research', 'college', 'college_since', *PRACTICE_KEYS):
                 if key in current:
                     settings[key] = current[key]
             result = write_settings(db, user, current, settings, request.expected_version)
-            result['settings'].pop('core_history', None)
-            result['settings'].pop('core_checkpoint', None)
-            result['settings'].pop('core_path', None)
-            result['settings'].pop('core_passed', None)
-            result['settings'].pop('lab_completions', None)
-            result['settings'].pop('mock_active', None)
-            result['settings'].pop('mock_history', None)
-            result['settings'].pop('mock_review', None)
-            result['settings'].pop('core_pilot', None)
-            result['settings'].pop('pilot_control', None)
+            for key in PRACTICE_KEYS:
+                result['settings'].pop(key, None)
             return result
         except Exception as error: return operation_error(error)
 
@@ -145,6 +135,7 @@ def practice_snapshot(settings, learning, now):
         history=[dict(id=q['id'],completed_at=q['completed_at'],count=len(q['questions']),correct=q.get('correct'))
                  for q in settings.get('core_history', [])],
         active=dict(track=active['track'],deadline=active['deadline']) if active else None,
+        mistake=headline(diagnose(settings, now)),
         mocks=[dict(track=m['track'],completed=m['completed'],answered=m['answered'],minutes=max(1,round(m['elapsed']/60)))
                for m in settings.get('mock_history', [])])
 
@@ -156,16 +147,8 @@ def dashboard_journey(db, user, resume, plan, interviews, default_action):
     learning = overview(settings, learning=adaptive)
     practice = practice_snapshot(settings, adaptive, now)
     enrolled = bool(settings.get('core_pilot'))
-    settings.pop('core_history', None)
-    settings.pop('core_checkpoint', None)
-    settings.pop('core_path', None)
-    settings.pop('core_passed', None)
-    settings.pop('lab_completions', None)
-    settings.pop('mock_active', None)
-    settings.pop('mock_history', None)
-    settings.pop('mock_review', None)
-    settings.pop('core_pilot', None)
-    settings.pop('pilot_control', None)
+    for key in PRACTICE_KEYS:
+        settings.pop(key, None)
     goal = settings['target_role'] or ((plan or {}).get('roadmap_data') or {}).get('target_role') or (resume or {}).get('parsed_data', {}).get('target_role') or ''
     work = []
     ongoing = db.table('interview_sessions').select('id,created_at,completed,feedback').eq('user_id', user).eq(

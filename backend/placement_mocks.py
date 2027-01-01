@@ -5,10 +5,13 @@ from uuid import UUID, uuid4
 
 from fastapi import Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
+from typing import Annotated
 
 from core_pilot import record as record_pilot
 from adaptive_learning import BANK, TOPICS, replay, stamp
 import company_mocks as company
+import pace
+from mistakes import keep, traps
 from preparation_journey import read_settings, write_settings
 
 TRACKS = {
@@ -56,7 +59,7 @@ def catalog(settings):
     if active and 'sections' in active:
         active = company.advance(active, now)
     return dict(companies=company.catalog(), tracks={k:dict(name=name,topics=topics) for k,(name,topics) in TRACKS.items()},
-                duration=DURATION, limit=LIMIT, active=active,
+                duration=DURATION, limit=LIMIT, timing=True, active=active,
                 history=[summary(row) for row in settings.get('mock_history',[])], now=now.isoformat())
 
 
@@ -66,16 +69,37 @@ def seen_questions(settings):
 
 
 def report(row):
-    return dict(**row, solutions=[{k:BANK[q][k] for k in ('answer','explanation','reasons') if k in BANK[q]} for q in row['questions']])
+    return dict(**row, pace=paces(row), solutions=[{**{k:BANK[q][k] for k in ('answer','explanation','reasons') if k in BANK[q]}, 'traps':traps(q)} for q in row['questions']])
 
 
-class Answer(BaseModel):
+def paces(row):
+    """Timing for each section, or None where the browser sent no times."""
+    if 'seconds' not in row:
+        return None
+    sections = row.get('sections') or [dict(key=row['track'], count=len(row['questions']), seconds=DURATION, elapsed=row['elapsed'])]
+    out, start = [], 0
+    for sec in sections:
+        span = slice(start, start+sec['count'])
+        found = pace.section(row['questions'][span], row['choices'][span], row['seconds'][span], sec['seconds'], sec['elapsed'], BANK)
+        out.append(dict(key=sec['key'], **found, advice=pace.advice(found)) if found else None)
+        start += sec['count']
+    return out if any(out) else None
+
+
+Spent = Annotated[dict[Annotated[int, Field(ge=0, le=99)], Annotated[StrictInt, Field(ge=0, le=7200)]], Field(max_length=100)]
+
+
+class Times(BaseModel):
     model_config = ConfigDict(extra='forbid')
+    spent: Spent | None = None
+
+
+class Answer(Times):
     index: StrictInt = Field(ge=0, le=99)
     choice: StrictInt = Field(ge=0, le=3)
 
 
-def update(db, user, *, track=None, section=None, identifier=None, answer=None, finish_section=None):
+def update(db, user, *, track=None, section=None, identifier=None, answer=None, finish_section=None, spent=None):
     for _ in range(3):
         settings = read_settings(db, user)
         now = clock()
@@ -99,6 +123,7 @@ def update(db, user, *, track=None, section=None, identifier=None, answer=None, 
         elif answer is not None and answer.index >= len(active['questions']):
             raise HTTPException(422, 'Unknown question.')
         elif 'sections' in active:
+            active = timed(active, spent)
             current = company.advance(active, now, finish_section)
             over = current['current'] == len(current['sections'])
             if answer is not None and not over:
@@ -120,12 +145,14 @@ def update(db, user, *, track=None, section=None, identifier=None, answer=None, 
                 older = {k:v for k,v in data.get('mock_review',{}).items() if k not in missed and k not in right}
                 data['mock_review'] = dict(list({**missed,**older}.items())[:REVIEW_LIMIT])
                 data.pop('mock_active')
-                data['mock_history'] = [result,*history][:LIMIT]
+                retire(data, [result,*history])
         elif answer is not None and now < stamp(active['deadline']):
+            active = timed(active, spent)
             choices = active['choices'].copy()
             choices[answer.index] = answer.choice
             data['mock_active'] = {**active, 'choices':choices}
         else:
+            active = timed(active, spent)
             end = min(now, stamp(active['deadline']))
             result = dict(**active, completed=end.isoformat(), expired=now>=stamp(active['deadline']),
                           elapsed=max(0,int((end-stamp(active['started'])).total_seconds())),
@@ -134,7 +161,7 @@ def update(db, user, *, track=None, section=None, identifier=None, answer=None, 
             if result['answered']:
                 record_pilot(data,'mocks',end,result)
             data.pop('mock_active')
-            data['mock_history'] = [result,*history][:LIMIT]
+            retire(data, [result,*history])
         try:
             write_settings(db,user,settings,data,settings['version'])
             return dict(success=True, mocks=catalog(data), result=report(result) if result else None)
@@ -142,6 +169,19 @@ def update(db, user, *, track=None, section=None, identifier=None, answer=None, 
             if error.status_code != 409:
                 raise
     raise HTTPException(409, 'Progress changed in another tab. Reload and try again.')
+
+
+def timed(active, spent):
+    if not spent:
+        return active
+    limit = max((s['seconds'] for s in active.get('sections', [])), default=DURATION)
+    return {**active, 'seconds': pace.clean(active.get('seconds') or [None]*len(active['questions']), spent, limit)}
+
+
+def retire(data, rows):
+    data['mock_history'] = rows[:LIMIT]
+    if rows[LIMIT:]:
+        data['mistake_log'] = keep(data, rows[LIMIT:], 'completed')
 
 
 def company_result(current, now, over):
@@ -152,7 +192,7 @@ def company_result(current, now, over):
     rows = company.results(current, BANK)
     end = min(now, stamp(current['deadline'])) if over else now
     return dict(id=current['id'], track=current['track'], mode=current['mode'], questions=current['questions'], choices=current['choices'],
-                started=current['started'], deadline=current['deadline'], completed=end.isoformat(), sections=rows,
+                started=current['started'], deadline=current['deadline'], completed=end.isoformat(), sections=rows, **({'seconds': current['seconds']} if 'seconds' in current else {}),
                 expired=over and now >= stamp(current['deadline']) and rows[-1]['elapsed'] >= rows[-1]['seconds'],
                 elapsed=sum(r['elapsed'] for r in rows), answered=sum(r['answered'] for r in rows), score=sum(r['score'] for r in rows))
 
@@ -168,16 +208,16 @@ def register_mocks(app, db, current_user):
 
     @app.put('/core/mocks/{identifier}/answer')
     def choose(identifier: UUID, answer: Answer, authorization: str = Header(None)):
-        return update(db,current_user(authorization),identifier=identifier,answer=answer)
+        return update(db,current_user(authorization),identifier=identifier,answer=answer,spent=answer.spent)
 
     @app.post('/core/mocks/{identifier}/sections/{number}/finish')
-    def finish_section(identifier: UUID, number: int, authorization: str = Header(None)):
+    def finish_section(identifier: UUID, number: int, times: Times | None = None, authorization: str = Header(None)):
         # Naming the section makes a repeated click harmless.
-        return update(db,current_user(authorization),identifier=identifier,finish_section=number)
+        return update(db,current_user(authorization),identifier=identifier,finish_section=number,spent=times and times.spent)
 
     @app.post('/core/mocks/{identifier}/finish')
-    def finish(identifier: UUID, authorization: str = Header(None)):
-        return update(db,current_user(authorization),identifier=identifier)
+    def finish(identifier: UUID, times: Times | None = None, authorization: str = Header(None)):
+        return update(db,current_user(authorization),identifier=identifier,spent=times and times.spent)
 
     @app.get('/core/mocks/{identifier}')
     def review(identifier: UUID, authorization: str = Header(None)):

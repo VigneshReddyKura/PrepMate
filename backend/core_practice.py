@@ -8,8 +8,12 @@ from typing import Annotated
 
 from core_pilot import record as record_pilot
 from placement_mocks import register_mocks, catalog as mock_catalog
+import company_mocks
+from company_readiness import readiness
+from code_round import register_code
 from coding_lab import PATHS, Solution, assess, curriculum
 from adaptive_learning import AREAS, BANK, TOPICS, plan, replay
+from mistakes import diagnose, keep, traps
 from preparation_journey import read_settings, write_settings
 
 VERSION = 1
@@ -23,6 +27,7 @@ class Attempt(BaseModel):
     version: StrictInt
     questions: list[Annotated[str, Field(max_length=40)]] = Field(min_length=1, max_length=10)
     choices: list[Annotated[StrictInt, Field(ge=0, le=3)]] = Field(min_length=1, max_length=10)
+    seconds: list[Annotated[StrictInt, Field(ge=0, le=3600)]] | None = Field(default=None, max_length=10)
 
 
 def validate(attempt):
@@ -31,6 +36,8 @@ def validate(attempt):
     ids = attempt.questions
     if len(ids) != len(attempt.choices) or len(set(ids)) != len(ids) or not set(ids) <= BANK.keys():
         raise HTTPException(422, 'Answer each question exactly once.')
+    if attempt.seconds is not None and len(attempt.seconds) != len(ids):
+        raise HTTPException(422, 'Send one time for each question.')
 
 
 def grade(row):
@@ -38,7 +45,7 @@ def grade(row):
 
 
 def reference(key):
-    return {name: BANK[key][name] for name in ('id', 'answer', 'explanation', 'reasons') if name in BANK[key]}
+    return {**{name: BANK[key][name] for name in ('id', 'answer', 'explanation', 'reasons') if name in BANK[key]}, 'traps': traps(key)}
 
 
 def review(row):
@@ -51,14 +58,15 @@ def summary(row):
 
 def save_attempt(db, user, attempt):
     validate(attempt)
-    payload = attempt.model_dump(mode='json')
+    payload = attempt.model_dump(mode='json', exclude_none=True)
     # Compare-and-swap protects simultaneous goal, research and quiz updates.
     for _ in range(3):
         current = read_settings(db, user)
         history = current.get('core_history', [])
         existing = next((r for r in history if r['id'] == payload['id']), None)
         if existing:
-            if any(existing[k] != v for k, v in payload.items()):
+            # Time may have moved on between two tries at sending the same answers.
+            if any(existing[k] != v for k, v in payload.items() if k != 'seconds'):
                 raise HTTPException(409, 'This quiz has already been submitted. Reopen its saved result.')
             return existing, current
         data = {k: v for k, v in current.items() if k != 'version'}
@@ -70,6 +78,7 @@ def save_attempt(db, user, attempt):
             data['mock_review'] = {k: v for k, v in data['mock_review'].items() if k not in payload['questions']}
         if len(all_rows) > HISTORY_LIMIT:
             data['core_checkpoint'] = replay(current.get('core_checkpoint', {}), all_rows[HISTORY_LIMIT:])
+            data['mistake_log'] = keep(current, all_rows[HISTORY_LIMIT:], 'completed_at')
         try:
             write_settings(db, user, current, data, current['version'])
             return record, data
@@ -100,8 +109,13 @@ def save_progress(db, user, *, path=None, passed=None):
     raise HTTPException(409, 'Your progress changed elsewhere. Please try again.')
 
 
+def found(settings):
+    return diagnose(settings, datetime.now(timezone.utc))
+
+
 def register_core(app, db, current_user):
     register_mocks(app, db, current_user)
+    register_code(app, db, current_user)
 
     @app.put('/core/path/{key}')
     def choose_path(key: str, authorization: str = Header(None)):
@@ -122,9 +136,17 @@ def register_core(app, db, current_user):
     def catalog(authorization: str = Header(None)):
         settings = read_settings(db, current_user(authorization))
         history = settings.get('core_history', [])
-        return {'success': True, 'version': VERSION, 'questions': PUBLIC, 'mocks': mock_catalog(settings), 'curriculum': curriculum(settings), 'learning': plan(settings),
+        return {'success': True, 'version': VERSION, 'questions': PUBLIC, 'mocks': mock_catalog(settings), 'timing': True, 'code_active': bool(settings.get('code_active')), 'mistakes': found(settings), 'curriculum': curriculum(settings), 'learning': plan(settings),
                 'topics': {key: value['label'] for key, value in TOPICS.items()}, 'areas': AREAS,
                 'history': [summary(row) for row in history], 'limit': HISTORY_LIMIT}
+
+    @app.get('/core/readiness/{track}')
+    def company_page(track: str, authorization: str = Header(None)):
+        settings = read_settings(db, current_user(authorization))
+        if track not in company_mocks.COMPANIES:
+            raise HTTPException(404, 'Unknown company style.')
+        return {'success': True, 'readiness': readiness(settings, track, datetime.now(timezone.utc)),
+                'companies': {key: c['name'] for key, c in company_mocks.COMPANIES.items()}}
 
     @app.get('/core/learning')
     def learning(authorization: str = Header(None)):
@@ -140,7 +162,7 @@ def register_core(app, db, current_user):
     @app.post('/core/attempts')
     def submit(attempt: Attempt, authorization: str = Header(None)):
         row, settings = save_attempt(db, current_user(authorization), attempt)
-        return {'success': True, 'result': review(row), 'learning': plan(settings)}
+        return {'success': True, 'result': review(row), 'learning': plan(settings), 'mistakes': found(settings)}
 
     @app.get('/core/attempts/{identifier}')
     def result(identifier: UUID, authorization: str = Header(None)):
@@ -148,5 +170,5 @@ def register_core(app, db, current_user):
         history = settings.get('core_history', [])
         for row in history:
             if row['id'] == str(identifier):
-                return {'success': True, 'result': review(row), 'learning': plan(settings)}
+                return {'success': True, 'result': review(row), 'learning': plan(settings), 'mistakes': found(settings)}
         raise HTTPException(404, 'Quiz result not found.')
