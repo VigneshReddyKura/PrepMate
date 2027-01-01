@@ -3,7 +3,8 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Header
-from adaptive_learning import overview
+from adaptive_learning import BANK, TOPICS, overview, plan
+from mistakes import diagnose, headline
 from preparation_journey import read_settings
 from interview_learning import RUBRIC_VERSION
 from communication_assessment import RUBRIC_VERSION as SPEAKING_VERSION
@@ -102,6 +103,21 @@ def summarize(interviews, speaking):
                 suggestions=suggestions)
 
 
+def fixes(settings, learning, now):
+    """What to fix first from quizzes and mocks, and the week so far."""
+    found = diagnose(settings, now)
+    weak = sorted((t for t in learning['topics'] if t['seen'] >= 2 and t['accuracy'] is not None and t['accuracy'] < 70),
+                  key=lambda t: (t['accuracy'], -t['seen'], t['topic']))
+    recent = [q for q in settings.get('core_history', [])
+              if timedelta() <= now - datetime.fromisoformat(q['completed_at'].replace('Z', '+00:00')) < timedelta(days=7)]
+    answers = [(k, c) for q in recent for k, c in zip(q['questions'], q['choices']) if k in BANK]
+    topic = weak[0] if weak else None
+    return dict(mistake=headline(found), open=sum(m['status'] != 'fixed' for m in found['items']),
+                fixed=sum(m['status'] == 'fixed' for m in found['items']),
+                topic=topic and dict(topic=topic['topic'], label=TOPICS[topic['topic']]['label'], accuracy=topic['accuracy'], seen=topic['seen']),
+                week=dict(quizzes=len(recent), answers=len(answers), correct=sum(BANK[k]['answer'] == c for k, c in answers)))
+
+
 def register_insights(app, db, current_user):
     @app.get('/progress-insights')
     def progress(authorization: str = Header(None)):
@@ -120,6 +136,7 @@ def register_insights(app, db, current_user):
             if len(rows) < 500:
                 break
         settings = read_settings(db, user)
+        learning = plan(settings, now)
         return {'success': True, 'weeks': weekly(events, now, settings.get('core_history', [])),
-                'core_learning': overview(settings, now), 'limited': len(events) == 5000,
+                'core_learning': overview(settings, now, learning), 'fixes': fixes(settings, learning, now), 'limited': len(events) == 5000,
                 **summarize(interviews, speaking)}
