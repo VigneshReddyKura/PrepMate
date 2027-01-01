@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSavedRole } from '../useSavedRole'
 import Usefulness from '../components/Usefulness'
 import ResumeComparison from '../components/ResumeComparison'
 import Layout from '../components/Layout'
@@ -19,6 +20,7 @@ function ResumePage() {
 
   const [selectedFile, setSelectedFile] = useState(null)
   const [targetRole, setTargetRole] = useState('')
+  useSavedRole(setTargetRole, true)
   const [parsedResume, setParsedResume] = useState(null)
   const [message, setMessageState] = useState({ text: '', kind: 'info' })
   const setMessage = (text, kind = 'info') => setMessageState({ text, kind })

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { requestJSON } from '../api'
 import { formatSavedDateTime } from '../dates'
+import { useSavedRole } from '../useSavedRole'
 import { coverDraftKey, readCoverDraft, workingDraft, sameDraft, coverLetterText, sourceStatus, coverFilename } from '../coverLetters'
 
 const button = 'rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-50'
@@ -18,6 +19,11 @@ export default function CoverLetterPage() {
   const [form, setForm] = useState(() => {
     try { const saved = JSON.parse(localStorage.getItem(setupKey)); return saved?.letter_id && typeof saved.company_name === 'string' ? saved : blankForm() } catch { return blankForm() }
   })
+  const fillRole = useCallback(update => setForm(current => {
+    const target_role = update(current.target_role || '')
+    return target_role === current.target_role ? current : { ...current, target_role }
+  }), [])
+  useSavedRole(fillRole, !selected)
   const [resumes, setResumes] = useState([])
   const [history, setHistory] = useState([])
   const [row, setRow] = useState(null)

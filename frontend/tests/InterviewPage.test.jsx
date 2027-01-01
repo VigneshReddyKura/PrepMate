@@ -6,7 +6,7 @@ import { draftKey } from '../src/interview'
 
 const ID = '44444444-4444-4444-8444-444444444444'
 const token = `header.${btoa(JSON.stringify({ sub: 'test-user' }))}.signature`
-let projects = null, quickEnabled, db, failReply, failAssessment, failLoad, delayAssessment, fetchMock
+let resumeId, projects = null, quickEnabled, db, failReply, failAssessment, failLoad, delayAssessment, fetchMock
 const copy = value => JSON.parse(JSON.stringify(value))
 const response = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
 const feedback = { score: 73, overall_feedback: 'Your API example explained ownership clearly; cover index tradeoffs next.',
@@ -16,7 +16,7 @@ const mount = (path = `/interview?session=${ID}`) => render(<MemoryRouter initia
 beforeEach(() => {
   sessionStorage.clear(); localStorage.clear(); localStorage.setItem('access_token', token)
   Element.prototype.scrollIntoView = vi.fn()
-  quickEnabled = true; failReply = false; failAssessment = false; failLoad = false; delayAssessment = null
+  resumeId = 'r1'; quickEnabled = true; failReply = false; failAssessment = false; failLoad = false; delayAssessment = null
   db = { id: ID, transcript: [{ role: 'interviewer', content: 'How do you protect task ownership?',
     context: { target_role: 'Backend Developer', interview_type: 'mixed' } }],
   completed: false, version: 0, feedback: null, created_at: '2026-10-23T09:00:00Z' }
@@ -28,6 +28,7 @@ beforeEach(() => {
     }
     const body = options.body ? JSON.parse(options.body) : null
     if (path === '/interview-projects') return projects ? response({ success: true, projects }) : response({ success: false, error: 'Not Found' }, 404)
+    if (path === '/preparation-resume') return resumeId === undefined ? response({ success: false, error: 'Unavailable' }, 500) : response({ success: true, resume_id: resumeId })
     if (path === '/health') return response({ quick_interview: quickEnabled })
     if (path === '/interviews') return response({ success: true, interviews: [{ id: ID, target_role: 'Backend Developer', interview_type: 'mixed', created_at: db.created_at,
       answer_count: db.transcript.filter(t => t.role === 'candidate').length, completed: db.completed, has_feedback: !!db.feedback, score: db.feedback?.score }] })
@@ -246,4 +247,37 @@ test('an older server does not offer project interviews', async () => {
   await screen.findByText('Saved interviews')
   expect(screen.queryByRole('option', { name: 'My project' })).toBeNull()
   expect(screen.getByLabelText('Interview type').value).toBe('technical')
+})
+
+test('without a resume the form starts on quick practice and explains how to unlock a full interview', async () => {
+  resumeId = null; projects = []
+  mount('/interview')
+  await screen.findByText('Needs a saved resume')
+  expect(screen.getByRole('radio', { name: /Quick practice/ }).checked).toBe(true)
+  expect(screen.getByRole('radio', { name: /Full interview/ }).disabled).toBe(true)
+  expect(screen.getByText('Add a resume').getAttribute('href')).toBe('/resume')
+  // A project interview needs only the description, so both lengths are available.
+  await screen.findByRole('option', { name: 'My project' })
+  fireEvent.change(screen.getByLabelText('Interview type'), { target: { value: 'project' } })
+  fireEvent.click(screen.getByRole('radio', { name: /Full interview/ }))
+  expect(screen.getByRole('radio', { name: /Full interview/ }).checked).toBe(true)
+  fireEvent.change(screen.getByLabelText('Interview type'), { target: { value: 'mixed' } })
+  expect(screen.getByRole('radio', { name: /Quick practice/ }).checked).toBe(true)
+  fireEvent.change(screen.getByLabelText('Target role'), { target: { value: 'Tester' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Start quick practice' }))
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/start-interview'))).toBe(true))
+  const [, options] = fetchMock.mock.calls.find(([url]) => url.endsWith('/start-interview'))
+  expect(JSON.parse(options.body)).toEqual({ quick: true, target_role: 'Tester', interview_type: 'mixed' })
+})
+
+test('a saved resume or a failed check leaves the full interview as the default', async () => {
+  for (const id of ['r1', undefined]) {
+    resumeId = id
+    mount('/interview')
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/preparation-resume'))).toBe(true))
+    await screen.findByText(/Backend Developer · /)
+    const full = screen.getByRole('radio', { name: /Full interview/ })
+    expect([full.checked, full.disabled]).toEqual([true, false])
+    cleanup(); fetchMock.mockClear()
+  }
 })

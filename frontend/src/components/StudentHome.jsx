@@ -56,11 +56,7 @@ export default function StudentHome({data,core,stats,name,edit,status,now,firstV
         <DailyPractice data={data} plan={plan} loop={loop}/>
       </div>
       <div className="rightcol">
-        {core && !firstVisit && <Weekly stats={stats} limited={core.history.length===core.limit}/>}
-        {core && !draft && !!core.learning.diagnostic?.length && !core.learning.seen && <article className="panel">
-          <h3>Find your starting point</h3><p>Try {core.learning.diagnostic.length} foundation questions. Your answers will shape future sets.</p>
-          <Link className="green flex" to="/core?diagnostic=1">Take optional diagnostic <Icon name="ArrowRight"/></Link>
-        </article>}
+        {!!core?.history.length && <Weekly stats={stats} limited={core.history.length===core.limit}/>}
         {!!skills.length && <article className="panel mastery"><h3>Topic mastery</h3>
           <p>Lowest mastery first. Select a topic to review its questions.</p>
           {skills.map(row=><div className="skill" key={row.topic}><div className="flex between"><Link className="green" to={'/core?tab=bank&topic='+encodeURIComponent(row.topic)}>{core.topics[row.topic]}</Link><strong>{row.mastery}%</strong></div>

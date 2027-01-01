@@ -21,7 +21,8 @@ export default function InterviewPage() {
   const [stage, setStage] = useState(selected ? 'loading' : 'setup')
   const [targetRole, setTargetRole] = useState(() => (params.get('role') || '').slice(0, 200))
   useSavedRole(setTargetRole, !selected && !params.get('role') && !params.get('job'))
-  const [quick, setQuick] = useState(() => params.get('mode') === 'quick')
+  const [length, setLength] = useState(() => params.get('mode') === 'quick' ? 'quick' : '')
+  const [noResume, setNoResume] = useState(false)
   const [interviewType, setInterviewType] = useState('technical')
   const [projects, setProjects] = useState(null)
   const [project, setProject] = useState('')
@@ -40,6 +41,9 @@ export default function InterviewPage() {
   const fromJob = !!params.get('job')
   const wantsProject = params.get('type') === 'project'
   const aboutProject = interviewType === 'project'
+  // A full interview is built from a resume, unless it is about one project.
+  const fullBlocked = noResume && !fromJob && !aboutProject
+  const quick = fullBlocked || (length ? length === 'quick' : noResume && !fromJob)
   const view = interviewView(session || {})
   const weakest = (session?.feedback?.reviews || []).filter(review => review.score < 70 && !review.practice_task?.completed &&
     !review.retries?.some(retry => retry.status === 'completed')).sort((a, b) => a.score - b.score)[0]
@@ -89,6 +93,14 @@ export default function InterviewPage() {
     }).catch(() => {})
     return () => { live = false }
   }, [selected, fromJob, wantsProject])
+
+  useEffect(() => {
+    if (selected || fromJob) return
+    let live = true
+    // Only a clear answer changes the choices. If this fails, both lengths stay available.
+    requestJSON('/preparation-resume').then(data => { if (live) setNoResume(data.resume_id === null) }).catch(() => {})
+    return () => { live = false }
+  }, [selected, fromJob])
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [session, busy])
 
@@ -203,13 +215,13 @@ export default function InterviewPage() {
           <fieldset disabled={!!busy}>
             <legend className="text-sm font-medium mb-2">Interview length</legend>
             <div className="grid sm:grid-cols-2 gap-2">
-              {[true, false].map(short => <label key={String(short)} className="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 p-3 text-sm has-checked:border-indigo-600 has-checked:bg-indigo-50">
-                <input type="radio" name="length" checked={quick === short} onChange={() => setQuick(short)} className="accent-indigo-600" />
-                <span><strong className="block">{short ? 'Quick practice' : 'Full interview'}</strong>{short ? '3 questions' : 'Up to 8 questions'}</span>
+              {[true, false].map(short => <label key={String(short)} className="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 p-3 text-sm has-checked:border-indigo-600 has-checked:bg-indigo-50 has-disabled:cursor-not-allowed has-disabled:bg-gray-50 has-disabled:text-gray-600">
+                <input type="radio" name="length" disabled={!short && fullBlocked} checked={quick === short} onChange={() => setLength(short ? 'quick' : 'full')} className="accent-indigo-600" />
+                <span><strong className="block">{short ? 'Quick practice' : 'Full interview'}</strong>{short ? '3 questions' : fullBlocked ? 'Needs a saved resume' : 'Up to 8 questions'}</span>
               </label>)}
             </div>
           </fieldset>
-          {!fromJob && !aboutProject && <p className="text-sm text-teal-800">{quick ? 'We use your selected resume when available. Otherwise, questions focus on the role.' : 'A full interview requires a saved resume. Choose quick practice to start without one.'}</p>}
+          {!fromJob && !aboutProject && <p className="text-sm text-teal-800">{fullBlocked ? <>Questions focus on the role. <Link className="font-semibold underline" to="/resume">Add a resume</Link> to unlock a full interview about your own work.</> : quick ? 'We use your selected resume when available. Otherwise, questions focus on the role.' : 'A full interview requires a saved resume. Choose quick practice to start without one.'}</p>}
           <p className="text-sm text-gray-500">Each submitted answer is saved before the next question is generated. You can return later or finish early for feedback.</p>
           <button className={primary} disabled={!!busy}>{busy ? 'Preparing your interview…' : quick ? 'Start quick practice' : 'Start interview'}</button>
         </form>

@@ -222,3 +222,17 @@ test('blocked local storage never claims that unsaved edits are stored on the de
   expect(screen.queryByText(/Unsaved changes · kept on this device/)).toBeNull()
   expect(screen.getByRole('button', { name: 'Save draft' }).disabled).toBe(false)
 })
+
+test('a saved goal fills the role on a new application but never replaces a started one', async () => {
+  const base = fetch
+  vi.stubGlobal('fetch', vi.fn((url, options) => new URL(url).pathname === '/preparation-settings'
+    ? Promise.resolve(new Response(JSON.stringify({ success: true, settings: { target_role: 'Data Analyst' } }))) : base(url, options)))
+  const view = mount('/cover-letter')
+  await screen.findByDisplayValue('Data Analyst')
+  fireEvent.change(screen.getByLabelText('Target role'), { target: { value: 'Tester' } })
+  view.unmount()
+  mount('/cover-letter')
+  await screen.findByLabelText('Resume to use')
+  await new Promise(resolve => setTimeout(resolve, 20))
+  expect(screen.getByLabelText('Target role').value).toBe('Tester')
+})

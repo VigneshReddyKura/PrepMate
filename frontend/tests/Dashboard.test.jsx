@@ -31,11 +31,16 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
-test('a new user gets optional setup and an honest empty progress state', async () => {
+test('a new user gets optional setup and no empty progress sections', async () => {
   mount(); await openGoal(); await screen.findByRole('heading', { name: 'What are you working towards?' })
   expect(screen.getByRole('button', { name: 'Skip for now' })).toBeTruthy()
   expect(screen.getByText('No resume selected yet')).toBeTruthy()
-  expect(screen.getByText('No score yet')).toBeTruthy()
+  expect(screen.queryByText('No score yet')).toBeNull()
+  expect(screen.queryByText(/View weekly summary/)).toBeNull()
+  expect(screen.queryByText('Weekly activity')).toBeNull()
+  expect(screen.queryByText('Take optional diagnostic')).toBeNull()
+  expect(screen.getAllByText('Your first practice set').length).toBeGreaterThan(0)
+  expect(screen.getByText(/Use a Core pilot invitation/).getAttribute('href')).toBe('/pilot')
   expect(calls.some(c => c.method === 'PUT')).toBe(false)
 })
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { preparePitch } from '../rehearsal'
+import { useSavedRole } from '../useSavedRole'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { API_URL, apiFetch } from '../api'
@@ -8,6 +9,7 @@ function PitchPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [targetRole, setTargetRole] = useState(() => (params.get('role') || '').slice(0, 200))
+  useSavedRole(setTargetRole, !params.get('role'))
   const [pitchData, setPitchData] = useState(null)
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
