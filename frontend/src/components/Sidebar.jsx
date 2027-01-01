@@ -7,10 +7,10 @@ import Brand,{Icon} from './Brand'
 
 const groups={
   Learn:['BookOpen',[['/core?tab=plan','Learning plan'],['/core?tab=paths','Career paths & coding'],['/roadmap','Roadmap'],['/intelligence','Core coach']]],
-  Practice:['Layers',[['/core','Core practice'],['/core?tab=bank','Question bank'],['/practice','Guest practice'],['/core?tab=mocks','Timed mocks'],['/communication','Speaking practice']]],
-  Interview:['Mic',[['/interview?mode=quick','Quick practice'],['/interview','Mock interview'],['/pitch','Elevator pitch']]],
+  Practice:['Layers',[['/core','Core practice'],['/core?tab=bank','Question bank'],['/practice','Guest practice'],['/core?tab=mocks','Timed mocks & coding round'],['/company','Company readiness'],['/communication','Speaking practice']]],
+  Interview:['Mic',[['/interview?mode=quick','Quick practice'],['/interview','Mock interview'],['/interview?type=project','Project interview'],['/pitch','Elevator pitch']]],
   Career:['BriefcaseBusiness',[['/resume','Resume'],['/resume/build','Resume builder'],['/explore-roles','Explore roles'],['/jobs','Target jobs'],['/jd-match','JD matcher'],['/cover-letter','Cover letter']]],
-  Progress:['ChartNoAxesCombined',[['/progress','Weak areas & progress'],['/core?tab=history','Quiz history']]],
+  Progress:['ChartNoAxesCombined',[['/progress','Weak areas & progress'],['/core?tab=mistakes','My mistakes'],['/core?tab=history','Quiz history']]],
   'Help & feedback':['CircleHelp',[['/help','Access help'],['/feedback','Feedback & support'],['/research','Shape PrepMate'],['/pilot','Core pilot'],['/guides.html','Placement guides']]],
   Settings:['Settings',[['/account','Account & privacy'],['/usage','AI allowance'],['/privacy','Data and privacy']]]
 }
@@ -22,6 +22,8 @@ const aliases={
   '/resume':'cv upload check', '/resume/build':'create cv', '/core':'quiz daily questions aptitude',
   '/core?tab=bank':'study answers concepts explanations', '/core?tab=history':'results mistakes marks scores',
   '/progress':'weekly summary improve','/core?tab=plan':'weak topics mastery review', '/core?tab=paths':'python lab code',
+  '/core?tab=mocks':'company tcs infosys wipro accenture coding python test exam','/company':'tcs infosys wipro accenture score section',
+  '/core?tab=mistakes':'fix drill repeat wrong','/interview?type=project':'my project claims',
   '/communication':'voice speech english', '/jd-match':'job description skills',
   '/account':'delete password settings','/feedback':'report problem contact','/practice':'without login'
 }
@@ -39,7 +41,8 @@ function Sidebar({name,initials,children}) {
     (label+' '+(aliases[url]||'')).toLowerCase().includes(word)))
   const params=new URLSearchParams(search)
   const current=pathname==='/core' && params.has('tab')?pathname+'?tab='+params.get('tab'):
-    pathname==='/interview' && params.get('mode')==='quick'?'/interview?mode=quick':pathname
+    pathname==='/interview' && params.get('mode')==='quick'?'/interview?mode=quick':
+    pathname==='/interview' && params.get('type')==='project'?'/interview?type=project':pathname
   const active=Object.keys(groups).find(key=>groups[key][1].some(([to])=>to===current)) ||
     Object.keys(groups).find(key=>groups[key][1].some(([to])=>to===pathname))
   function open(key) {

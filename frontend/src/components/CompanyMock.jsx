@@ -1,9 +1,12 @@
-import {useEffect,useRef,useState} from 'react'
+import {useCallback,useEffect,useRef,useState} from 'react'
 import {formatSavedDateTime} from '../dates'
+import {Link} from 'react-router-dom'
 import Prompt,{Context} from './Prompt'
 import {ask} from '../prompt'
 import QuestionReview from './QuestionReview'
 import {Answers} from './Quiz'
+import Pace from './Pace'
+import {savedSpent,timedOptions,useSpent} from '../useSpent'
 
 const card='bg-white p-5 rounded-2xl border border-stone-200 space-y-4'
 const button='rounded-xl px-4 py-3 font-semibold disabled:opacity-50 '
@@ -15,11 +18,11 @@ const percent=(n,total)=>total?Math.round(100*n/total)+'%':'—'
 const kind=row=>row.mode==='section'?row.sections[0].label:'Full mock'
 const sameTest=row=>other=>other.track===row.track&&other.mode===row.mode&&(row.mode==='full'||other.sections[0].key===row.sections[0].key)
 
-export function CompanyPicker({mocks,busy,send,preferred}){
+export function CompanyPicker({mocks,busy,send,preferred,part}){
   const companies=mocks.companies
   const recent=mocks.history.find(r=>Object.hasOwn(companies,r.track))
   const [track,setTrack]=useState(Object.hasOwn(companies,preferred)?preferred:recent?.track||Object.keys(companies)[0])
-  const [section,setSection]=useState('')
+  const [section,setSection]=useState(()=>companies[preferred]?.sections.some(s=>s.key===part)?part:'')
   const company=companies[track]
   const only=company.sections.find(s=>s.key===section)
   const {count,minutes}=only||company
@@ -44,6 +47,7 @@ export function CompanyPicker({mocks,busy,send,preferred}){
       <button className={primary} disabled={busy} onClick={()=>send('/start/'+track+(section?'?section='+section:''),{method:'POST'})}>Start {only?only.label:'full mock'} · {count} questions · {minutes} min</button>
       <p>One point per correct answer, with no negative marking. The clock keeps running if you leave, and saved answers are kept.</p>
       <p className="text-xs text-gray-600">Based on reported patterns, checked {new Date(company.checked+'T12:00:00').toLocaleDateString(undefined,{dateStyle:'medium'})}. {company.note} PrepMate is not affiliated with any employer, and the questions are our own. Always follow the instructions for your own drive.</p>
+      {mocks.timing&&<Link className="block font-semibold text-indigo-800 underline" to={'/company?track='+track}>See your {company.name} readiness</Link>}
     </section>
     {!!rows.length&&<section className={card}>
       <h2 className="text-lg font-semibold">{company.name} · Your results</h2>
@@ -62,7 +66,7 @@ function savedMarks(id){
 }
 
 // Mounted once per section, so moving on resets the question position.
-export function CompanySession({active,name,bank,busy,send,error,skew}){
+export function CompanySession({active,name,bank,busy,send,error,skew,timing}){
   const section=active.sections[active.current]
   const start=active.sections.slice(0,active.current).reduce((n,s)=>n+s.count,0)
   const choices=active.choices.slice(start,start+(section?.count||0))
@@ -72,6 +76,9 @@ export function CompanySession({active,name,bank,busy,send,error,skew}){
   const [marked,setMarked]=useState(()=>savedMarks(active.id))
   const [now,setNow]=useState(()=>Date.now())
   const heading=useRef(null)
+  const [seed]=useState(()=>savedSpent(active.id))
+  const settle=useSpent(start+index,seed)
+  const request=useCallback((method,body)=>timing?timedOptions(active.id,settle(),method,body):body?{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{method},[active.id,settle,timing])
   const left=section?Math.max(0,Math.ceil((Date.parse(section.deadline)+skew-now)/1000)):0
   const last=active.current>=active.sections.length-1
   const following=active.sections[active.current+1]
@@ -82,13 +89,14 @@ export function CompanySession({active,name,bank,busy,send,error,skew}){
   },[])
   useEffect(()=>{
     if(left||busy||error)return
-    const id=setTimeout(()=>send(expire,expire?{method:'POST'}:undefined),0)
+    // Building the request also keeps the times for the next section.
+    const id=setTimeout(()=>{const options=request('POST');send(expire,expire?options:undefined)},0)
     return ()=>clearTimeout(id)
-  },[left,busy,error,expire,send])
+  },[left,busy,error,expire,send,request])
   if(!section||!left)return <section className={card}>
     <h2 className="font-semibold text-lg">{name}{section?' · '+section.label:''}</h2>
     <p role="status">Time is up. {last?'Your saved answers are being scored.':'Opening the next section.'}</p>
-    <button className={primary} disabled={busy} onClick={()=>send(expire,expire?{method:'POST'}:undefined)}>{last?'Get final result':'Continue'}</button>
+    <button className={primary} disabled={busy} onClick={()=>send(expire,expire?request('POST'):undefined)}>{last?'Get final result':'Continue'}</button>
   </section>
   const position=start+index
   const q=bank[active.questions[position]]
@@ -110,7 +118,7 @@ export function CompanySession({active,name,bank,busy,send,error,skew}){
   function choose(choice){
     setConfirm('')
     setPending({position,choice})
-    send('/'+active.id+'/answer',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:position,choice})}).finally(()=>setPending(null))
+    send('/'+active.id+'/answer',request('PUT',{index:position,choice})).finally(()=>setPending(null))
   }
   return <section className={card}>
     <div className="sticky top-0 z-10 -mx-5 -mt-5 flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-stone-200 bg-white px-5 py-3">
@@ -134,7 +142,7 @@ export function CompanySession({active,name,bank,busy,send,error,skew}){
     <p role="status" className="text-gray-600">{busy?'Saving…':answered+' of '+section.count+' answers saved'}</p>
     {confirm==='section'&&<div className="space-y-2 rounded-xl bg-amber-50 p-4 text-amber-950">
       <p>{section.count-answered} unanswered. {last?'Submitted answers are final.':'You cannot come back to this section. '+following.label+' starts straight away, and your spare time is not carried over.'}</p>
-      <button className={primary} disabled={busy} onClick={()=>send('/'+active.id+'/sections/'+active.current+'/finish',{method:'POST'})}>{last?'Submit now':'Start '+following.label}</button></div>}
+      <button className={primary} disabled={busy} onClick={()=>send('/'+active.id+'/sections/'+active.current+'/finish',request('POST'))}>{last?'Submit now':'Start '+following.label}</button></div>}
     <div className="flex flex-wrap gap-2" role="group" aria-label="Questions in this section">{choices.map((choice,i)=>{
       const flag=marked.includes(active.questions[start+i])
       return <button key={i} aria-current={index===i?'step':undefined} aria-label={'Question '+(i+1)+(choice===null?', unanswered':', saved')+(flag?', marked':'')}
@@ -143,7 +151,7 @@ export function CompanySession({active,name,bank,busy,send,error,skew}){
     {!last&&<div className="border-t border-stone-100 pt-3">
       <button className="text-xs text-gray-600 underline" onClick={()=>setConfirm(confirm==='all'?'':'all')}>{confirm==='all'?'Keep working':'End the whole mock'}</button>
       {confirm==='all'&&<div className="mt-2 space-y-2"><p>The remaining sections will count as skipped.</p>
-        <button className={secondary} disabled={busy} onClick={()=>send('/'+active.id+'/finish',{method:'POST'})}>End mock and see report</button></div>}
+        <button className={secondary} disabled={busy} onClick={()=>send('/'+active.id+'/finish',request('POST'))}>End mock and see report</button></div>}
     </div>}
   </section>
 }
@@ -182,6 +190,7 @@ export function CompanyReport({row,mocks,bank,topics,start,close}){
       <p>{row.expired?'Time expired':'Submitted'} · {percent(row.score,row.answered)} accuracy · {row.answered} answered · {total-row.answered} skipped · {time(row.elapsed)} used</p>
       {older&&<p className="font-semibold">Previous attempt · {older.score}/{older.total}. This attempt · {row.score}/{total}.</p>}
       <p className="text-xs text-gray-600">This is a practice score. Employers do not publish their cut-offs, so it cannot predict selection.</p>
+      {mocks.timing&&<Link className="block font-semibold text-indigo-800 underline" to={'/company?track='+row.track}>See what to do next for this company style</Link>}
       <div className="overflow-x-auto [overflow-wrap:normal]"><table className="w-full text-left">
         <caption className="sr-only">Results by section</caption>
         <thead className="text-xs text-gray-600"><tr>{['Section','Score','Accuracy','Time'].map(h=><th key={h} scope="col" className="py-2 pr-3 font-medium">{h}</th>)}</tr></thead>
@@ -189,6 +198,7 @@ export function CompanyReport({row,mocks,bank,topics,start,close}){
           <td className="pr-3">{s.score}/{s.count}</td><td className="pr-3">{percent(s.score,s.answered)}</td><td>{time(s.elapsed)} / {time(s.seconds)}</td></tr>)}</tbody>
       </table></div>
     </div>
+    <Pace row={row}/>
     {!!missed.length&&<div className={card}>
       <h3 className="text-lg font-semibold">Work on these next</h3>
       <ul className="divide-y divide-stone-100">{weak.map(([id,t])=><li key={id} className="flex justify-between gap-3 py-2"><span>{topics[id]}</span><strong className="shrink-0">{t.right} of {t.total} correct{t.skipped?' · '+t.skipped+' skipped':''}</strong></li>)}</ul>

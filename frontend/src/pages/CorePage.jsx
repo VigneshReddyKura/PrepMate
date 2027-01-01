@@ -4,6 +4,8 @@ import Prompt from '../components/Prompt'
 import { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import TimedMocks from '../components/TimedMocks'
+import Mistakes, { TopMistake } from '../components/Mistakes'
+import { seconds } from '../useSpent'
 import CareerPaths from '../components/CareerPaths'
 import LearningPlan, { Recommendation } from '../components/LearningPlan'
 import Layout from '../components/Layout'
@@ -15,8 +17,9 @@ const card='bg-white rounded-2xl border border-stone-200 p-5 sm:p-6 space-y-4'
 const primary='bg-indigo-700 text-white font-semibold px-5 py-3 rounded-xl hover:bg-indigo-800 disabled:opacity-50'
 const secondary='border border-stone-300 bg-white rounded-xl px-4 py-3 font-medium hover:bg-stone-50 disabled:opacity-50'
 const field='block w-full min-w-0 rounded-lg p-2.5 border border-stone-300 bg-white mt-1'
-const tabKeys={'Practice':'','Learning plan':'plan','Career paths':'paths','Timed mocks':'mocks','Question bank':'bank','History':'history'}
+const tabKeys={'Practice':'','Learning plan':'plan','My mistakes':'mistakes','Career paths':'paths','Timed mocks':'mocks','Question bank':'bank','History':'history'}
 const tabs=Object.keys(tabKeys)
+const clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
 const percent=row=>Math.round(100*row.correct/row.questions.length)+'%'
 
 function Reference({question,solution,choice}) {
@@ -50,14 +53,26 @@ function Study({question,topic}) {
   </article>
 }
 
-function Review({row,bank,topics,start,close,reserved,learning,open,tab}){
+function Review({row,bank,topics,start,close,reserved,learning,open,tab,mistakes,openMistake}){
   const [onlyMissed,setOnlyMissed]=useState(false)
   const missed=row.questions.filter((id,i)=>row.choices[i]!==row.solutions[i].answer)
+  const names=row.questions.flatMap((id,i)=>row.choices[i]!==row.solutions[i].answer&&row.solutions[i].traps?.[row.choices[i]]||[])
+  // The repeated mistake made most often in this set.
+  const times=m=>names.filter(name=>name===m.label).length
+  const repeated=mistakes?.items.filter(m=>m.status!=='fixed'&&times(m)).sort((a,b)=>times(b)-times(a))[0]
+  const total=row.seconds?.reduce((n,s)=>n+s,0)
+  const longest=total?row.seconds.indexOf(Math.max(...row.seconds)):-1
   return <section className="space-y-4">
     <div className={card}>
-      <div className="flex flex-wrap justify-between gap-4"><h2 className="text-xl font-semibold">Quiz review</h2><button className="text-indigo-700 underline" onClick={close}>{tab==='Career paths'?'Back to career path':tab==='History'?'Back to history':tab==='Question bank'?'Back to question bank':'Back to practice'}</button></div>
+      <div className="flex flex-wrap justify-between gap-4"><h2 className="text-xl font-semibold">Quiz review</h2><button className="text-indigo-700 underline" onClick={close}>{tab==='Career paths'?'Back to career path':tab==='History'?'Back to history':tab==='Question bank'?'Back to question bank':tab==='My mistakes'?'Back to my mistakes':'Back to practice'}</button></div>
       <p className="text-4xl font-bold text-teal-800">{percent(row)}</p>
       <p>{row.correct} of {row.questions.length} correct · {formatSavedDateTime(row.completed_at)}</p>
+      {total>0&&<p>{clock(total)} in total · {clock(Math.round(total/row.questions.length))} a question on average{row.questions.length>1&&' · Longest was question '+(longest+1)+', at '+clock(row.seconds[longest])}</p>}
+      {repeated&&<div className="rounded-xl bg-amber-50 p-4 text-amber-950 space-y-2">
+        <h3 className="font-semibold">A mistake that repeats</h3>
+        <p>{repeated.label}. You did this in {repeated.slips} of the last {repeated.chances} questions where it was an option.</p>
+        <button className="font-semibold text-indigo-800 underline" onClick={()=>openMistake(repeated.key)}>See the 5-minute fix</button>
+      </div>}
       {row.diagnostic && <div className="rounded-xl bg-teal-50 p-4">
         <h3 className="font-semibold">Your starting point</h3>
         <p>{missed.length?'Practise next · '+[...new Set(missed.map(id=>topics[bank[id].topic]))].join(', '):'All correct. Your next set will introduce new concepts.'}</p>
@@ -86,7 +101,7 @@ function Review({row,bank,topics,start,close,reserved,learning,open,tab}){
       const question=bank[key]
       const correct=row.choices[i]===row.solutions[i].answer
       return <article key={key} className={card}>
-        <p className={'font-semibold '+(correct?'text-teal-800':'text-amber-800')}>{correct?'Correct':'Review'} · {topics[question.topic]} · {question.concept}</p>
+        <p className={'font-semibold '+(correct?'text-teal-800':'text-amber-800')}>{correct?'Correct':'Review'} · {topics[question.topic]} · {question.concept}{row.seconds?.[i]>0&&' · '+clock(row.seconds[i])}</p>
         <Prompt question={question} number={i+1}/>
         <Reference question={question} solution={row.solutions[i]} choice={row.choices[i]}/>
         {learning?.items[key] && <p className="text-xs text-gray-600">Current review schedule · {learning.due.includes(key)?'Due now':formatSavedDateTime(learning.items[key].due)}</p>}
@@ -108,7 +123,8 @@ function Workspace({data}){
   const [curriculum,setCurriculum]=useState(data.curriculum)
   const [drafts,setDrafts]=useState({})
   const [mockActive,setMockActive]=useState(data.mocks?.active)
-  const available=tabs.filter(label=>(data.learning||label!=='Learning plan')&&(data.curriculum||label!=='Career paths')&&(data.mocks||label!=='Timed mocks'))
+  const [codeActive,setCodeActive]=useState(!!data.code_active)
+  const available=tabs.filter(label=>(data.learning||label!=='Learning plan')&&(data.mistakes||label!=='My mistakes')&&(data.curriculum||label!=='Career paths')&&(data.mocks||label!=='Timed mocks'))
   const tab=available.find(label=>tabKeys[label]===params.get('tab'))||'Practice'
   function setTab(label,replace=false){
     const next=new URLSearchParams(params)
@@ -123,6 +139,8 @@ function Workspace({data}){
   const [search,setSearch]=useState('')
   const [visible,setVisible]=useState(10)
   const [learning,setLearning]=useState(data.learning)
+  const [mistakeTypes,setMistakeTypes]=useState(data.mistakes)
+  const [chosen,setChosen]=useState(params.get('mistake'))
   const [refreshing,setRefreshing]=useState(false)
   const revision=useRef(0)
   const [history,setHistory]=useState(data.history)
@@ -167,6 +185,7 @@ function Workspace({data}){
       const next=await requestJSON('/core')
       if(current===revision.current){
         setLearning(next.learning)
+        setMistakeTypes(next.mistakes)
         setHistory(next.history)
         setCurriculum(next.curriculum)
       }
@@ -190,19 +209,27 @@ function Workspace({data}){
     setResult(null)
     jump()
   }
-  async function send(id){
+  function openMistake(key){
+    setChosen(key)
+    setResult(null)
+    setTab('My mistakes')
+    jump()
+  }
+  async function send(id,spent){
     if(busy) return
     setBusy(true)
     setError('')
     try{
-      const {result:row,learning:updated}=id ? await requestJSON('/core/attempts/'+id) : await requestJSON('/core/attempts',{
+      const {result:row,learning:updated,mistakes:found}=id ? await requestJSON('/core/attempts/'+id) : await requestJSON('/core/attempts',{
         method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({id:draft.id,version:draft.version,questions:draft.questions,choices:draft.choices})
+        body:JSON.stringify({id:draft.id,version:draft.version,questions:draft.questions,choices:draft.choices,
+          ...(data.timing&&spent?{seconds:draft.questions.map(q=>seconds(spent[q],3600))}:{})})
       })
       if(updated){
         revision.current++
         setRefreshing(false)
         setLearning(updated)
+        if(found)setMistakeTypes(found)
       }
       if(!id){
         setHistory(old=>[row,...old.filter(entry=>entry.id!==row.id)].slice(0,data.limit))
@@ -217,18 +244,21 @@ function Workspace({data}){
   return <>
     {error && <p role="alert" className="rounded-lg bg-red-50 text-red-800 p-4">{error} {playing && 'Your answers are still here. Try submitting again.'}</p>}
     {localError && <p role="alert">Device storage is unavailable. Keep this page open until you submit.</p>}
-    {playing ? <Quiz {...{draft,bank,topics,save,busy,localError}} submit={()=>send()} pause={()=>{save(draft);setPlaying(false);setTab('Practice',true);jump()}}/> :
-    result?.tab===tab ? <Review {...{bank,topics,start,learning,open}} reserved={!!draft} row={result} close={()=>{if(tab==='Learning plan'||tab==='Timed mocks')setTab('Practice');setResult(null);jump()}} tab={tab}/> :
+    {playing ? <Quiz {...{draft,bank,topics,save,busy,localError}} submit={spent=>send(undefined,spent)} pause={next=>{save(next);setPlaying(false);setTab('Practice',true);jump()}}/> :
+    result?.tab===tab ? <Review {...{bank,topics,start,learning,open,openMistake}} mistakes={mistakeTypes} reserved={!!draft} row={result} close={()=>{if(tab==='Learning plan'||tab==='Timed mocks')setTab('Practice');setResult(null);jump()}} tab={tab}/> :
     <>
       <div role="group" aria-label="Core tools" className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1 rounded-xl bg-white p-1 border border-stone-200">
         {available.map(label=><button key={label} disabled={busy||refreshing} aria-pressed={label===tab} onClick={()=>{setTab(label);setDiscard(false);setError('')}} className={'px-3 py-2 rounded-lg font-semibold '+(label===tab?'bg-teal-900 text-white':'text-gray-700 hover:bg-gray-200')}>{label}</button>)}
       </div>
-      {tab==='Timed mocks' && data.mocks && <TimedMocks preferred={params.get('track')} {...{topics,bank,busy,setBusy,setMockActive,refresh}} start={draft?null:start}/>}
+      {tab==='Timed mocks' && data.mocks && <TimedMocks preferred={params.get('track')} part={params.get('section')} setCodeActive={setCodeActive} {...{topics,bank,busy,setBusy,setMockActive,refresh}} start={draft?null:start}/>}
       {mockActive && tab!=='Timed mocks' && <button disabled={busy} className={secondary} onClick={()=>setTab('Timed mocks')}>Resume timed mock or view result</button>}
+      {codeActive && tab!=='Timed mocks' && <button disabled={busy} className={secondary} onClick={()=>setTab('Timed mocks')}>Resume coding round or view result</button>}
       {tab==='Career paths' && curriculum && <CareerPaths initialLab={params.get('lab')} {...{curriculum,learning,topics,bank,drafts,setDrafts,busy,setBusy}}
         update={setCurriculum} start={draft?null:start}/>}
       {tab==='Learning plan' && learning && <LearningPlan areas={data.areas} {...{learning,bank,topics,refresh,refreshing}} start={draft?null:start} resume={()=>{setPlaying(true);jump()}}/>}
+      {tab==='My mistakes' && mistakeTypes && <Mistakes mistakes={mistakeTypes} {...{bank,topics,chosen}} start={draft?null:start}/>}
       {tab==='Practice' && learning && !draft && !topic && <Recommendation {...{learning,bank,topics,start,open}}/>}
+      {tab==='Practice' && mistakeTypes && !draft && !topic && <TopMistake mistakes={mistakeTypes} open={openMistake}/>}
       {tab==='Practice' && (draft ?
         <section className={card}>
           <h2 className="text-lg font-semibold">Continue your quiz</h2>
@@ -311,7 +341,7 @@ function Workspace({data}){
 export default function CorePage(){
   const [query]=useSearchParams()
   const view=new URLSearchParams(query)
-  for(const key of ['daily','diagnostic','resume','tab'])view.delete(key)
+  for(const key of ['daily','diagnostic','resume','tab','mistake'])view.delete(key)
   return <CoreScreen key={view.toString()}/>
 }
 

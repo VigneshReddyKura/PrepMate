@@ -6,7 +6,7 @@ import Layout from '../components/Layout'
 import InterviewLearning from '../components/InterviewLearning'
 import { requestJSON } from '../api'
 import { formatSavedDateTime } from '../dates'
-import { draftKey, readDraft, interviewView, interviewReport } from '../interview'
+import { draftKey, readDraft, interviewView, interviewReport, typeName } from '../interview'
 
 const primary = 'rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50'
 const secondary = 'rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium hover:bg-gray-50 disabled:opacity-50'
@@ -21,6 +21,8 @@ export default function InterviewPage() {
   const [targetRole, setTargetRole] = useState(() => (params.get('role') || '').slice(0, 200))
   const [quick, setQuick] = useState(() => params.get('mode') === 'quick')
   const [interviewType, setInterviewType] = useState('technical')
+  const [projects, setProjects] = useState(null)
+  const [project, setProject] = useState('')
   const [voiceActive,setVoiceActive] = useState(false)
   const [draft, setDraft] = useState({ text: '', requestId: '' })
   const [busy, setBusy] = useState('')
@@ -33,6 +35,9 @@ export default function InterviewPage() {
   const operation = useRef(false)
   const bottom = useRef(null)
   const key = draftKey(localStorage.getItem('access_token') || '', selected)
+  const fromJob = !!params.get('job')
+  const wantsProject = params.get('type') === 'project'
+  const aboutProject = interviewType === 'project'
   const view = interviewView(session || {})
   const weakest = (session?.feedback?.reviews || []).filter(review => review.score < 70 && !review.practice_task?.completed &&
     !review.retries?.some(retry => retry.status === 'completed')).sort((a, b) => a.score - b.score)[0]
@@ -71,6 +76,18 @@ export default function InterviewPage() {
     return () => { generation.current += 1 }
   }, [selected, reload, key])
 
+  useEffect(() => {
+    if (selected || fromJob) return
+    let live = true
+    // Older servers have no project interviews, so the option appears only after this succeeds.
+    requestJSON('/interview-projects').then(data => {
+      if (!live || !Array.isArray(data.projects)) return
+      setProjects(data.projects)
+      if (wantsProject) setInterviewType('project')
+    }).catch(() => {})
+    return () => { live = false }
+  }, [selected, fromJob, wantsProject])
+
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [session, busy])
 
   function saveDraft(next) {
@@ -86,6 +103,7 @@ export default function InterviewPage() {
   async function act(kind) {
     if (operation.current || voiceActive) return
     if (kind === 'start' && !targetRole.trim()) { setMessage('Enter a target role to begin.'); return }
+    if (kind === 'start' && aboutProject && project.trim().length < 30) { setMessage('Describe your project in at least 30 characters.'); return }
     operation.current = true
     const epoch = generation.current
     setBusy(kind); setMessage('')
@@ -98,7 +116,7 @@ export default function InterviewPage() {
           if (!current()) return
           if (!health.quick_interview) throw new Error('Quick practice is currently unavailable. Choose a full interview or try again later.')
         }
-        const data = await post('/start-interview', { ...(quick ? { quick: true } : {}), target_role: targetRole.trim(), interview_type: interviewType, ...(params.get('job') ? {job_id:params.get('job'),excerpt_id:params.get('excerpt')} : {}) })
+        const data = await post('/start-interview', { ...(quick ? { quick: true } : {}), target_role: targetRole.trim(), interview_type: interviewType, ...(aboutProject ? { project: project.trim() } : {}), ...(params.get('job') ? {job_id:params.get('job'),excerpt_id:params.get('excerpt')} : {}) })
         if (current()) setParams({ session: data.session_id })
       } else if (kind === 'answer') {
         const data = await post('/interview-message', { session_id: selected, answer: submitted.content,
@@ -146,7 +164,7 @@ export default function InterviewPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Mock Interview</h1>
           <p className="mt-1 text-sm text-gray-500">{selected
-            ? `${view.context.target_role || 'Saved interview'}${view.context.interview_type ? ` · ${view.context.interview_type}` : ''}`
+            ? `${view.context.target_role || 'Saved interview'}${view.context.interview_type ? ` · ${typeName(view.context.interview_type)}` : ''}`
             : 'Choose quick practice with or without a resume, or a full interview using your saved resume.'}</p>
           {session?.created_at && <p className="mt-1 text-xs text-gray-500">{formatSavedDateTime(session.created_at) || 'Date unavailable'}</p>}
         </div>
@@ -169,7 +187,17 @@ export default function InterviewPage() {
           <div><label htmlFor="interview-type" className="block text-sm font-medium mb-2">Interview type</label>
             <select id="interview-type" disabled={!!busy} className={field} value={interviewType} onChange={event => setInterviewType(event.target.value)}>
               <option value="technical">Technical</option><option value="behavioral">Behavioral</option><option value="mixed">Mixed (Technical + Behavioral)</option>
+              {projects && <option value="project">My project</option>}
             </select></div>
+          {aboutProject && <div className="space-y-3">
+            <p className="rounded-xl bg-indigo-50 p-4 text-sm text-indigo-950">The interviewer asks about one project only, and follows up on claims without proof. If you say you improved performance, expect to be asked how you measured it.</p>
+            {projects?.length > 0 && <fieldset disabled={!!busy}><legend className="text-sm font-medium mb-2">Start from your resume</legend>
+              <div className="flex flex-wrap gap-2">{projects.map((item, i) => { const text = [item.title, item.description].filter(Boolean).join('. ').slice(0, 3000); return <button type="button" key={i} aria-pressed={project === text} onClick={() => setProject(text)}
+                className={`rounded-lg border px-3 py-2 text-left text-sm break-words ${project === text ? 'border-indigo-600 bg-indigo-50' : 'border-gray-300'}`}>{item.title}</button> })}</div></fieldset>}
+            <div><label htmlFor="project" className="block text-sm font-medium mb-2">Describe your project</label>
+              <textarea id="project" required minLength={30} maxLength={3000} rows={5} disabled={!!busy} className={`${field} resize-y`} value={project} onChange={event => setProject(event.target.value)}
+                placeholder="What it does, who uses it, and what you built yourself" /></div>
+          </div>}
           <fieldset disabled={!!busy}>
             <legend className="text-sm font-medium mb-2">Interview length</legend>
             <div className="grid sm:grid-cols-2 gap-2">
@@ -179,7 +207,7 @@ export default function InterviewPage() {
               </label>)}
             </div>
           </fieldset>
-          {!params.get('job') && <p className="text-sm text-teal-800">{quick ? 'We use your selected resume when available. Otherwise, questions focus on the role.' : 'A full interview requires a saved resume. Choose quick practice to start without one.'}</p>}
+          {!fromJob && !aboutProject && <p className="text-sm text-teal-800">{quick ? 'We use your selected resume when available. Otherwise, questions focus on the role.' : 'A full interview requires a saved resume. Choose quick practice to start without one.'}</p>}
           <p className="text-sm text-gray-500">Each submitted answer is saved before the next question is generated. You can return later or finish early for feedback.</p>
           <button className={primary} disabled={!!busy}>{busy ? 'Preparing your interview…' : quick ? 'Start quick practice' : 'Start interview'}</button>
         </form>
@@ -190,7 +218,7 @@ export default function InterviewPage() {
             : !history.length ? <p className="mt-4 text-sm text-gray-500">Your interviews and reports will appear here.</p>
             : <ul className="mt-3 divide-y divide-gray-100">{history.map(item => <li key={item.id}>
               <button disabled={!!busy} onClick={() => setParams({ session: item.id })} className="w-full py-4 text-left flex flex-wrap justify-between gap-2 hover:text-indigo-700">
-                <span className="min-w-0"><span className="block font-medium break-words">{item.target_role || 'Mock interview'}{item.interview_type ? ` · ${item.interview_type}` : ''}</span>
+                <span className="min-w-0"><span className="block font-medium break-words">{item.target_role || 'Mock interview'}{item.interview_type ? ` · ${typeName(item.interview_type)}` : ''}</span>
                   <span className="block mt-1 text-xs text-gray-500">{formatSavedDateTime(item.created_at) || 'Date unavailable'} · {item.question_limit === 3 ? 'Quick practice · ' : ''}{item.answer_count} answers</span></span>
                 <span className="text-sm">{item.has_feedback ? `View report · ${item.score}/100` : item.completed ? 'Get report →' : 'Continue →'}</span>
               </button></li>)}</ul>}

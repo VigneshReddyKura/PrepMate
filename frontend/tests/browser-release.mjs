@@ -113,7 +113,7 @@ try{
   await second.keyboard.press('Control+k')
   const find=second.getByRole('searchbox')
   await find.fill('mistakes')
-  assert.equal(await second.getByRole('dialog').getByRole('link').getAttribute('href'),'/core?tab=history')
+  assert.equal(await second.getByRole('dialog').getByRole('link').first().getAttribute('href'),'/core?tab=mistakes')
   await second.keyboard.press('Escape')
   await second.evaluate(()=>sessionStorage.setItem('prepmate:intelligence','private'))
   await page.locator('.dock').getByText('More').click()

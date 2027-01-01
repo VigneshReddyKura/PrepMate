@@ -8,6 +8,7 @@ import ResetPasswordPage from './pages/ResetPasswordPage'
 
 const IntelligencePage = lazy(() => import('./pages/IntelligencePage'))
 const CorePilotPage = lazy(() => import('./pages/CorePilotPage'))
+const CompanyPage = lazy(() => import('./pages/CompanyPage'))
 const CorePage = lazy(() => import('./pages/CorePage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 const ResearchPage = lazy(() => import('./pages/ResearchPage'))
@@ -62,6 +63,7 @@ function App() {
       <Route path="/research" element={<ProtectedRoute><ResearchPage /></ProtectedRoute>} />
       <Route path="/intelligence" element={<ProtectedRoute><IntelligencePage /></ProtectedRoute>} />
       <Route path="/pilot" element={<ProtectedRoute><CorePilotPage /></ProtectedRoute>} />
+      <Route path="/company" element={<ProtectedRoute><CompanyPage /></ProtectedRoute>} />
       <Route path="/core" element={<ProtectedRoute><CorePage /></ProtectedRoute>} />
       <Route path="/account" element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
       <Route path="/usage" element={<ProtectedRoute><UsagePage /></ProtectedRoute>} />

@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import Brand,{Icon} from './Brand'
 import {Context} from './Prompt'
 import {ask} from '../prompt'
+import {useSpent} from '../useSpent'
 
 function Clock(){
   const [seconds,setSeconds]=useState(0)
@@ -33,12 +34,13 @@ export default function Quiz({draft,bank,topics,save,submit,busy,pause,localErro
   const last=index===questions.length-1
   const title=useRef(null)
   const label=draft.diagnostic?'Starting diagnostic':draft.daily?'Daily practice':'Core practice'
-  const goto=i=>save({...draft,index:i})
-  const choose=i=>save({...draft,choices:choices.map((c,n)=>n===index?i:c)})
+  const settle=useSpent(current.id,draft.spent)
+  const goto=i=>save({...draft,spent:settle(),index:i})
+  const choose=i=>save({...draft,spent:settle(),choices:choices.map((c,n)=>n===index?i:c)})
   function next(){
     if(!last) goto(index+1)
     else if(!done) goto(choices.indexOf(null))
-    else submit()
+    else submit(settle())
   }
   useEffect(()=>{title.current?.focus({preventScroll:true});window.scrollTo(0,0)},[index])
   useEffect(()=>{
@@ -54,7 +56,7 @@ export default function Quiz({draft,bank,topics,save,submit,busy,pause,localErro
   return <div className="pm focus-quiz">
     <header className="session"><div className="flex wrap"><Brand to="/dashboard"/><div className="sep desktop"/>
       <strong className="desktop">{label}</strong>
-      <button className="plain" disabled={busy} onClick={pause}><Icon name="LogOut" size={17}/>{localError?'Pause quiz':'Save & exit'}</button>
+      <button className="plain" disabled={busy} onClick={()=>pause({...draft,spent:settle()})}><Icon name="LogOut" size={17}/>{localError?'Pause quiz':'Save & exit'}</button>
     </div></header>
     <section className="quiz">
       <div className="flex between lead"><div className="flex"><span className="tile mint"><Icon name="Database" size={23}/></span>

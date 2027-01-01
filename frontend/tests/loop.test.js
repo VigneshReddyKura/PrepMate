@@ -81,3 +81,15 @@ test('older servers and outages still produce a usable loop',()=>{
   // A current server can say that no answer is weak, even when one could be retried.
   assert.equal(practiceLoop({...plain,weak_answer:null},now,null,preparationPlan(plain,now)).steps[2].waiting,true)
 })
+
+test('a repeated mistake is the fix after a weak interview answer and before due reviews',()=>{
+  const mistake={key:'base',label:'Using the wrong base',slips:4,chances:6,status:'open'}
+  const data={core_learning:{due:3}}
+  let fix=run(data,null,{...quiz,mistake}).by.fix
+  assert.equal(fix.to,'/core?tab=mistakes&mistake=base')
+  assert.equal(fix.reason,'Using the wrong base. 4 of 6 recent questions.')
+  assert.equal(run(data,null,{...quiz,mistake:{...mistake,status:'improving'}}).by.fix.title,'Check a fixed mistake')
+  assert.equal(run({...data,interviews:[report],weak_answer:weak},null,{...quiz,mistake}).by.fix.to,weak.to)
+  assert.equal(run(data,null,{mistake,history:[...quiz.history,...quiz.history]}).by.fix.done,true)
+  assert.equal(run(data,null,quiz).by.fix.to,'/core?tab=plan')
+})

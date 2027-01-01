@@ -15,6 +15,10 @@ function Points({ assessment, previous }) {
   </table></div>
 }
 
+function Claims({ items }) {
+  return <ul className="space-y-2">{items.map(claim => <li key={claim.kind} className="text-sm"><span className="break-words">You said “{claim.words}”.</span> <strong>{claim.ask}</strong></li>)}</ul>
+}
+
 function Review({ review, sessionId, busy, run }) {
   const { hash } = useLocation()
   const article = useRef(null)
@@ -56,6 +60,8 @@ function Review({ review, sessionId, busy, run }) {
     <p className="text-sm leading-relaxed">{review.rubric.explanation}</p>
     <blockquote className="border-l-2 border-indigo-300 pl-3 text-sm text-gray-600"><p className="text-xs mb-1">Evidence from your answer</p>“{review.evidence_quote}”</blockquote>
     <div className="grid sm:grid-cols-2 gap-4">{[['What worked', review.strengths], ['What was missing', review.gaps]].map(([title, notes]) => <div key={title}><h4 className="text-sm font-semibold">{title}</h4><ul className="list-disc pl-5 mt-2 space-y-2 text-sm">{notes.length ? notes.map((note, i) => <li key={i}>{note}</li>) : <li>{title === 'What worked' ? 'No specific strength demonstrated yet.' : 'No major gap identified in this answer.'}</li>}</ul></div>)}</div>
+    {review.claims?.length > 0 && <div className="rounded-lg bg-amber-50 p-4 space-y-2 text-amber-950"><h4 className="text-sm font-semibold">Claims that need support</h4>
+      <Claims items={review.claims} /><p className="text-xs">An interviewer is likely to ask these. Answer them with a number, a test or your own part in the work. If you did not measure it, say so and explain how you would.</p></div>}
     <details><summary className="cursor-pointer text-sm font-medium">A stronger answer outline</summary><ol className="list-decimal pl-5 mt-3 text-sm space-y-2">{review.improved_outline.map((step, i) => <li key={i}>{step}</li>)}</ol><p className="text-xs text-gray-500 mt-2">Use your own experience and evidence when practising.</p></details>
     <div className="rounded-lg bg-indigo-50 p-4 space-y-2">
       <h4 className="text-sm font-semibold">Practice: {review.practice_task.title}</h4>
@@ -87,6 +93,8 @@ function Review({ review, sessionId, busy, run }) {
         <Points assessment={result} previous={comparison.previous_rubric} />
         <p className="mt-3 text-sm">{result.rubric.explanation}</p>
         <div className="mt-3 grid sm:grid-cols-2 gap-4">{[['Previous answer', comparison.previous_answer, comparison.previous_evidence], ['Retry answer', result.answer, result.evidence_quote]].map(([title, answer, quote]) => <div key={title} className="min-w-0"><h5 className="font-semibold text-xs">{title}</h5><p className="mt-2 text-sm whitespace-pre-wrap break-words">{answer}</p><blockquote className="mt-2 text-xs text-gray-500 border-l-2 pl-2">Evidence: “{quote}”</blockquote></div>)}</div>
+        {comparison.previous_claims && <div className="mt-3 rounded-lg bg-stone-50 p-3 space-y-2"><h5 className="text-sm font-semibold">Claims without support · {comparison.previous_claims.length} before, {(result.claims || []).length} now</h5>
+          {result.claims?.length ? <Claims items={result.claims} /> : <p className="text-sm">{comparison.previous_claims.length ? 'We found no unsupported claims in this answer.' : 'We found none in either answer.'}</p>}</div>}
         <p className="mt-3 text-sm font-medium">Practise next</p><ul className="list-disc pl-5 mt-2 text-sm space-y-1">{result.gaps.map((gap, index) => <li key={index}>{gap}</li>)}</ul>
         <p className="text-xs text-gray-500 mt-3">Scores can vary between AI assessments. Compare the reasoning and evidence as well as the points.</p>
       </details>

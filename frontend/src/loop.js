@@ -40,10 +40,13 @@ export function practiceLoop(data, now, draft, plan) {
   // Older servers only expose a retry through next_action.
   const answer = data.weak_answer !== undefined ? data.weak_answer : data.next_action?.to.includes('#question-') ? data.next_action : null
   const due = data.core_learning?.due || 0
+  const mistake = core?.mistake
   const fix = { kind: 'fix', label: 'Fix weak areas', cost: 5, done: false }
   if (doneToday('answer_retried')) Object.assign(fix, { title: 'Interview answer retried', to: answer?.to || '/progress', cost: 0, done: true, reason: 'Done today' })
   else if (answer) Object.assign(fix, { title: 'Retry a weak interview answer', to: answer.to, reason: answer.description, cta: 'Review and retry' })
-  else if (due && sets > 1) Object.assign(fix, { title: 'Extra practice set', to: '/core?tab=plan', cost: 0, done: true, reason: 'Done today' })
+  else if ((due || mistake) && sets > 1) Object.assign(fix, { title: 'Extra practice set', to: '/core?tab=plan', cost: 0, done: true, reason: 'Done today' })
+  else if (mistake) Object.assign(fix, { title: mistake.status === 'improving' ? 'Check a fixed mistake' : 'Fix a repeated mistake', to: '/core?tab=mistakes&mistake=' + mistake.key,
+    reason: mistake.label + (mistake.status === 'improving' ? '. New questions will show whether it lasts.' : '. ' + mistake.slips + ' of ' + mistake.chances + ' recent questions.'), cta: 'Open the fix' })
   else if (due) Object.assign(fix, { title: 'Review ' + due + (due === 1 ? ' question' : ' questions') + ' due', to: '/core?tab=plan',
     reason: 'Missed answers and scheduled reviews.', cta: 'Open reviews' })
   else Object.assign(fix, { title: 'Nothing to fix right now', cost: 0, waiting: true, reason: 'Your next quiz or interview will show what needs work.' })

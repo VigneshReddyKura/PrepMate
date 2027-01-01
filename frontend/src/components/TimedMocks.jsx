@@ -1,9 +1,12 @@
 import QuestionReview from './QuestionReview'
 import {Answers} from './Quiz'
+import Pace from './Pace'
+import CodingRound from './CodingRound'
+import {savedSpent,timedOptions,useSpent} from '../useSpent'
 import Prompt,{Context} from './Prompt'
 import {ask} from '../prompt'
 import {CompanyPicker,CompanyReport,CompanySession} from './CompanyMock'
-import {useEffect, useState} from 'react'
+import {useCallback, useEffect, useState} from 'react'
 import {requestJSON} from '../api'
 import {formatSavedDateTime} from '../dates'
 
@@ -44,6 +47,7 @@ function Report({row, mocks, bank, topics, start, close}){
       {!!missed.length && (start?<button className={primary} onClick={()=>start(missed)}>Retry missed and skipped ({missed.length})</button>:
         <p>Finish or discard your paused practice quiz to start a retry.</p>)}
     </div>
+    <Pace row={row}/>
     {row.questions.map((key,i)=>{
       const q=bank[key], choice=row.choices[i], solution=row.solutions[i]
       return <article className={card} key={key}>
@@ -57,7 +61,7 @@ function Report({row, mocks, bank, topics, start, close}){
   </section>
 }
 
-function Session({active, bank, name, busy, send, error, until}){
+function Session({active, bank, name, busy, send, error, until, timing}){
   const [index,setIndex]=useState(()=>Math.max(0,active.choices.indexOf(null)))
   const [confirm,setConfirm]=useState(false)
   const [pending,setPending]=useState(null)
@@ -66,16 +70,19 @@ function Session({active, bank, name, busy, send, error, until}){
   const left=Math.max(0,Math.ceil((until-now)/1000))
   const count=active.choices.filter(c=>c!==null).length
   const q=bank[active.questions[index]]
-  const finish=()=>send('/'+active.id+'/finish',{method:'POST'})
+  const [seed]=useState(()=>savedSpent(active.id))
+  const settle=useSpent(index,seed)
+  const request=useCallback((method,body)=>timing?timedOptions(active.id,settle(),method,body):body?{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{method},[active.id,settle,timing])
+  const finish=()=>send('/'+active.id+'/finish',request('POST'))
   useEffect(()=>{
     const interval=setInterval(()=>setNow(Date.now()),500)
     return ()=>clearInterval(interval)
   },[])
   useEffect(()=>{
     if(left || busy || error)return
-    const id=setTimeout(()=>send('/'+active.id+'/finish',{method:'POST'}),0)
+    const id=setTimeout(()=>send('/'+active.id+'/finish',request('POST')),0)
     return ()=>clearTimeout(id)
-  },[left,busy,error,active.id,send])
+  },[left,busy,error,active.id,send,request])
   function go(i){
     setIndex(i)
     setConfirm(false)
@@ -93,7 +100,7 @@ function Session({active, bank, name, busy, send, error, until}){
         <div className="pm"><Answers question={q} name="mock" value={selected} busy={busy} choose={i=>{
             setConfirm(false)
             setPending(i)
-            send('/'+active.id+'/answer',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({index,choice:i})}).finally(()=>setPending(null))
+            send('/'+active.id+'/answer',request('PUT',{index,choice:i})).finally(()=>setPending(null))
           }}/></div>
       </fieldset>
       <div className="flex gap-2 flex-wrap">{active.choices.map((choice,i)=><button key={i} disabled={busy}
@@ -111,7 +118,7 @@ function Session({active, bank, name, busy, send, error, until}){
   </section>
 }
 
-export default function TimedMocks({preferred,bank,topics,start,busy,setBusy,setMockActive,refresh}){
+export default function TimedMocks({setCodeActive,part,preferred,bank,topics,start,busy,setBusy,setMockActive,refresh}){
   const [mocks,setMocks]=useState(null)
   // Difference between this device's clock and the server's.
   const [skew,setSkew]=useState(0)
@@ -120,6 +127,7 @@ export default function TimedMocks({preferred,bank,topics,start,busy,setBusy,set
   const [error,setError]=useState('')
   const [retry,setRetry]=useState(0)
   const [notice,setNotice]=useState('')
+  const [coding,setCoding]=useState(false)
 
   useEffect(()=>{
     let live=true
@@ -147,8 +155,8 @@ export default function TimedMocks({preferred,bank,topics,start,busy,setBusy,set
       if(m.active&&Object.hasOwn(m.tracks,m.active.track))setTrack(m.active.track)
       if(result){
         setReport(result)
-        // Wrong answers in a company mock change what is due.
-        if(result.sections&&options)refresh?.()
+        // A finished mock changes what is due and which mistakes repeat.
+        if(options)refresh?.()
         if(Object.hasOwn(m.tracks,result.track))setTrack(result.track)
       }
       if(result||path.startsWith('/start')||path.includes('/sections/'))document.getElementById('core-title')?.focus()
@@ -164,11 +172,12 @@ export default function TimedMocks({preferred,bank,topics,start,busy,setBusy,set
     {notice && <p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-950">{notice}</p>}
     {report?.sections?<CompanyReport key={report.id} {...{mocks,bank,topics,start}} row={report} close={()=>setReport(null)}/>:
       report?<Report {...{mocks,bank,topics,start}} row={report} close={()=>setReport(null)}/>:
-      mocks.active?.sections?<CompanySession key={mocks.active.id+mocks.active.current} active={mocks.active} name={mocks.companies[mocks.active.track].name} {...{bank,busy,error,send,skew}}/>:
-      mocks.active?<Session key={mocks.active.id} active={mocks.active} name={mocks.tracks[mocks.active.track].name} {...{bank,busy,error,send}} until={Date.parse(mocks.active.deadline)+skew}/>:
+      mocks.active?.sections?<CompanySession key={mocks.active.id+mocks.active.current} active={mocks.active} name={mocks.companies[mocks.active.track].name} {...{bank,busy,error,send,skew}} timing={mocks.timing}/>:
+      mocks.active?<Session key={mocks.active.id} active={mocks.active} name={mocks.tracks[mocks.active.track].name} {...{bank,busy,error,send}} timing={mocks.timing} until={Date.parse(mocks.active.deadline)+skew}/>:
       <>
-        {mocks.companies && <CompanyPicker {...{mocks,busy,send,preferred}}/>}
-        <section className="rounded-2xl bg-teal-950 text-white space-y-4 p-5 sm:p-6">
+        {!coding && mocks.companies && <CompanyPicker {...{mocks,busy,send,preferred,part}}/>}
+        {mocks.timing && <CodingRound {...{busy,setBusy,setCodeActive}} setOpen={setCoding}/>}
+        {!coding && <><section className="rounded-2xl bg-teal-950 text-white space-y-4 p-5 sm:p-6">
           <h2 className="text-xl font-semibold">{mocks.companies?'Quick 10-minute mixes':'Timed placement mocks'}</h2>
           <label className="block">Practice track
             <select className="block mt-2 p-3 rounded-xl bg-white text-teal-950 text-base w-full" disabled={busy} value={track} onChange={e=>setTrack(e.target.value)}>
@@ -190,7 +199,7 @@ export default function TimedMocks({preferred,bank,topics,start,busy,setBusy,set
             <progress max={10} value={r.score} className="block w-full h-2 accent-teal-700" aria-label="Mock score"/>
             <strong>{r.score}/10 · Review answers →</strong>
           </button>)}
-        </section>
+        </section></>}
       </>}
   </>
 }

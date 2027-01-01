@@ -14,7 +14,8 @@ export function readQuiz(storage,key,bank,version) {
         !Number.isInteger(index) || index<0 || index>=questions.length ||
         !Array.isArray(choices) || choices.length!==questions.length ||
         !choices.every(i=>i===null || (Number.isInteger(i) && i>=0 && i<4))) return null
-    return draft
+    const {spent,...rest}=draft
+    return spent&&typeof spent==='object'&&!Array.isArray(spent)?draft:rest
   } catch {return null}
 }
 

@@ -6,7 +6,7 @@ import { draftKey } from '../src/interview'
 
 const ID = '44444444-4444-4444-8444-444444444444'
 const token = `header.${btoa(JSON.stringify({ sub: 'test-user' }))}.signature`
-let quickEnabled, db, failReply, failAssessment, failLoad, delayAssessment, fetchMock
+let projects = null, quickEnabled, db, failReply, failAssessment, failLoad, delayAssessment, fetchMock
 const copy = value => JSON.parse(JSON.stringify(value))
 const response = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
 const feedback = { score: 73, overall_feedback: 'Your API example explained ownership clearly; cover index tradeoffs next.',
@@ -27,6 +27,7 @@ beforeEach(() => {
       return response({success:true,text:'A spoken example'})
     }
     const body = options.body ? JSON.parse(options.body) : null
+    if (path === '/interview-projects') return projects ? response({ success: true, projects }) : response({ success: false, error: 'Not Found' }, 404)
     if (path === '/health') return response({ quick_interview: quickEnabled })
     if (path === '/interviews') return response({ success: true, interviews: [{ id: ID, target_role: 'Backend Developer', interview_type: 'mixed', created_at: db.created_at,
       answer_count: db.transcript.filter(t => t.role === 'candidate').length, completed: db.completed, has_feedback: !!db.feedback, score: db.feedback?.score }] })
@@ -221,4 +222,28 @@ test('a report points to the weakest answer still waiting for a retry', async ()
   page.unmount(); db.feedback.reviews = [review(3, 90)]
   mount(); await screen.findByText('Your interview report')
   expect(screen.queryByRole('link', { name: /Fix your weakest answer/ })).toBeNull()
+})
+
+test('a project interview starts from a resume project and sends its description', async () => {
+  projects = [{ title: 'Hostel chat', description: 'A chat app with saved messages and login.' }]
+  mount('/interview?type=project&mode=quick&role=Developer')
+  const box = await screen.findByLabelText('Describe your project')
+  fireEvent.change(box, { target: { value: 'Too short' } })
+  fireEvent.submit(box.closest('form'))
+  await screen.findByText('Describe your project in at least 30 characters.')
+  fireEvent.click(screen.getByRole('button', { name: 'Hostel chat' }))
+  expect(box.value).toBe('Hostel chat. A chat app with saved messages and login.')
+  fireEvent.click(screen.getByRole('button', { name: 'Start quick practice' }))
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/start-interview'))).toBe(true))
+  const body = JSON.parse(fetchMock.mock.calls.find(([url]) => url.endsWith('/start-interview'))[1].body)
+  expect(body).toMatchObject({ interview_type: 'project', project: box.value, quick: true, target_role: 'Developer' })
+  projects = null
+})
+
+test('an older server does not offer project interviews', async () => {
+  mount('/interview?type=project')
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/interview-projects'))).toBe(true))
+  await screen.findByText('Saved interviews')
+  expect(screen.queryByRole('option', { name: 'My project' })).toBeNull()
+  expect(screen.getByLabelText('Interview type').value).toBe('technical')
 })

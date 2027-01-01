@@ -117,3 +117,23 @@ test('tables, programs and passages are shown apart from the question',()=>{
   expect(screen.getByLabelText('Program').textContent).toBe('if a > b then\n    print 1')
   expect(screen.getByRole('heading',{name:'Plain'})).toBeTruthy()
 })
+
+test('sends time per question only to servers that accept it',async()=>{
+  vi.useFakeTimers({shouldAdvanceTime:true,now:new Date('2026-01-01T00:00:00Z')})
+  const bodies=()=>requestJSON.mock.calls.filter(c=>c[1]?.method==='PUT').map(c=>JSON.parse(c[1].body))
+  for(const timing of [true,undefined]){
+    requestJSON.mockImplementation(async path=>path==='/core/code'?{}:{mocks:{...mocks,timing,active:{...active,current:1}}})
+    render(<Harness/>)
+    await screen.findByText('Prompt c')
+    vi.advanceTimersByTime(30000)
+    fireEvent.click(screen.getByText('Next question'))
+    vi.advanceTimersByTime(12000)
+    fireEvent.click(screen.getByText('Two'))
+    await vi.waitFor(()=>expect(bodies()).toHaveLength(1))
+    expect(bodies()[0]).toEqual({index:3,choice:1,...(timing?{spent:{2:30,3:12}}:{})})
+    cleanup()
+    vi.resetAllMocks()
+    sessionStorage.clear()
+  }
+  vi.useRealTimers()
+})

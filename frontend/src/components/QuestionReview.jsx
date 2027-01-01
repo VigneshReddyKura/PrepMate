@@ -1,5 +1,6 @@
 import {useRef,useState} from 'react'
 import {requestJSON} from '../api'
+import {MistakeNote} from './Mistakes'
 
 const issues=['Incorrect answer key','Unclear wording','Explanation needs work','Another issue']
 
@@ -31,6 +32,7 @@ export default function QuestionReview({question,solution,choice}){
   }
   return <div className="space-y-3 text-sm">
     {reasons?.[choice] && <p className="rounded-xl p-3 text-amber-950 bg-amber-50"><strong>Why your choice missed</strong> · {reasons[choice]}</p>}
+    {choice!==solution.answer && <MistakeNote names={solution.traps?.[choice]}/>}
     {reasons && <details>
       <summary className="cursor-pointer font-semibold text-indigo-800">Compare all options</summary>
       <ul className="mt-2 space-y-2">{question.options.map((option,i)=><li key={i}>
