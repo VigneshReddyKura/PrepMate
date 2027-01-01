@@ -59,6 +59,7 @@ export default function AccountPage(){
       <p>This permanently removes your account and saved preparation, including interview history and resumes. Download your work first if you want a copy. You cannot undo this.</p>
       {!open ? <button className="text-red-700 underline" disabled={busy} onClick={()=>setOpen(true)}>Review account deletion</button> :
         <form onSubmit={remove} className="space-y-4">
+          <p>Joined with Google? <Link className="text-indigo-700 underline" to="/login?mode=forgot">Set a password</Link> first, then come back here with it.</p>
           <label className="block">Current password<input required type="password" autoComplete="current-password" className={field} value={password} maxLength={128} onChange={e=>setPassword(e.target.value)}/></label>
           <label className="block">Type DELETE to confirm<input required autoComplete="off" className={field} value={confirmation} onChange={e=>setConfirmation(e.target.value)}/></label>
           <div className="flex gap-4 flex-wrap">

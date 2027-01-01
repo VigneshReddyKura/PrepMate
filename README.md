@@ -96,7 +96,7 @@ The frontend defaults to `http://localhost:8000` in development and the existing
 
 Existing sessions created before this release have no stored refresh token. Sign in once after the upgrade to enable automatic refresh. Invalid refresh tokens return users to login; transient refresh failures preserve the session. Refresh is deduplicated within a browser tab. Multiple simultaneous tabs are not coordinated. Credentials remain in localStorage as in the original application; a hardened cookie-based deployment is a future improvement.
 
-Email confirmation was enabled and independently verified in the configured Supabase project on 17 October 2026. This account setting is not changed by repository code; enable it separately for any new deployment and test the actual email-delivery/callback journey before opening public registration.
+Email confirmation was enabled and independently verified in the configured Supabase project on 17 October 2026. This account setting is not changed by repository code; enable it separately for any new deployment and test the actual email-delivery/callback journey before opening public registration. [Email and Google sign-in setup](docs/sign-in-setup.md) covers the sender, email templates and Google.
 
 ## Checks
 

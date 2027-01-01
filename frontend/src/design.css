@@ -499,3 +499,4 @@ progress.on-dark::-webkit-progress-bar{background:#ffffff33}
 .pm .today .waiting{color:var(--soft)}
 .pm .extras-list{border-top:1px solid #ebefec;padding:14px 0}
 .pm .extras-list summary{cursor:pointer;font-size:14px;font-weight:650;color:var(--green)}
+.auth .pm{background:none}

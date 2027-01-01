@@ -5,7 +5,7 @@ import time
 import logging
 import random
 import httpx
-from uuid import UUID
+from uuid import UUID, uuid4
 from dotenv import load_dotenv
 from supabase import create_client, ClientOptions
 from supabase_auth.errors import AuthApiError
@@ -19,7 +19,9 @@ from types import SimpleNamespace
 from typing import Literal, Optional
 from pilot import PilotControl, context, register_pilot
 from target_jobs import register_target_jobs, interview_job_context
-from auth_recovery import register_recovery, reset_redirect, check_mail_capacity, check_password_rules
+from auth_recovery import (register_recovery, sign_in_redirect, check_mail_capacity, check_mail_delivery,
+                           check_password_rules, sent_moments_ago)
+from sign_in import GoogleStatus, ensure_profile, register_sign_in
 from account_settings import register_account
 from core_practice import register_core
 
@@ -286,7 +288,7 @@ def signup(request: SignupRequest):
         response = new_supabase_client().auth.sign_up({
             "email": request.email,
             "password": request.password,
-            "options": {"email_redirect_to": reset_redirect().removesuffix("/reset-password") + "/login"}
+            "options": {"email_redirect_to": sign_in_redirect()}
         })
 
         user = response.user
@@ -294,14 +296,18 @@ def signup(request: SignupRequest):
         # Answer exactly as for a new account so signup never reveals who is registered.
         if getattr(user, "identities", None) != []:
             # A repeated signup before confirmation returns the same user again.
-            supabase.table("profiles").upsert({
-                "id": user.id,
-                "full_name": None,
-                "target_role": None
-            }, on_conflict="id", ignore_duplicates=True).execute()
+            ensure_profile(supabase, user.id)
 
         return {"success": True, "user_id": user.id}
     except Exception as e:
+        if sent_moments_ago(e):
+            # Pressed twice: the first email is on its way. Look like any other signup.
+            return {"success": True, "user_id": str(uuid4())}
+        check_password_rules(e)
+        if isinstance(e, AuthApiError):
+            check_mail_delivery(e)
+            if getattr(e, 'code', None) == 'email_address_invalid':
+                raise HTTPException(400, "This email address can't receive mail. Check the spelling.")
         return operation_error(e)
 
 
@@ -353,6 +359,11 @@ def login(request: LoginRequest):
         if (str(getattr(e, 'status', '')) in ('400', '401', '403', '422')
                 and getattr(e, 'code', None) != 'email_not_confirmed'):
             pilot.record_login_failure()
+        # Supabase checks the password first, so this never reveals an account to a guesser.
+        if getattr(e, 'code', None) == 'email_not_confirmed':
+            raise HTTPException(400, "Confirm your email before signing in.")
+        if getattr(e, 'code', None) == 'invalid_credentials':
+            raise HTTPException(400, "Wrong email or password. Check both, or use Forgot password.")
         return operation_error(e)
     except Exception as e:
         return operation_error(e)
@@ -1094,6 +1105,8 @@ from preparation_journey import register_preparation_settings
 register_preparation_settings(app, supabase, get_current_user_id, operation_error)
 
 register_recovery(app, pilot, lambda: new_supabase_client(flow_type="implicit"))
+register_sign_in(app, supabase, pilot, lambda: new_supabase_client(flow_type="implicit"),
+                 GoogleStatus(SUPABASE_URL, SUPABASE_KEY), SUPABASE_URL)
 register_core(app, supabase, get_current_user_id)
 from intelligence import register_intelligence
 register_intelligence(app, supabase, get_current_user_id, pilot, extract_resume_text)

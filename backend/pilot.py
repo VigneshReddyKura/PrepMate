@@ -35,7 +35,7 @@ context = ContextVar('prepmate_request', default=None)
 def feature_for(path):
     first = path.strip('/').split('/')[0]
     if first in AI_PATHS: return AI_PATHS[first]
-    return {'dashboard-summary':'dashboard','resume-builders':'resume','resumes':'resume','roadmaps':'roadmap','interviews':'interview','communication':'communication','cover-letters':'cover_letter','target-jobs':'jobs','preparation-settings':'account','preparation-resume':'resume','forgot-password':'account','reset-password':'account','refresh-session':'account','login':'account','signup':'account'}.get(first,'other')
+    return {'dashboard-summary':'dashboard','resume-builders':'resume','resumes':'resume','roadmaps':'roadmap','interviews':'interview','communication':'communication','cover-letters':'cover_letter','target-jobs':'jobs','preparation-settings':'account','preparation-resume':'resume','forgot-password':'account','reset-password':'account','refresh-session':'account','login':'account','signup':'account','confirm-email':'account','auth':'account'}.get(first,'other')
 
 def is_admin(user):
     return user in {value.strip() for value in os.environ.get('PREPMATE_ADMIN_USER_IDS','').split(',') if value.strip()}
@@ -73,11 +73,12 @@ def estimate_usage(response, model):
 AUTH_LANES = {
     '/signup': 'signup', '/login': 'login', '/refresh-session': 'refresh',
     '/forgot-password': 'mail', '/resend-confirmation': 'mail',
-    '/reset-password': 'reset',
+    '/reset-password': 'reset', '/confirm-email': 'confirm', '/auth/google': 'google',
 }
 # Requests allowed per network address in ten minutes. A campus shares one address,
 # so these only bound volume. Failed passwords have their own lower limit below.
-LANE_LIMITS = {'signup': 200, 'login': 600, 'refresh': 600, 'mail': 60, 'reset': 60}
+LANE_LIMITS = {'signup': 200, 'login': 600, 'refresh': 600, 'mail': 60, 'reset': 60,
+               'confirm': 300, 'google': 600}
 LOGIN_FAILURES = 60
 LOGIN_FAILURE_WINDOW = 600
 

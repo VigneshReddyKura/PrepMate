@@ -3,6 +3,7 @@ import copy
 import os
 from datetime import datetime, timezone, timedelta
 os.environ.setdefault("SECURITY_HASH_SECRET", "offline-test-hash-secret")
+os.environ.setdefault("SUPABASE_URL", "https://offline.invalid")
 import io
 import json
 import unittest

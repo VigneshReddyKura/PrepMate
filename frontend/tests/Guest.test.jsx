@@ -6,6 +6,7 @@ import PracticePage from '../src/pages/PracticePage'
 
 const button=name=>screen.getByRole('button',{name})
 const click=name=>fireEvent.click(button(name))
+const posts=fetch=>fetch.mock.calls.filter(([,options])=>options?.method==='POST').length
 const mount=()=>render(<MemoryRouter initialEntries={['/login?mode=forgot']}><Login/></MemoryRouter>)
 afterEach(()=>{cleanup();sessionStorage.clear();localStorage.clear();vi.useRealTimers();vi.unstubAllGlobals()})
 
@@ -44,8 +45,10 @@ test('provider quota survives navigation and expires without automatic resubmiss
   await screen.findByText(/Email delivery is temporarily limited/)
   expect(button('Send recovery link').disabled).toBe(true)
   click('Back to sign in')
-  expect(button('Resend confirmation email').disabled).toBe(true)
   expect(button('Log In').disabled).toBe(false)
+  click('Resend confirmation email')
+  expect(button('Send a new link').disabled).toBe(true)
+  click('Back to sign in')
   click('Sign Up')
   expect(button('Create account').disabled).toBe(true)
   view.unmount()
@@ -54,7 +57,7 @@ test('provider quota survives navigation and expires without automatic resubmiss
   expect(button('Send recovery link').disabled).toBe(true)
   act(()=>vi.advanceTimersByTime(61000))
   expect(button('Send recovery link').disabled).toBe(false)
-  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(posts(fetch)).toBe(1)
 })
 
 test('a successful recovery pauses extra mail requests but keeps sign-in available',async()=>{
@@ -69,9 +72,11 @@ test('a successful recovery pauses extra mail requests but keeps sign-in availab
   expect(sessionStorage.getItem('prepmate:mail-request-time')).toMatch(/^\d+$/)
   expect(button('Send recovery link').disabled).toBe(true)
   click('Back to sign in')
-  expect(button('Resend confirmation email').disabled).toBe(true)
   expect(button('Log In').disabled).toBe(false)
-  expect(fetch).toHaveBeenCalledTimes(1)
+  click('Resend confirmation email')
+  expect(button('Send a new link').disabled).toBe(true)
+  click('Back to sign in')
+  expect(posts(fetch)).toBe(1)
 })
 
 test('ordinary rate limits do not lock unrelated email actions',async()=>{

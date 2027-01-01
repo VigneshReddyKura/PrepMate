@@ -11,13 +11,13 @@ beforeEach(()=>{localStorage.clear();sessionStorage.clear();localStorage.setItem
 afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals()})
 
 test('forgot password submits only email and shows the generic acknowledgement',async()=>{
- fetch.mockResolvedValue(response({success:true,message:'If that account exists, check your email.'}))
+ fetch.mockImplementation(async()=>response({success:true,message:'If that account exists, check your email.'}))
  mount(<Login />,'/login?mode=forgot')
  expect(screen.queryByLabelText('Password')).toBeNull()
  fireEvent.change(screen.getByLabelText('Email'),{target:{value:'student@example.com'}})
  fireEvent.submit(screen.getByRole('button',{name:'Send recovery link'}).closest('form'))
- await screen.findByRole('status');expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({email:'student@example.com'})
- expect(fetch.mock.calls[0][0]).toMatch(/forgot-password$/)
+ await screen.findByRole('status');const posts=fetch.mock.calls.filter(([,options])=>options?.method==='POST')
+ expect(posts.map(([url,options])=>[new URL(url).pathname,JSON.parse(options.body)])).toEqual([['/forgot-password',{email:'student@example.com'}]])
 })
 test('reset never consumes a link on mount and rejects mismatched passwords locally',async()=>{
  window.history.replaceState({},'','/reset-password#type=recovery&token_hash='+'x'.repeat(30))

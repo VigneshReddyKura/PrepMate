@@ -32,6 +32,28 @@ def reset_redirect():
     if parsed.scheme!='https' and parsed.hostname not in ('localhost','127.0.0.1'):raise HTTPException(503,'Password recovery requires a secure website address.')
     return base+'/reset-password'
 
+def sign_in_redirect():
+    return reset_redirect().removesuffix('/reset-password') + '/login'
+
+
+def sent_moments_ago(error):
+    # Supabase uses one code for two limits. This one only means that this address
+    # was emailed within the last minute, so that message is still on its way.
+    return (getattr(error, 'code', None) == 'over_email_send_rate_limit'
+            and 'security purposes' in str(error).lower())
+
+
+def check_mail_delivery(error):
+    """Report failures that affect everyone's email. Address-specific ones stay private."""
+    check_mail_capacity(error)
+    if getattr(error, 'code', None) == 'email_address_not_authorized':
+        log.error('Email refused: custom SMTP is not set up in Supabase, so only team addresses get mail')
+    elif not str(getattr(error, 'status', '')).startswith('5'):
+        return
+    raise HTTPException(503, 'We could not send the email. This is a problem on our side, not with your details. '
+                             'Please try again later or contact support.')
+
+
 def check_mail_capacity(error):
     # Only the provider-wide quota has a distinct public response.
     # Unknown accounts and address-specific failures stay indistinguishable.
@@ -62,12 +84,13 @@ def register_recovery(app,control,auth_client):
         if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email):
             raise HTTPException(422, 'Enter a valid email address.')
         control.security_slot('confirmation-email', email, 3, 3600)
-        destination = reset_redirect().removesuffix('/reset-password') + '/login'
+        destination = sign_in_redirect()
         try:
             auth_client().auth.resend({'type': 'signup', 'email': email,
                                       'options': {'email_redirect_to': destination}})
         except Exception as error:
-            check_mail_capacity(error)
+            if not sent_moments_ago(error):
+                check_mail_delivery(error)
             log.warning('Confirmation resend not confirmed (%s)', type(error).__name__)
         return {'success': True, 'message': 'If confirmation is pending, check your inbox and spam folder for the link.'}
 
@@ -79,7 +102,8 @@ def register_recovery(app,control,auth_client):
         destination=reset_redirect()
         try:auth_client().auth.reset_password_for_email(email,{'redirect_to':destination})
         except Exception as error:
-            check_mail_capacity(error)
+            if not sent_moments_ago(error):
+                check_mail_delivery(error)
             log.warning('Recovery request not confirmed (%s)',type(error).__name__)
         return {'success':True,'message':'If an account exists for this email, a recovery link will be sent. Check your inbox and spam folder. Delivery may take a few minutes.'}
 

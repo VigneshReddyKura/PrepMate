@@ -47,6 +47,8 @@ function RecoveryEntry() {
   useEffect(() => { document.title = pageTitle(location.pathname, location.search) }, [location.pathname, location.search])
   const hash = new URLSearchParams(location.hash.replace(/^#/, ''))
   if (location.pathname !== '/reset-password' && hash.get('type') === 'recovery') return <Navigate replace to={'/reset-password' + location.hash} />
+  // Supabase falls back to the home page if it does not accept the exact link address.
+  if (location.pathname === '/' && (['signup', 'email'].includes(hash.get('type')) || hash.has('error_code'))) return <Navigate replace to={'/login' + location.hash} />
   return null
 }
 const PracticePage = lazy(() => import('./pages/PracticePage'))
