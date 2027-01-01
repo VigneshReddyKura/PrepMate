@@ -1,5 +1,5 @@
 @font-face{font-display:swap;font-family:DM;src:url(/dm-sans.woff2) format('woff2');font-weight:100 1000}
-:root{--art:url(/ridge.jpg);--ink:#112f30;--green:#087364;--dark:#064e43;--soft:#637572;--line:#dfe7e2;--paper:#f6f8f5;--pale:#e2f4eb}
+:root{--art:url(/ridge.jpg);--ink:#112f30;--green:#087364;--dark:#064e43;--soft:#5b6d6a;--line:#dfe7e2;--paper:#f6f8f5;--pale:#e2f4eb}
 .pm *{box-sizing:border-box}
 .pm,.pm h1,.pm h2,.pm h3,.pm p,.pm pre{margin:0}
 .pm,.pm button{font:500 15px/1.5 DM,Arial,sans-serif;color:var(--ink)}
@@ -131,7 +131,7 @@
 .pm .skill>div+div{height:8px;margin-top:9px;background:#edf2ef;border-radius:5px}
 .pm .skill i{display:block;border-radius:5px;height:100%;background:#218778}
 .pm .skill:nth-of-type(3) i,.pm .skill:nth-of-type(4) i{background:#e9b04e}
-.pm .mastery a{border-top:1px solid var(--line);padding-top:20px;font-size:14px}
+.pm .mastery>a{border-top:1px solid var(--line);padding-top:20px;font-size:14px}
 .pm .session{background:white;border-bottom:1px solid var(--line)}
 .pm .session .wrap{max-width:1200px;justify-content:start;gap:22px}
 .pm .session .plain{margin-left:auto;height:41px;font-size:14px;padding:0 16px}
@@ -418,22 +418,25 @@
 .pm #prompt:focus{box-shadow:none;outline:none}
 
 /* Shared tool selectors and navigation shortcuts */
-.workspace-page [role=group]:is([aria-label="Core tools"],[aria-label="Coaching tools"]){
+.workspace-page [role=group][aria-label="Coaching tools"]{
   padding:6px;background:white;border:1px solid var(--line);border-radius:16px;gap:4px
 }
-.workspace-page [role=group]:is([aria-label="Core tools"],[aria-label="Coaching tools"]) button{
+.workspace-page [role=group][aria-label="Coaching tools"] button{
   flex:auto;min-height:42px;padding:8px 12px;font-size:14px;border-radius:10px;border:0;box-shadow:none
 }
 .workspace-page [role=group] button[aria-pressed=false]:hover{background:var(--pale);color:var(--dark)}
-.workspace-page [role=group]:is([aria-label="Core tools"],[aria-label="Coaching tools"]) button[aria-pressed=true]{background:var(--green);color:white}
-.workspace-page .coach-link{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:0 auto 24px;padding:0 0 16px;border-bottom:1px solid var(--line);font-size:14px;color:var(--soft)}
+.workspace-page [role=group][aria-label="Coaching tools"] button[aria-pressed=true]{background:var(--green);color:white}
+/* Cards space their children. A closed section has only its title to space. */
+:is(.workspace-page,.homeboard) details:not([open])>summary{margin-block-end:0}
+.workspace-page button,.auth button,.interview-demo button{min-height:24px}
+.workspace-page .coach-link{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:32px auto 0;padding:16px 0 0;border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
 .workspace-page .coach-link a{margin-left:auto;display:flex;align-items:center;color:var(--green);gap:8px;font-weight:680}
 .workspace-page .coach-link a:hover{text-decoration:underline}
 .workspace-page .coach-link span{display:flex;align-items:center;gap:8px}
 .workspace-page .coach-link svg{color:var(--green)}
 @media(max-width:600px){
 .workspace-page .coach-link a{margin-left:0}
-.workspace-page [role=group]:is([aria-label="Core tools"],[aria-label="Coaching tools"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.workspace-page [role=group][aria-label="Coaching tools"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 .workspace-page>div[class*="max-w-"]{margin-inline:auto}
@@ -451,6 +454,7 @@
 .pm .skill small{display:block;color:var(--soft);margin-top:6px}
 .pm .task>div:nth-child(2){min-width:0}
 .pm .mastery p{font-size:13px;margin-top:10px}
+.pm .mastery h3+p{margin-bottom:18px}
 @media(max-width:700px){
  .setup-panel{padding:0 14px;margin:16px auto}
  .pm .welcome .goal span{display:block;font-size:12px}

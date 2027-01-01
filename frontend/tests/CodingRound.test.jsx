@@ -21,7 +21,11 @@ test('an older server without the round shows nothing',async()=>{
   requestJSON.mockRejectedValue(new Error('Not Found'))
   const {container}=render(<Harness/>)
   await act(async()=>{})
-  expect(container.textContent).toBe('')
+  expect(container.textContent).toMatch(/could not be opened/)
+  cleanup()
+  const list=render(<CodingRound view="" setBusy={()=>{}} {...{setOpen}}/>)
+  await act(async()=>{})
+  expect(list.container.textContent).toBe('')
 })
 
 test('runs examples, submits for partial marks and finishes with the latest code',async()=>{

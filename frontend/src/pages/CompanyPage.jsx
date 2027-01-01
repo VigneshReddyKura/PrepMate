@@ -52,7 +52,7 @@ function Detail({r,topics}){
       <section className={card}><h2 className="text-lg font-semibold">Coding round</h2>
         {r.coding?<p>Latest · <strong>{r.coding.marks}/{r.coding.total}</strong> · {r.coding.titles.join(' and ')} · {formatSavedDateTime(r.coding.completed)}</p>:<p>No coding round yet. Many drives include one.</p>}
         <p className="text-xs text-gray-600">PrepMate has one general Python round, the same for every company.</p>
-        <Link className={link} to="/core?tab=mocks">{r.coding?'Practise another round':'See the coding round'}</Link></section>
+        <Link className={link} to="/core?tab=mocks&round=coding">{r.coding?'Practise another round':'See the coding round'}</Link></section>
     </div>
     <p className="text-xs text-gray-600">This page shows your own practice. Employers do not publish their cut-offs, so no score here can predict selection. Sections follow reported patterns, checked {new Date(r.checked+'T12:00:00').toLocaleDateString(undefined,{dateStyle:'medium'})}. {r.note} PrepMate is not affiliated with any employer.</p>
   </>
@@ -70,11 +70,11 @@ export default function CompanyPage(){
       .catch(e=>{if(live)setError({track,message:e.message})})
     return ()=>{live=false}
   },[track,retry])
-  return <Layout><div className="mx-auto max-w-4xl space-y-5">
+  return <Layout><div className="mx-auto max-w-3xl space-y-5 text-sm leading-relaxed">
     <header><h1 className="text-3xl font-semibold">Company readiness</h1>
       <p className="mt-2 text-gray-600">What your timed practice shows for each section, and what to do next.</p></header>
-    {data&&<div role="group" aria-label="Company style" className="grid grid-cols-2 gap-2 sm:grid-cols-4">{Object.entries(data.companies).map(([key,name])=>
-      <button key={key} aria-pressed={key===track} onClick={()=>setParams({track:key},{replace:true})} className={'rounded-xl border bg-white p-3 text-left font-semibold '+(key===track?'border-teal-800 bg-teal-50 ring-1 ring-teal-800':'border-stone-300')}>{name}</button>)}</div>}
+    {data&&<div role="group" aria-label="Company style" className="flex flex-wrap gap-2">{Object.entries(data.companies).map(([key,name])=>
+      <button key={key} aria-pressed={key===track} aria-label={name} onClick={()=>setParams({track:key},{replace:true})} className={'flex-auto rounded-xl border px-2 py-2.5 font-semibold '+(key===track?'border-teal-800 bg-teal-800 text-white':'border-stone-300 bg-white hover:bg-stone-50')}>{name.replace(/-style$/,'')}</button>)}</div>}
     {error?.track===track?<p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error.message} <button className="underline" onClick={()=>{setError(null);setRetry(n=>n+1)}}>Try again</button>{track!=='tcs-full'&&<> or <button className="underline" onClick={()=>setParams({})}>open TCS-style</button></>}</p>:
       data?.readiness.track===track?<Detail key={track} r={data.readiness} topics={data.topics}/>:<p role="status">Loading your results…</p>}
   </div></Layout>

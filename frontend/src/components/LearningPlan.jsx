@@ -4,7 +4,39 @@ const card='rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 space-y-4'
 const action='rounded-xl bg-indigo-700 text-white px-4 py-3 font-semibold hover:bg-indigo-800'
 const countLabel=n=>n+' question'+(n===1?'':'s')
 
-export function Recommendation({learning,bank,topics,start,open}){
+// The Practice tab's one main action.
+export function NextSet({learning,bank,topics,start}){
+  const {recommended,due,seen,next_due}=learning
+  const review=recommended.filter(key=>due.includes(key)).length
+  const fresh=recommended.length-review
+  return <section className="rounded-2xl border border-indigo-200 bg-linear-to-br from-indigo-100 to-indigo-50 p-5 sm:p-6 space-y-3">
+    {!!recommended.length&&<p className="text-gray-600">{seen?'Your next set':'Your first set'} · about {recommended.length} min</p>}
+    <h2 className="text-2xl font-semibold tracking-tight">{!recommended.length?'You’re caught up':!seen?'Find your starting point':[review&&review+' to review',fresh&&fresh+' new'].filter(Boolean).join(', ')}</h2>
+    {recommended.length?<button className={action+' w-full text-base sm:w-auto sm:px-10'} onClick={()=>start(recommended)}>Start {countLabel(recommended.length)}</button>:
+      <p>Your next review is {formatSavedDateTime(next_due)}. You can still choose a topic below.</p>}
+    {!!recommended.length&&<Reasons {...{learning,bank,topics}}/>}
+  </section>
+}
+
+function Reasons({learning,bank,topics}){
+  return <details>
+    <summary className="cursor-pointer font-medium text-indigo-900">Why these questions?</summary>
+    {learning.reason&&<p className="mt-2">{learning.reason}</p>}
+    <ul className="divide-y divide-indigo-100 mt-2">
+      {learning.recommended.map(key=>{
+        const q=bank[key]
+        const item=learning.items[key]
+        return <li key={key} className="py-2 flex gap-1 justify-between flex-wrap">
+          <span>{topics[q.topic]} · {q.concept}</span>
+          <span className="text-xs font-semibold text-indigo-800">{item ? item.stage===0 ? 'Missed last time' : 'Spaced review' : 'New · '+q.difficulty}</span>
+        </li>
+      })}
+    </ul>
+    <p className="text-xs text-gray-600">Your daily time budget sets the length. Earlier reviews come first, with space for new topics when available.</p>
+  </details>
+}
+
+function Recommendation({learning,bank,topics,start}){
   const {recommended,due,seen,next_due}=learning
   const reviewCount=recommended.filter(key=>due.includes(key)).length
   const newCount=recommended.length-reviewCount
@@ -17,46 +49,41 @@ export function Recommendation({learning,bank,topics,start,open}){
       recommended.length ? [reviewCount && countLabel(reviewCount)+' to review',newCount && countLabel(newCount)+' to explore'].filter(Boolean).join(' · ') :
       'Your next scheduled review is '+formatSavedDateTime(next_due)+'. Daily and custom quizzes are still available.'}</p>
     {learning.reason && <p>{learning.reason}</p>}
-    {!!recommended.length && <details>
-      <summary className="cursor-pointer font-medium text-indigo-900">Why these questions?</summary>
-      <ul className="divide-y divide-indigo-100 mt-2">
-        {recommended.map(key=>{
-          const q=bank[key]
-          const item=learning.items[key]
-          return <li key={key} className="py-2 flex gap-1 justify-between flex-wrap">
-            <span>{topics[q.topic]} · {q.concept}</span>
-            <span className="text-xs font-semibold text-indigo-800">{item ? item.stage===0 ? 'Missed last time' : 'Spaced review' : 'New · '+q.difficulty}</span>
-          </li>
-        })}
-      </ul>
-      <p className="text-xs text-gray-600">Your daily time budget sets the length. Earlier reviews come first, with space for new topics when available.</p>
-    </details>}
+    {!!recommended.length && <Reasons {...{learning,bank,topics}}/>}
     <div className="flex flex-wrap items-center gap-4">
       {!!recommended.length && <button className={action} onClick={()=>start(recommended)}>Start adaptive set · {recommended.length}</button>}
-      {open && <button className="font-semibold text-indigo-800 underline" onClick={open}>View learning plan</button>}
     </div>
   </section>
 }
 
 function Queue({ids,learning,bank,topics,start,upcoming=false}){
   if(!ids.length)return null
+  const row=key=>{
+    const q=bank[key]
+    const item=learning.items[key]
+    return <li key={key} className="flex items-center justify-between gap-3 py-3">
+      <div className="min-w-0"><p className="font-semibold">{q.concept}</p>
+        <p className="text-xs text-gray-600">{topics[q.topic]} · {q.difficulty}</p>
+        <p className="text-xs">{upcoming?formatSavedDateTime(item.due):item.stage?'Scheduled recall':'Last answer incorrect'} · {item.misses} missed in {item.attempts} {item.attempts===1?'attempt':'attempts'}</p>
+      </div>
+      {!upcoming && start && <button className="shrink-0 rounded-xl bg-indigo-50 px-4 py-2.5 font-semibold text-indigo-900 hover:bg-indigo-100" aria-label={'Review '+q.concept} onClick={()=>start([key])}>Review</button>}
+    </li>
+  }
   return <details className={card} open={!upcoming}>
     <summary className="cursor-pointer text-base font-semibold">{upcoming?'Upcoming reviews':'Due for review'} ({ids.length})</summary>
     {!upcoming && start && <button className={action} onClick={()=>start(ids.slice(0,10))}>Review {countLabel(Math.min(ids.length,10))}</button>}
-    <ul className="divide-y divide-stone-200">
-      {ids.map(key=>{
-        const q=bank[key]
-        const item=learning.items[key]
-        return <li key={key} className="py-3 flex flex-wrap gap-2 justify-between items-center">
-          <div><p className="font-semibold">{q.concept}</p>
-            <p className="text-xs text-gray-600">{topics[q.topic]} · {q.difficulty}</p>
-            <p className="text-xs mt-1">{upcoming?formatSavedDateTime(item.due):item.stage?'Scheduled recall':'Last answer incorrect'} · {item.misses} missed in {item.attempts} attempts</p>
-          </div>
-          {!upcoming && start && <button className="text-indigo-700 font-semibold underline py-2" aria-label={'Review '+q.concept} onClick={()=>start([key])}>Review</button>}
-        </li>
-      })}
-    </ul>
+    <ul className="divide-y divide-stone-200">{ids.slice(0,5).map(row)}</ul>
+    {ids.length>5 && <details><summary className="cursor-pointer font-semibold text-indigo-800">Show {ids.length-5} more</summary><ul className="divide-y divide-stone-200">{ids.slice(5).map(row)}</ul></details>}
   </details>
+}
+
+// Topics the student has started come first. The rest stay one tap away.
+function TopicGroup({rows,...rest}){
+  const started=rows.filter(row=>row.seen)
+  const fresh=rows.filter(row=>!row.seen)
+  if(!started.length||!fresh.length)return <TopicGrid rows={rows} {...rest}/>
+  return <><TopicGrid rows={started} {...rest}/>
+    <details className="mt-3"><summary className="cursor-pointer py-2 font-semibold text-indigo-800">{fresh.length} {fresh.length===1?'topic':'topics'} not started</summary><TopicGrid rows={fresh} {...rest}/></details></>
 }
 
 function TopicGrid({rows,topics,start}){
@@ -84,7 +111,7 @@ export default function LearningPlan({learning,bank,topics,areas,start,resume,re
       <button className="underline text-indigo-700 font-semibold p-2" disabled={refreshing} onClick={refresh}>{refreshing?'Refreshing…':'Refresh plan'}</button>
     </div>
     {!!repeated.length && <section className="rounded-2xl bg-amber-50 border border-amber-200 p-5 space-y-3">
-      <h2 className="font-semibold text-lg">Repeated mistakes</h2>
+      <h2 className="font-semibold text-lg">Questions missed more than once</h2>
       <p>You missed these at least twice and haven’t corrected your latest answer.</p>
       <p className="font-medium">{repeated.map(key=>bank[key].concept).join(' · ')}</p>
       {start && <button className="underline font-semibold text-amber-950" onClick={()=>start(repeated.slice(0,10))}>Retry {countLabel(Math.min(10,repeated.length))}</button>}
@@ -105,7 +132,7 @@ export default function LearningPlan({learning,bank,topics,areas,start,resume,re
         const seen=rows.reduce((n,row)=>n+row.seen,0)
         return <details key={area} open={!!seen}>
           <summary className="cursor-pointer py-2 font-semibold">{area} · {seen}/{rows.reduce((n,row)=>n+row.total,0)} seen</summary>
-          <TopicGrid {...{rows,topics,start}}/>
+          <TopicGroup {...{rows,topics,start}}/>
         </details>
       }) : <TopicGrid rows={learning.topics} {...{topics,start}}/>}
     </section>

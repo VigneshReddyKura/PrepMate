@@ -5,7 +5,7 @@ import CodingRound from './CodingRound'
 import {savedSpent,timedOptions,useSpent} from '../useSpent'
 import Prompt,{Context} from './Prompt'
 import {ask} from '../prompt'
-import {CompanyPicker,CompanyReport,CompanySession} from './CompanyMock'
+import {CompanyPicker,CompanyReport,CompanyResults,CompanySession} from './CompanyMock'
 import {useCallback, useEffect, useState} from 'react'
 import {requestJSON} from '../api'
 import {formatSavedDateTime} from '../dates'
@@ -35,7 +35,7 @@ function Report({row, mocks, bank, topics, start, close}){
   counts.sort((a,b)=>a[1]-b[1])
   return <section className="space-y-4">
     <div className={card}>
-      <button className="text-indigo-800 underline" onClick={close}>Back to timed mocks</button>
+      <button className="text-indigo-800 underline" onClick={close}>Back to mocks</button>
       <h2 className="text-xl font-semibold">{track.name} · Mock report</h2>
       <p className="font-bold text-4xl text-teal-800">{row.score}/10</p>
       <p>{row.expired?'Time expired':'Submitted'} · {time(row.elapsed)} used · {row.answered} answered · {10-row.answered} skipped</p>
@@ -118,7 +118,7 @@ function Session({active, bank, name, busy, send, error, until, timing}){
   </section>
 }
 
-export default function TimedMocks({setCodeActive,part,preferred,bank,topics,start,busy,setBusy,setMockActive,refresh}){
+export default function TimedMocks({round='',setRound,setCodeActive,part,preferred,bank,topics,start,busy,setBusy,setMockActive,refresh}){
   const [mocks,setMocks]=useState(null)
   // Difference between this device's clock and the server's.
   const [skew,setSkew]=useState(0)
@@ -128,18 +128,21 @@ export default function TimedMocks({setCodeActive,part,preferred,bank,topics,sta
   const [retry,setRetry]=useState(0)
   const [notice,setNotice]=useState('')
   const [coding,setCoding]=useState(false)
+  const [chosen,setChosen]=useState(null)
+  // Opening another view drops the track from the address. That must not reload the mocks.
+  const [first]=useState(preferred)
 
   useEffect(()=>{
     let live=true
     requestJSON('/core/mocks').then(({mocks:m})=>{
       if(!live)return
-      setTrack([m.active?.track,preferred,...m.history.map(r=>r.track)].find(key=>Object.hasOwn(m.tracks,key))||'general')
+      setTrack([m.active?.track,first,...m.history.map(r=>r.track)].find(key=>Object.hasOwn(m.tracks,key))||'general')
       setMockActive(m.active)
       setMocks(m)
       setSkew(Date.now()-Date.parse(m.now))
     }).catch(e=>{if(live)setError(e.message)})
     return ()=>{live=false}
-  },[retry,setMockActive,preferred])
+  },[retry,setMockActive,first])
 
   async function send(path,options){
     if(busy)return
@@ -164,6 +167,11 @@ export default function TimedMocks({setCodeActive,part,preferred,bank,topics,sta
     finally{setBusy(false)}
   }
   if(!mocks)return error?<p role="alert">{error} <button className={secondary} onClick={()=>{setError('');setRetry(n=>n+1)}}>Try again</button></p>:<p role="status">Loading timed mocks…</p>
+  const companies=mocks.companies
+  const company=companies&&[chosen,preferred,...mocks.history.map(r=>r.track)].find(key=>key&&Object.hasOwn(companies,key))||Object.keys(companies||{})[0]
+  // Links such as ?track=general open the quick mixes directly.
+  const view=!companies?'quick':['quick','coding'].includes(round)?round:Object.hasOwn(mocks.tracks,preferred)?'quick':''
+  function go(next){setRound(next);document.getElementById('core-title')?.focus()}
   const current=mocks.tracks[track]
   const rows=mocks.history.filter(r=>r.track===track)
   const list=current.topics.map(key=>topics[key])
@@ -175,9 +183,13 @@ export default function TimedMocks({setCodeActive,part,preferred,bank,topics,sta
       mocks.active?.sections?<CompanySession key={mocks.active.id+mocks.active.current} active={mocks.active} name={mocks.companies[mocks.active.track].name} {...{bank,busy,error,send,skew}} timing={mocks.timing}/>:
       mocks.active?<Session key={mocks.active.id} active={mocks.active} name={mocks.tracks[mocks.active.track].name} {...{bank,busy,error,send}} timing={mocks.timing} until={Date.parse(mocks.active.deadline)+skew}/>:
       <>
-        {!coding && mocks.companies && <CompanyPicker {...{mocks,busy,send,preferred,part}}/>}
-        {mocks.timing && <CodingRound {...{busy,setBusy,setCodeActive}} setOpen={setCoding}/>}
-        {!coding && <><section className="rounded-2xl bg-teal-950 text-white space-y-4 p-5 sm:p-6">
+        {!coding && view && companies && <button className="font-semibold text-indigo-800 underline" disabled={busy} onClick={()=>go('')}>‹ Back to company mocks</button>}
+        {!coding && !view && <CompanyPicker {...{mocks,busy,send}} track={company} setTrack={setChosen} part={company===preferred?part:''}/>}
+        {mocks.timing && <CodingRound {...{busy,setBusy,setCodeActive}} setOpen={setCoding} view={view} show={()=>go('coding')}/>}
+        {!coding && !view && <button disabled={busy} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-4 text-left hover:text-indigo-700" onClick={()=>go('quick')}>
+          <span><strong className="block">Quick mix</strong><span className="text-gray-600">10 questions on one track</span></span><span className="shrink-0">{mocks.duration/60} min ›</span></button>}
+        {!coding && !view && <CompanyResults {...{mocks,busy,send}} track={company}/>}
+        {!coding && view==='quick' && <><section className="rounded-2xl bg-teal-950 text-white space-y-4 p-5 sm:p-6">
           <h2 className="text-xl font-semibold">{mocks.companies?'Quick 10-minute mixes':'Timed placement mocks'}</h2>
           <label className="block">Practice track
             <select className="block mt-2 p-3 rounded-xl bg-white text-teal-950 text-base w-full" disabled={busy} value={track} onChange={e=>setTrack(e.target.value)}>

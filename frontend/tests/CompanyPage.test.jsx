@@ -24,7 +24,7 @@ test('shows evidence per section, links to the work and never predicts',async()=
   expect(link('Profit and loss')).toBe('/core?topic=profit')
   expect(screen.getByText('1 of 2 sections have a timed result.')).toBeTruthy()
   expect(screen.getByText(/no score here can predict selection/)).toBeTruthy()
-  fireEvent.click(screen.getByText('Wipro-style'))
+  fireEvent.click(screen.getByRole('button',{name:'Wipro-style'}))
   await screen.findByText('Wipro-style sections')
   expect(requestJSON.mock.calls.filter(([p])=>p.startsWith('/core/readiness')).map(c=>c[0])).toEqual(['/core/readiness/tcs-full','/core/readiness/wipro-full'])
 })

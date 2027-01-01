@@ -128,7 +128,7 @@ function Session({active,skew,limit,call,busy,error}){
 function Report({row,close}){
   return <section className="space-y-4">
     <div className={card}>
-      <button className="text-indigo-800 underline" onClick={close}>Back to timed mocks</button>
+      <button className="text-indigo-800 underline" onClick={close}>Back to mocks</button>
       <h2 className="text-xl font-semibold">Coding round report</h2>
       <p className="text-4xl font-bold text-teal-800">{row.marks}/{row.total}</p>
       <p>{time(row.elapsed)} used · {formatSavedDateTime(row.completed)}</p>
@@ -152,11 +152,13 @@ function Report({row,close}){
   </section>
 }
 
-export default function CodingRound({busy,setBusy,setOpen,setCodeActive}){
+// Stays mounted on every mocks view, so a round in progress always opens.
+export default function CodingRound({view='coding',show,busy,setBusy,setOpen,setCodeActive}){
   const [code,setCode]=useState(null)
   const [skew,setSkew]=useState(0)
   const [result,setResult]=useState(null)
   const [error,setError]=useState('')
+  const [missing,setMissing]=useState(false)
   const lock=useRef(false)
   const take=useCallback(data=>{
     if(data.code){setCode(data.code);setCodeActive?.(!!data.code.active);setSkew(Date.now()-Date.parse(data.code.now))}
@@ -167,7 +169,7 @@ export default function CodingRound({busy,setBusy,setOpen,setCodeActive}){
   useEffect(()=>{
     let live=true
     // An older server has no coding round. Everything else still works.
-    requestJSON('/core/code').then(data=>{if(live&&data.code)take(data)}).catch(()=>{})
+    requestJSON('/core/code').then(data=>{if(!live)return;if(data.code)take(data);else setMissing(true)}).catch(()=>{if(live)setMissing(true)})
     return ()=>{live=false;setOpen(false)}
   },[take,setOpen])
   const call=useCallback(async(path,options)=>{
@@ -183,11 +185,14 @@ export default function CodingRound({busy,setBusy,setOpen,setCodeActive}){
     }catch(e){setError(e.message)}
     finally{lock.current=false;setBusy(false)}
   },[setBusy,take])
-  if(!code)return null
+  if(!code)return view==='coding'?<p role="status">{missing?'The coding round could not be opened. Reload the page to try again.':'Loading the coding round…'}</p>:null
   return <>
     {error&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
     {result?<Report row={result} close={()=>{setResult(null);setOpen(!!code.active)}}/>:
     code.active?<Session key={code.active.id} active={code.active} limit={code.source} {...{skew,call,busy,error}}/>:
+    view==='quick'?null:
+    view!=='coding'?<button disabled={busy} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-4 text-left hover:text-indigo-700" onClick={show}>
+      <span><strong className="block">Coding round</strong><span className="text-gray-600">{code.problems} Python problems{code.history[0]&&' · Last score '+code.history[0].marks+' of '+code.history[0].total}</span></span><span className="shrink-0">{code.minutes} min ›</span></button>:
     <section className={card}>
       <h2 className="text-xl font-semibold">Coding round</h2>
       <p>{code.problems} Python problems, one easy and one medium, in {code.minutes} minutes. Run the examples as often as you like, then submit to hidden tests. You earn part of the marks when only some tests pass.</p>

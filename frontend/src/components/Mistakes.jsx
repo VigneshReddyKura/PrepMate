@@ -25,15 +25,14 @@ function Lesson({item,bank,topics,start}){
   </div>
 }
 
-// The single most useful mistake, for the Practice tab.
-export function TopMistake({mistakes,open}){
-  const item=mistakes.items.find(m=>m.status==='open'||(m.status==='improving'&&m.checking))
-  if(!item)return null
-  return <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 space-y-2 text-amber-950">
-    <h2 className="text-lg font-semibold">{item.status==='improving'?'Time to check: ':''}{item.label}</h2>
-    <p>{item.status==='improving'?'You have been getting this right. New questions will show whether it lasts.':'You did this in '+evidence(item)+'.'}</p>
-    <button className={action} onClick={()=>open(item.key)}>{item.status==='improving'?'Check it now':'See the 5-minute fix'}</button>
-  </section>
+// One row on the Practice tab.
+export function MistakeRow({item,open}){
+  const check=item.status==='improving'
+  return <div className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+    <div className="min-w-0"><h3 className="font-semibold">{check?'Check a mistake you fixed':'Fix a repeated mistake'}</h3>
+      <p className="text-gray-600">{item.label} · {check?'See if it lasts on new questions':item.slips+' of the last '+item.chances}</p></div>
+    <button className="shrink-0 rounded-xl bg-indigo-50 px-4 py-2.5 font-semibold text-indigo-900 hover:bg-indigo-100" onClick={()=>open(item.key)}>{check?'Check':'Fix'}</button>
+  </div>
 }
 
 export default function Mistakes({mistakes,bank,topics,start,chosen}){

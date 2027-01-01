@@ -1,5 +1,6 @@
 import {useState} from 'react'
 import {afterEach,beforeEach,expect,test,vi} from 'vitest'
+import {MemoryRouter} from 'react-router-dom'
 import {cleanup,fireEvent,render,screen,within} from '@testing-library/react'
 import TimedMocks from '../src/components/TimedMocks'
 import Prompt from '../src/components/Prompt'
@@ -22,7 +23,8 @@ const setActive=vi.fn()
 const refresh=vi.fn()
 function Harness({preferred}){
   const [busy,setBusy]=useState(false)
-  return <TimedMocks topics={{sql:'SQL',profit:'Profit',grammar:'Grammar'}} {...{bank,start,busy,setBusy,preferred,refresh}} setMockActive={setActive}/>
+  const [round,setRound]=useState('')
+  return <TimedMocks {...{round,setRound}} topics={{sql:'SQL',profit:'Profit',grammar:'Grammar'}} {...{bank,start,busy,setBusy,preferred,refresh}} setMockActive={setActive}/>
 }
 beforeEach(()=>sessionStorage.clear())
 afterEach(()=>{cleanup();vi.resetAllMocks()})
@@ -33,11 +35,12 @@ test('starts a full mock or one section for the chosen company',async()=>{
   await screen.findByText('Company-style mocks')
   expect(screen.getByText(/not affiliated with any employer/)).toBeTruthy()
   fireEvent.click(screen.getByRole('button',{name:/Wipro-style/}))
-  fireEvent.click(screen.getByRole('button',{name:'Start full mock · 4 questions · 20 min'}))
+  screen.getByText('2 sections · 4 questions')
+  fireEvent.click(screen.getByRole('button',{name:'Start full mock · 20 min'}))
   await vi.waitFor(()=>expect(requestJSON.mock.calls[1][0]).toBe('/core/mocks/start/wipro-full'))
-  await vi.waitFor(()=>expect(screen.getByLabelText(/What do you want/).disabled).toBe(false))
-  fireEvent.change(screen.getByLabelText(/What do you want/),{target:{value:'verbal'}})
-  fireEvent.click(screen.getByRole('button',{name:'Start Verbal ability · 2 questions · 10 min'}))
+  await vi.waitFor(()=>expect(screen.getByRole('radio',{name:/Verbal ability/}).disabled).toBe(false))
+  fireEvent.click(screen.getByRole('radio',{name:/Verbal ability/}))
+  fireEvent.click(screen.getByRole('button',{name:'Start Verbal ability · 10 min'}))
   await vi.waitFor(()=>expect(requestJSON.mock.calls[2][0]).toBe('/core/mocks/start/wipro-full?section=verbal'))
 })
 
@@ -136,4 +139,21 @@ test('sends time per question only to servers that accept it',async()=>{
     sessionStorage.clear()
   }
   vi.useRealTimers()
+})
+
+test('each section shows its latest score and quick mixes open on their own view',async()=>{
+  const row=(id,verbal)=>({id,track:'tcs-full',mode:'full',score:verbal+1,total:4,answered:4,elapsed:60,completed:'2026-01-01T00:12:00Z',
+    sections:[{key:'numerical',label:'Numerical ability',count:2,score:1},{key:'verbal',label:'Verbal ability',count:2,score:verbal}]})
+  requestJSON.mockResolvedValue({mocks:{...mocks,history:[row('new',2),row('old',0),row('c',1),row('d',1)]}})
+  render(<MemoryRouter><Harness/></MemoryRouter>)
+  await screen.findByText('2 questions · Last score 2 of 2')
+  screen.getByText('1 older result')
+  fireEvent.click(screen.getByText('Quick mix'))
+  screen.getByText('Start timed mock')
+  expect(screen.queryByText(/Start full mock/)).toBeNull()
+  fireEvent.click(screen.getByText(/Back to company mocks/))
+  screen.getByText(/Start full mock/)
+  cleanup()
+  render(<MemoryRouter><Harness preferred="general"/></MemoryRouter>)
+  await screen.findByText('Start timed mock')
 })

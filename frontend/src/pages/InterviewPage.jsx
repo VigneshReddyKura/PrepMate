@@ -9,6 +9,7 @@ import { formatSavedDateTime } from '../dates'
 import { draftKey, readDraft, interviewView, interviewReport, typeName } from '../interview'
 
 const primary = 'rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50'
+import { useSavedRole } from '../useSavedRole'
 const secondary = 'rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium hover:bg-gray-50 disabled:opacity-50'
 const field = 'w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500'
 const post = (path, body) => requestJSON(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -19,6 +20,7 @@ export default function InterviewPage() {
   const [session, setSession] = useState(null)
   const [stage, setStage] = useState(selected ? 'loading' : 'setup')
   const [targetRole, setTargetRole] = useState(() => (params.get('role') || '').slice(0, 200))
+  useSavedRole(setTargetRole, !selected && !params.get('role') && !params.get('job'))
   const [quick, setQuick] = useState(() => params.get('mode') === 'quick')
   const [interviewType, setInterviewType] = useState('technical')
   const [projects, setProjects] = useState(null)
@@ -219,7 +221,7 @@ export default function InterviewPage() {
             : <ul className="mt-3 divide-y divide-gray-100">{history.map(item => <li key={item.id}>
               <button disabled={!!busy} onClick={() => setParams({ session: item.id })} className="w-full py-4 text-left flex flex-wrap justify-between gap-2 hover:text-indigo-700">
                 <span className="min-w-0"><span className="block font-medium break-words">{item.target_role || 'Mock interview'}{item.interview_type ? ` · ${typeName(item.interview_type)}` : ''}</span>
-                  <span className="block mt-1 text-xs text-gray-500">{formatSavedDateTime(item.created_at) || 'Date unavailable'} · {item.question_limit === 3 ? 'Quick practice · ' : ''}{item.answer_count} answers</span></span>
+                  <span className="block mt-1 text-xs text-gray-500">{formatSavedDateTime(item.created_at) || 'Date unavailable'} · {item.question_limit === 3 ? 'Quick practice · ' : ''}{item.answer_count} {item.answer_count === 1 ? 'answer' : 'answers'}</span></span>
                 <span className="text-sm">{item.has_feedback ? `View report · ${item.score}/100` : item.completed ? 'Get report →' : 'Continue →'}</span>
               </button></li>)}</ul>}
           {history.length === 50 && <p className="mt-3 text-xs text-gray-500">Showing your latest 50 interviews.</p>}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { requestJSON } from '../api'
 import { downloadText } from '../resumeBuilder'
+import { fixList } from '../fixes'
 
 const labels = {interview_completed:'Interview reports',communication_completed:'Speaking sessions',answer_retried:'Answer retries',task_completed:'Plan tasks',core_completed:'Core quizzes'}
 const card = 'rounded-2xl bg-white border border-gray-200 p-5 sm:p-6 space-y-4'
@@ -61,11 +62,38 @@ function Weekly({weeks,limited}) {
         <span className="text-xs text-gray-600">{i===7?'Now': '-'+(7-i)+'w'}</span>
       </button>)}
     </div>
-    <p className="text-sm font-medium">{range(week)} · {week.total} activities {previous && <span className="font-normal text-gray-600">({change>0?'+':''}{change} vs previous week)</span>}</p>
+    <p className="text-sm font-medium">{range(week)} · {week.total} {week.total===1?'activity':'activities'} {previous && <span className="font-normal text-gray-600">({change>0?'+':''}{change} vs previous week)</span>}</p>
     <dl className="grid grid-cols-2 sm:grid-cols-5 gap-3">{Object.entries(labels).map(([key,label])=>
       <div key={key} className="border-l-2 border-teal-600 px-3"><dt className="text-gray-600 text-xs">{label}</dt><dd className="font-bold text-xl">{week[key]??0}</dd></div>)}</dl>
     <p className="rounded-xl bg-teal-50 text-teal-950 p-3 text-sm"><strong>Suggested next step · </strong>{nextStep}</p>
     <p className="text-xs text-gray-500">Select a bar for a rolling seven-day period. Only tracked, saved actions count. Quiz counts use the latest 100 Core sets. {limited && 'Showing the latest 5,000 actions.'}</p>
+  </section>
+}
+
+function Fixes({list}){
+  const [top,...rest]=list
+  if(!top)return <section className={card}>
+    <h2 className="text-lg font-semibold">Nothing stands out yet</h2>
+    <p className="text-sm text-gray-600">Weak areas appear here after a few quizzes, a mock or an interview. One wrong answer is not a pattern.</p>
+    <Link className={button+' inline-block'} to="/core">Start practising</Link>
+  </section>
+  return <>
+    <section className="space-y-3 rounded-2xl border border-indigo-200 bg-linear-to-br from-indigo-100 to-indigo-50 p-5 sm:p-6">
+      <p><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-950">{top.tag}</span></p>
+      <div><h2 className="text-xl font-semibold tracking-tight">{top.name||top.title}</h2><p className="text-sm text-gray-600">{top.detail}</p></div>
+      <Link className="block rounded-xl bg-indigo-700 px-5 py-3 text-center font-semibold text-white hover:bg-indigo-800 sm:inline-block sm:px-10" to={top.to}>{top.cta}</Link>
+    </section>
+    {!!rest.length&&<section className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white px-5 text-sm">{rest.map(item=><div key={item.key} className="flex items-center justify-between gap-3 py-4">
+      <div className="min-w-0"><h2 className="font-semibold">{item.title}</h2><p className="text-gray-600">{item.detail}</p></div>
+      <Link className="shrink-0 rounded-xl bg-indigo-50 px-4 py-2.5 font-semibold text-indigo-900 hover:bg-indigo-100" aria-label={item.short+' · '+item.title} to={item.to}>{item.short}</Link></div>)}</section>}
+  </>
+}
+
+function Week({fixes}){
+  const {quizzes,answers,correct}=fixes.week
+  return <section className={card}><h2 className="font-semibold">Last seven days</h2>
+    <dl className="grid grid-cols-3 gap-3">{[[quizzes,quizzes===1?'quiz done':'quizzes done'],[answers?Math.round(100*correct/answers)+'%':'—','quiz answers correct'],[fixes.fixed,'mistakes fixed so far']].map(([value,label])=>
+      <div key={label} className="flex flex-col-reverse justify-end"><dt className="text-xs text-gray-600">{label}</dt><dd className="text-2xl font-bold">{value}</dd></div>)}</dl>
   </section>
 }
 
@@ -75,6 +103,7 @@ export default function ProgressPage(){
   const [error,setError]=useState('')
   const [busy,setBusy]=useState(false)
   const [notice,setNotice]=useState('')
+  const [details,setDetails]=useState(()=>['#suggestions','#history'].includes(window.location.hash))
   useEffect(()=>{
     let active=true
     requestJSON('/progress-insights').then(result=>{if(active){setData(result);setError('')}}).catch(e=>{if(active)setError(e.message)})
@@ -93,19 +122,26 @@ export default function ProgressPage(){
     }catch(e){setError(e.message)}
     finally{setBusy(false)}
   }
-  return <Layout><div className="max-w-5xl mx-auto space-y-5">
-    <header><h1 className="font-bold text-2xl sm:text-3xl">Weak areas and progress</h1>
-      <p className="text-gray-600 mt-2 text-sm">Pick one weak area to fix, then see how your practice is going.</p></header>
-    <Link className="block rounded-xl p-4 text-sm bg-teal-50 text-teal-900 font-semibold" to="/core?tab=history">Core quiz history · Review answers and retry mistakes →</Link>
+  const list=data?fixList(data):[]
+  return <Layout><div className="max-w-3xl mx-auto space-y-5">
+    <header><h1 className="font-bold text-2xl sm:text-3xl">Weak areas</h1>
+      {!!list.length&&<p className="text-gray-600 mt-2 text-sm">{list.length===1?'One thing':['','','Two','Three'][list.length]+' things'} to fix{list.length>1&&', most useful first'}</p>}</header>
     {error && <p role="alert" className="text-red-700">{error} <button className="underline" onClick={()=>setReload(v=>v+1)}>Reload</button></p>}
     {!data && !error && <p role="status">Loading saved practice…</p>}
     {data && <>
+      <Fixes list={list}/>
+      {data.fixes && <Week fixes={data.fixes}/>}
+      <details className="group space-y-4" open={details} onToggle={e=>{if(e.target===e.currentTarget)setDetails(e.currentTarget.open)}}>
+      <summary className="flex cursor-pointer list-none items-center justify-between rounded-2xl border border-stone-200 bg-white p-5 font-semibold [&::-webkit-details-marker]:hidden">All scores and history<span aria-hidden="true" className="text-indigo-700 group-open:rotate-90">›</span></summary>
+      <div className="space-y-5 pt-4">
+      <Link className="block rounded-xl p-4 text-sm bg-teal-50 text-teal-900 font-semibold" to="/core?tab=history">Quiz history · Review answers and retry missed questions →</Link>
+      {data.fixes && <Link className="block rounded-xl p-4 text-sm bg-teal-50 text-teal-900 font-semibold" to="/core?tab=mistakes">My mistakes · {data.fixes.open} repeated, {data.fixes.fixed} fixed →</Link>}
       {data.core_learning && <Link className="block rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-950" to="/core?tab=plan">
         <strong>Topic mastery &amp; revision →</strong>
-        <span className="block mt-1">{data.core_learning.seen} questions explored · {data.core_learning.due} due for review · {data.core_learning.repeated} repeated mistakes</span>
+        <span className="block mt-1">{data.core_learning.seen} questions explored · {data.core_learning.due} due for review · {data.core_learning.repeated} missed more than once</span>
       </Link>}
       <section className={card}>
-        <h2 className="font-semibold text-lg">What to work on</h2>
+        <h2 className="font-semibold text-lg">Interview and speaking skills</h2>
         <p className="text-xs text-gray-600 leading-relaxed">Each row averages up to five recent sessions using the current rubric. Interview criteria use the latest assessed retry per answer. Below 70% in two or more sessions is flagged for practice. These are coaching estimates.</p>
         {!data.skills.length && <p className="text-sm">No detailed feedback yet. <Link className="text-indigo-700 underline" to="/interview?mode=quick">Start quick practice</Link></p>}
         {data.skills.map(skill=><div key={skill.source+skill.name} className="grid sm:grid-cols-[1fr_1fr] items-center gap-2 border-t border-gray-100 pt-3 text-sm">
@@ -134,6 +170,7 @@ export default function ProgressPage(){
       {data.core_learning && <Link className="block rounded-xl p-4 text-sm font-semibold bg-teal-950 text-white" to="/core?tab=mocks">Compare timed mock scores and review missed questions</Link>}
       <div className="grid lg:grid-cols-2 gap-4"><Trend title="Interview scores" items={data.scores.interview}/><Trend title="Speaking scores" items={data.scores.speaking}/></div>
       <p className="text-xs text-gray-500">Insights review the latest 30 completed sessions of each type. Score charts show up to 10 compatible reports.</p>
+      </div></details>
     </>}
   </div></Layout>
 }

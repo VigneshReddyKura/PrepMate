@@ -37,6 +37,9 @@ export function dailyQuestions(rows,now=new Date()){
   return sample(topics.map(id=>({id})),5,random).map(topic=>sample(rows.filter(q=>q.topic===topic),1,random)[0])
 }
 
+// The mistake worth fixing now: one still happening, or an improving one that can be checked today.
+export const topMistake=found=>found?.items.find(m=>m.status==='open'||(m.status==='improving'&&m.checking))
+
 export function accuracy(history){
   const total=history.reduce((n,row)=>n+row.questions.length,0)
   const correct=history.reduce((n,row)=>n+row.correct,0)

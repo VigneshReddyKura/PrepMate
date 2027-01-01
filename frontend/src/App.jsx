@@ -1,10 +1,12 @@
-import { lazy, Suspense, Component } from 'react'
+import { lazy, Suspense, Component, useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { pageTitle } from './titles'
 import Login from './pages/Login'
 import ProtectedRoute from './components/ProtectedRoute'
 import LandingPage from './pages/LandingPage'
 import PrivacyPage from './pages/PrivacyPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
+import NotFoundPage from './pages/NotFoundPage'
 
 const IntelligencePage = lazy(() => import('./pages/IntelligencePage'))
 const CorePilotPage = lazy(() => import('./pages/CorePilotPage'))
@@ -42,6 +44,7 @@ class PageBoundary extends Component {
 
 function RecoveryEntry() {
   const location = useLocation()
+  useEffect(() => { document.title = pageTitle(location.pathname, location.search) }, [location.pathname, location.search])
   const hash = new URLSearchParams(location.hash.replace(/^#/, ''))
   if (location.pathname !== '/reset-password' && hash.get('type') === 'recovery') return <Navigate replace to={'/reset-password' + location.hash} />
   return null
@@ -137,7 +140,7 @@ function App() {
     </ProtectedRoute>
   }/>
 
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes></Suspense></PageBoundary>
   )
 }

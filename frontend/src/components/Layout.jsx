@@ -18,11 +18,11 @@ function Layout({ children, dashboard, name, initials="PM", status }) {
       <ActivityObserver />
       <div className="pm navigation"><Sidebar {...{name,initials}}>{status}</Sidebar></div>
       <main id="student-main" tabIndex={-1} className={dashboard?'homeboard':'workspace-page min-w-0 w-full p-5 md:p-8 max-w-7xl mx-auto animate-fade-in'}>
+        {children}
         {item && !dashboard && <div className="coach-link">
           <span><Icon name="Compass"/>Core coach · No AI credits needed</span>
           <Link to={'/intelligence?tool='+item[0]}>{item[1]}<Icon name="ArrowRight" size={16}/></Link>
         </div>}
-        {children}
       </main>
     </div>
   )

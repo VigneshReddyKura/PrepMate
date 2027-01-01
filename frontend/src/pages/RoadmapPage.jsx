@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSavedRole } from '../useSavedRole'
 import { Link, useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import InterviewPracticeTasks from '../components/InterviewPracticeTasks'
@@ -11,6 +12,7 @@ export default function RoadmapPage() {
   const [plans, setPlans] = useState([])
   const [plan, setPlan] = useState(null)
   const [targetRole, setTargetRole] = useState(() => (params.get('role') || '').slice(0, 200))
+  useSavedRole(setTargetRole, !params.get('role'))
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)

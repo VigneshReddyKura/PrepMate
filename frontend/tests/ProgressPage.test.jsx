@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import ProgressPage from '../src/pages/ProgressPage'
+import { fixList } from '../src/fixes'
 import { ApplicationEditor, ApplicationList } from '../src/components/ApplicationTracker'
 
 afterEach(()=>{cleanup();vi.unstubAllGlobals()})
@@ -37,4 +38,30 @@ test('applications filter by stage, default to saved and support an optional dat
   fireEvent.change(screen.getByLabelText('Next deadline'),{target:{value:'2030-03-04'}})
   fireEvent.click(screen.getByText('Save application update'))
   expect(onSave).toHaveBeenCalledWith({status:'interview',due:'2030-03-04',next_step:''})
+})
+
+test('the most useful fix comes first and older servers still show interview work',()=>{
+  const fixes={mistake:{key:'base',label:'Using the wrong base',slips:3,chances:4,status:'open'},topic:{topic:'a b',label:'Logic',accuracy:33,seen:3}}
+  const suggestions=[{session_id:'s',number:2,focus:'Examples',percent:60}]
+  const skills=[{source:'Speaking',name:'Pace',average:50,below:2}]
+  const list=fixList({fixes,suggestions,skills})
+  expect(list.map(x=>x.to)).toEqual(['/core?tab=mistakes&mistake=base','/interview?session=s#question-2','/core?topic=a%20b'])
+  expect(list[0].detail).toBe('3 of the last 4 questions with this trap')
+  expect(fixList({suggestions:[],skills}).map(x=>x.to)).toEqual(['/communication'])
+  expect(fixList({fixes:{mistake:{...fixes.mistake,status:'improving'},topic:null}})[0].cta).toBe('Start the check')
+  expect(fixList({})).toEqual([])
+})
+
+test('weak areas lead with the repeated mistake and count mistakes the same way as My mistakes',async()=>{
+  const data={weeks:[{start:'2026-10-01',end:'2026-10-02',total:0}],skills:[],scores:{interview:[],speaking:[]},suggestions:[],
+    core_learning:{seen:9,due:2,repeated:0},
+    fixes:{open:2,fixed:1,mistake:{key:'base',label:'Using the wrong base',slips:3,chances:4,status:'open'},topic:null,week:{quizzes:2,answers:8,correct:6}}}
+  vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify(data))))
+  render(<MemoryRouter><ProgressPage/></MemoryRouter>)
+  expect((await screen.findByText('Start the fix')).getAttribute('href')).toBe('/core?tab=mistakes&mistake=base')
+  screen.getByText('One thing to fix')
+  screen.getByText('75%')
+  screen.getByText(/2 repeated, 1 fixed/)
+  screen.getByText(/0 missed more than once/)
+  expect(screen.queryByText(/0 repeated mistakes/)).toBeNull()
 })

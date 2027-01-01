@@ -4,20 +4,24 @@ import Prompt from '../components/Prompt'
 import { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import TimedMocks from '../components/TimedMocks'
-import Mistakes, { TopMistake } from '../components/Mistakes'
+import Mistakes, { MistakeRow } from '../components/Mistakes'
 import { seconds } from '../useSpent'
 import CareerPaths from '../components/CareerPaths'
-import LearningPlan, { Recommendation } from '../components/LearningPlan'
+import LearningPlan, { NextSet } from '../components/LearningPlan'
 import Layout from '../components/Layout'
 import { requestJSON } from '../api'
-import { accuracy, coreKey, dailyQuestions, readQuiz, sample } from '../core'
+import { accuracy, coreKey, dailyQuestions, readQuiz, sample, topMistake } from '../core'
 import { formatSavedDateTime } from '../dates'
+import { coreTitles } from '../titles'
 
 const card='bg-white rounded-2xl border border-stone-200 p-5 sm:p-6 space-y-4'
 const primary='bg-indigo-700 text-white font-semibold px-5 py-3 rounded-xl hover:bg-indigo-800 disabled:opacity-50'
 const secondary='border border-stone-300 bg-white rounded-xl px-4 py-3 font-medium hover:bg-stone-50 disabled:opacity-50'
 const field='block w-full min-w-0 rounded-lg p-2.5 border border-stone-300 bg-white mt-1'
-const tabKeys={'Practice':'','Learning plan':'plan','My mistakes':'mistakes','Career paths':'paths','Timed mocks':'mocks','Question bank':'bank','History':'history'}
+const tabKeys={'Practice':'','Learning plan':'plan','My mistakes':'mistakes','Career paths':'paths','Timed mocks':'mocks','Question bank':'bank','History':'history','All tools':'tools'}
+// Four choices stay in view. The rest open from All tools.
+const views=[['Practice','Today'],['Timed mocks','Mocks'],['My mistakes','Mistakes'],['All tools','All tools']]
+const tools={'Learning plan':'Reviews due and progress by topic','Career paths':'Topics, quizzes and coding exercises for a role','Question bank':'Read any question with its answer','History':'Your finished quizzes and answers'}
 const tabs=Object.keys(tabKeys)
 const clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
 const percent=row=>Math.round(100*row.correct/row.questions.length)+'%'
@@ -128,13 +132,21 @@ function Workspace({data}){
   const tab=available.find(label=>tabKeys[label]===params.get('tab'))||'Practice'
   function setTab(label,replace=false){
     const next=new URLSearchParams(params)
-    for(const key of ['daily','diagnostic','resume'])next.delete(key)
+    for(const key of ['daily','diagnostic','resume','round'])next.delete(key)
     if(tabKeys[label])next.set('tab',tabKeys[label])
     else next.delete('tab')
     if(next.toString()!==params.toString())setParams(next,{replace})
   }
+  // Each kind of test has its own page, so the browser's Back button works between them.
+  function setRound(round){
+    const next=new URLSearchParams(params)
+    for(const key of ['round','track','section'])next.delete(key)
+    if(round)next.set('round',round)
+    setParams(next)
+  }
   const [topic,setTopic]=useState(Object.hasOwn(data.topics,params.get('topic'))?params.get('topic'):'')
   const [difficulty,setDifficulty]=useState('')
+  const [building,setBuilding]=useState(!!topic||!data.learning)
   const [count,setCount]=useState(5)
   const [search,setSearch]=useState('')
   const [visible,setVisible]=useState(10)
@@ -241,24 +253,47 @@ function Workspace({data}){
     }catch(e){setError(e.message)}
     finally{setBusy(false);jump()}
   }
+  const next=topMistake(mistakeTypes)
+  const filters=<div className="grid sm:grid-cols-2 gap-3">
+    <label className="min-w-0 font-medium">Topic<select className={field} value={topic} onChange={e=>{setTopic(e.target.value);setVisible(10)}}>
+      <option value="">All topics</option>
+      {data.areas ? [...new Set(Object.values(data.areas))].map(area=><optgroup key={area} label={area}>
+        {Object.entries(topics).filter(([key])=>data.areas[key]===area).map(([key,name])=><option value={key} key={key}>{name}</option>)}
+      </optgroup>) : Object.entries(topics).map(([key,name])=><option value={key} key={key}>{name}</option>)}
+    </select></label>
+    <label className="min-w-0 font-medium">Difficulty<select className={field} value={difficulty} onChange={e=>{setDifficulty(e.target.value);setVisible(10)}}>
+      <option value="">All levels</option>
+      {['Foundation','Intermediate','Challenge'].map(level=><option key={level}>{level}</option>)}
+    </select></label>
+  </div>
   return <>
     {error && <p role="alert" className="rounded-lg bg-red-50 text-red-800 p-4">{error} {playing && 'Your answers are still here. Try submitting again.'}</p>}
     {localError && <p role="alert">Device storage is unavailable. Keep this page open until you submit.</p>}
     {playing ? <Quiz {...{draft,bank,topics,save,busy,localError}} submit={spent=>send(undefined,spent)} pause={next=>{save(next);setPlaying(false);setTab('Practice',true);jump()}}/> :
     result?.tab===tab ? <Review {...{bank,topics,start,learning,open,openMistake}} mistakes={mistakeTypes} reserved={!!draft} row={result} close={()=>{if(tab==='Learning plan'||tab==='Timed mocks')setTab('Practice');setResult(null);jump()}} tab={tab}/> :
     <>
-      <div role="group" aria-label="Core tools" className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1 rounded-xl bg-white p-1 border border-stone-200">
-        {available.map(label=><button key={label} disabled={busy||refreshing} aria-pressed={label===tab} onClick={()=>{setTab(label);setDiscard(false);setError('')}} className={'px-3 py-2 rounded-lg font-semibold '+(label===tab?'bg-teal-900 text-white':'text-gray-700 hover:bg-gray-200')}>{label}</button>)}
+      <div role="group" aria-label="Practice views" className="flex gap-1 rounded-xl bg-stone-200/70 p-1">
+        {views.filter(([label])=>available.includes(label)).map(([label,name])=>{
+          const on=label===tab||(label==='All tools'&&Object.hasOwn(tools,tab))
+          return <button key={label} disabled={busy||refreshing} aria-pressed={on} onClick={()=>{setTab(label);setDiscard(false);setError('')}}
+            className={'min-w-0 flex-1 whitespace-nowrap rounded-lg px-1 py-2.5 font-semibold '+(on?'bg-white text-teal-900 shadow-sm':'text-gray-700 hover:bg-white/60')}>{name}</button>})}
       </div>
-      {tab==='Timed mocks' && data.mocks && <TimedMocks preferred={params.get('track')} part={params.get('section')} setCodeActive={setCodeActive} {...{topics,bank,busy,setBusy,setMockActive,refresh}} start={draft?null:start}/>}
+      {Object.hasOwn(tools,tab) && <button disabled={busy||refreshing} className="text-indigo-800 font-semibold underline" onClick={()=>setTab('All tools')}>‹ Back to all tools</button>}
+      {tab==='All tools' && <section className={card}>
+        <ul className="divide-y divide-stone-200">{Object.entries(tools).filter(([label])=>available.includes(label)).map(([label,text])=><li key={label}>
+          <button className="flex w-full items-center justify-between gap-3 py-4 text-left hover:text-indigo-700" onClick={()=>setTab(label)}><span><strong className="block text-base">{label}</strong><span className="text-gray-600">{text}</span></span><span aria-hidden="true">›</span></button></li>)}
+          {data.timing && <li><Link className="flex items-center justify-between gap-3 py-4 hover:text-indigo-700" to="/company"><span><strong className="block text-base">Company readiness</strong><span className="text-gray-600">Your scores by section for each company style</span></span><span aria-hidden="true">›</span></Link></li>}
+        </ul>
+        <p className="text-gray-600">{data.questions.length} questions across {Object.keys(topics).length} topics. No resume or AI allowance needed.</p>
+      </section>}
+      {tab==='Timed mocks' && data.mocks && <TimedMocks preferred={params.get('track')} part={params.get('section')} round={params.get('round')||''} setRound={setRound} setCodeActive={setCodeActive} {...{topics,bank,busy,setBusy,setMockActive,refresh}} start={draft?null:start}/>}
       {mockActive && tab!=='Timed mocks' && <button disabled={busy} className={secondary} onClick={()=>setTab('Timed mocks')}>Resume timed mock or view result</button>}
       {codeActive && tab!=='Timed mocks' && <button disabled={busy} className={secondary} onClick={()=>setTab('Timed mocks')}>Resume coding round or view result</button>}
       {tab==='Career paths' && curriculum && <CareerPaths initialLab={params.get('lab')} {...{curriculum,learning,topics,bank,drafts,setDrafts,busy,setBusy}}
         update={setCurriculum} start={draft?null:start}/>}
       {tab==='Learning plan' && learning && <LearningPlan areas={data.areas} {...{learning,bank,topics,refresh,refreshing}} start={draft?null:start} resume={()=>{setPlaying(true);jump()}}/>}
       {tab==='My mistakes' && mistakeTypes && <Mistakes mistakes={mistakeTypes} {...{bank,topics,chosen}} start={draft?null:start}/>}
-      {tab==='Practice' && learning && !draft && !topic && <Recommendation {...{learning,bank,topics,start,open}}/>}
-      {tab==='Practice' && mistakeTypes && !draft && !topic && <TopMistake mistakes={mistakeTypes} open={openMistake}/>}
+      {tab==='Practice' && learning && !draft && !topic && <NextSet {...{learning,bank,topics,start}}/>}
       {tab==='Practice' && (draft ?
         <section className={card}>
           <h2 className="text-lg font-semibold">Continue your quiz</h2>
@@ -269,46 +304,36 @@ function Workspace({data}){
           </div>
           {discard && <button className={secondary} onClick={()=>{save(null);setDiscard(false)}}>Confirm discard of unsent answers</button>}
         </section> :
-        <details className="rounded-xl border border-teal-200 bg-teal-50 text-teal-950 p-4 space-y-3" open={!learning}>
-          <summary className="cursor-pointer font-semibold">Shared daily five · Same set for everyone</summary>
-
-          <h2 className="font-semibold text-2xl">Five questions, five topics</h2>
-          <p className="text-teal-900">A shared daily set. Review each answer after submitting.</p>
-          <button className="px-4 py-3 bg-white text-teal-950 rounded-xl font-semibold" disabled={!daily.length} onClick={()=>start(daily,true)}>{learning?'Try shared daily five →':'Start daily quiz →'}</button>
-        </details>)}
-      {tab==='Practice' && !draft && !!mistakes.length && !topic && <section className="rounded-xl border bg-white p-4 flex items-center justify-between gap-3 flex-wrap">
-        <div><h2 className="font-semibold">Revisit mistakes</h2>
-        <p>{mistakes.length} missed on the last attempt · Oldest due first</p></div>
-        <button className={secondary} onClick={()=>start(mistakes.slice(0,5))}>Retry {Math.min(5,mistakes.length)} missed</button>
-      </section>}
-      {(tab==='Practice'||tab==='Question bank') && !(tab==='Practice' && draft) && <section className={card}>
-        <h2 className="text-lg font-semibold">{tab==='Practice'?'Build a quiz':'Study at your pace'}</h2>
-        <div className="grid sm:grid-cols-2 gap-3">
-          <label className="min-w-0 font-medium">Topic<select className={field} value={topic} onChange={e=>{setTopic(e.target.value);setVisible(10)}}>
-            <option value="">All topics</option>
-            {data.areas ? [...new Set(Object.values(data.areas))].map(area=><optgroup key={area} label={area}>
-              {Object.entries(topics).filter(([key])=>data.areas[key]===area).map(([key,name])=><option value={key} key={key}>{name}</option>)}
-            </optgroup>) : Object.entries(topics).map(([key,name])=><option value={key} key={key}>{name}</option>)}
-          </select></label>
-          <label className="min-w-0 font-medium">Difficulty<select className={field} value={difficulty} onChange={e=>{setDifficulty(e.target.value);setVisible(10)}}>
-            <option value="">All levels</option>
-            {['Foundation','Intermediate','Challenge'].map(level=><option key={level}>{level}</option>)}
-          </select></label>
-        </div>
-        {tab==='Practice' ? <>
+        !topic && (next||!!mistakes.length) && <section className={card+' divide-y divide-stone-200 !space-y-0'}>
+          {next && <MistakeRow item={next} open={openMistake}/>}
+          {!!mistakes.length && <div className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+            <div className="min-w-0"><h3 className="font-semibold">Retry missed questions</h3><p className="text-gray-600">{mistakes.length} waiting · oldest first</p></div>
+            <button className="shrink-0 rounded-xl bg-indigo-50 px-4 py-2.5 font-semibold text-indigo-900 hover:bg-indigo-100" onClick={()=>start(mistakes.slice(0,5))}>Retry {Math.min(5,mistakes.length)}</button>
+          </div>}
+        </section>)}
+      {tab==='Practice' && !draft && <details className={card} open={building} onToggle={e=>setBuilding(e.currentTarget.open)}>
+        <summary className="cursor-pointer"><strong className="text-base">Choose your own topic</strong><span className="block text-gray-600">{Object.keys(topics).length} topics, any level, 3 to 10 questions</span></summary>
+        <div className="space-y-4 pt-4">
+          {filters}
           <div className="flex flex-wrap gap-2 items-center" role="group" aria-label="Quiz length">
             <span className="mr-2">Questions</span>
-            {[3,5,10].map(n=><button key={n} aria-pressed={n===count} onClick={()=>setCount(n)} className={'size-10 border rounded-lg '+(count===n?'bg-indigo-50 border-indigo-600 text-indigo-800':'border-gray-300')}>{n}</button>)}
+            {[3,5,10].map(n=><button key={n} aria-pressed={n===count} onClick={()=>setCount(n)} className={'size-11 border rounded-lg '+(count===n?'bg-indigo-50 border-indigo-600 text-indigo-800':'border-gray-300')}>{n}</button>)}
           </div>
-          <p className="text-gray-600">{pool.length} available. {length<count?'This set uses every match. ':''}One point per correct answer. You can pause on this device.</p>
+          <p className="text-gray-600">{pool.length} available. {length<count?'This set uses every match. ':''}You can pause and return on this device.</p>
           <button className={primary} disabled={!length} onClick={()=>start(sample(pool,length))}>Start quiz · {length} questions</button>
-        </> : <>
-          <label className="block">Search questions or concepts<input type="search" className={field} value={search} onChange={e=>{setSearch(e.target.value);setVisible(10)}} placeholder="Try binary search or joins"/></label>
-          <p role="status">{filtered.length} matches · Studying does not affect quiz scores.</p>
-          {!filtered.length && <button className={secondary} onClick={()=>{setSearch('');setTopic('');setDifficulty('');setVisible(10)}}>Clear all filters</button>}
-          {topic && !!pool.length && !draft && <button className={primary} onClick={()=>start(sample(pool,length))}>Practise {topics[topic]} · {length} questions</button>}
-          {draft && <button className={secondary} onClick={()=>{setPlaying(true);jump()}}>Resume quiz</button>}
-        </>}
+          <div className="border-t border-stone-200 pt-4"><p className="font-semibold">Shared daily five</p><p className="text-gray-600">Everyone gets the same five questions today.</p>
+            <button className={secondary+' mt-2'} disabled={!daily.length} onClick={()=>start(daily,true)}>{learning?'Try shared daily five':'Start daily quiz'}</button></div>
+        </div>
+      </details>}
+      {tab==='Practice' && !draft && !!history.length && <p className="text-center text-gray-600">{history.length} {history.length===1?'set':'sets'} done · {accuracy(history)} correct so far</p>}
+      {tab==='Question bank' && <section className={card}>
+        <h2 className="text-lg font-semibold">Study at your pace</h2>
+        {filters}
+        <label className="block">Search questions or concepts<input type="search" className={field} value={search} onChange={e=>{setSearch(e.target.value);setVisible(10)}} placeholder="Try binary search or joins"/></label>
+        <p role="status">{filtered.length} matches · Studying does not affect quiz scores.</p>
+        {!filtered.length && <button className={secondary} onClick={()=>{setSearch('');setTopic('');setDifficulty('');setVisible(10)}}>Clear all filters</button>}
+        {topic && !!pool.length && !draft && <button className={primary} onClick={()=>start(sample(pool,length))}>Practise {topics[topic]} · {length} questions</button>}
+        {draft && <button className={secondary} onClick={()=>{setPlaying(true);jump()}}>Resume quiz</button>}
       </section>}
       {tab==='Question bank' && <>
         {filtered.slice(0,visible).map(q=><Study key={q.id} question={q} topic={topics[q.topic]}/>)}
@@ -327,7 +352,7 @@ function Workspace({data}){
           })}
         {busy && <p role="status">Opening review…</p>}
       </section>}
-      {(tab==='Practice'||tab==='History') && <section className={card}>
+      {tab==='History' && <section className={card}>
         <h2 className="font-semibold text-lg">Your practice so far</h2>
         <div className="grid grid-cols-3 gap-3">{[['Sets',history.length],['Accuracy',accuracy(history)],['Seen',attempted.size+'/'+data.questions.length]].map(([label,value])=>
           <p key={label}><span className="block text-gray-600 text-xs">{label}</span><strong className="text-lg">{value}</strong></p>)}</div>
@@ -341,11 +366,11 @@ function Workspace({data}){
 export default function CorePage(){
   const [query]=useSearchParams()
   const view=new URLSearchParams(query)
-  for(const key of ['daily','diagnostic','resume','tab','mistake'])view.delete(key)
-  return <CoreScreen key={view.toString()}/>
+  for(const key of ['daily','diagnostic','resume','tab','mistake','round','track','section'])view.delete(key)
+  return <CoreScreen key={view.toString()} title={Object.hasOwn(coreTitles,query.get('tab'))?coreTitles[query.get('tab')]:'Practice'}/>
 }
 
-function CoreScreen(){
+function CoreScreen({title}){
   const [data,setData]=useState(null)
   const [error,setError]=useState('')
   const [reload,setReload]=useState(0)
@@ -355,8 +380,7 @@ function CoreScreen(){
     return ()=>{active=false}
   },[reload])
   return <Layout><div className="max-w-3xl mx-auto space-y-5 text-sm leading-relaxed [overflow-wrap:anywhere]">
-    <header><h1 className="font-bold text-3xl tracking-tight outline-none" id="core-title" tabIndex={-1}>Core practice</h1>
-      <p className="text-gray-600 mt-2">{data && data.questions.length+' questions across '+Object.keys(data.topics).length+' topics. '}No resume or AI allowance needed.</p></header>
+    <header><h1 className="font-bold text-3xl tracking-tight outline-none" id="core-title" tabIndex={-1}>{title}</h1></header>
     {error ? <p role="alert">{error} <button className="underline" onClick={()=>{setError('');setReload(n=>n+1)}}>Try again</button> · <Link className="underline" to="/practice">Practise without the server</Link></p> :
       data ? <Workspace data={data}/> : <p role="status">Loading questions…</p>}
   </div></Layout>

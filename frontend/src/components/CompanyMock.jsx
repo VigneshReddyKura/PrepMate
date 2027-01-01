@@ -18,43 +18,60 @@ const percent=(n,total)=>total?Math.round(100*n/total)+'%':'—'
 const kind=row=>row.mode==='section'?row.sections[0].label:'Full mock'
 const sameTest=row=>other=>other.track===row.track&&other.mode===row.mode&&(row.mode==='full'||other.sections[0].key===row.sections[0].key)
 
-export function CompanyPicker({mocks,busy,send,preferred,part}){
+const short=name=>name.replace(/-style$/,'')
+function lastScore(rows,key){
+  for(const row of rows){
+    const found=row.sections?.find(s=>s.key===key&&Number.isFinite(s.score))
+    if(found)return found.score+' of '+found.count
+  }
+}
+
+// Choosing a test and starting it fits on the first phone screen. Everything else opens on tap.
+export function CompanyPicker({mocks,busy,send,track,setTrack,part}){
   const companies=mocks.companies
-  const recent=mocks.history.find(r=>Object.hasOwn(companies,r.track))
-  const [track,setTrack]=useState(Object.hasOwn(companies,preferred)?preferred:recent?.track||Object.keys(companies)[0])
-  const [section,setSection]=useState(()=>companies[preferred]?.sections.some(s=>s.key===part)?part:'')
+  const [section,setSection]=useState(()=>companies[track].sections.some(s=>s.key===part)?part:'')
   const company=companies[track]
   const only=company.sections.find(s=>s.key===section)
-  const {count,minutes}=only||company
   const rows=mocks.history.filter(r=>r.track===track)
-  return <>
-    <section className={card}>
-      <h2 className="text-xl font-semibold">Company-style mocks</h2>
-      <p className="text-gray-600">Practise the sections and timing that students report. Each section has its own clock and cannot be reopened.</p>
-      <div role="group" aria-label="Company style" className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {Object.entries(companies).map(([key,c])=><button key={key} disabled={busy} aria-pressed={key===track} onClick={()=>{setTrack(key);setSection('')}}
-          className={'rounded-xl border p-3 text-left '+(key===track?'border-teal-800 bg-teal-50 ring-1 ring-teal-800':'border-stone-300')}>
-          <strong className="block">{c.name}</strong><span className="text-xs text-gray-600">{c.count} questions · {c.minutes} min</span></button>)}
+  const option=(key,name,detail,minutes,score)=><label key={key} className={'flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 '+(key===section?'border-teal-800 bg-teal-50 ring-1 ring-teal-800':'border-stone-300 bg-white hover:bg-stone-50')}>
+    <input type="radio" name="mock-part" className="size-4 shrink-0 accent-teal-800" disabled={busy} checked={key===section} onChange={()=>setSection(key)}/>
+    <span className="min-w-0 flex-1"><strong className="block">{name}</strong><span className="text-xs text-gray-600">{detail}{score&&' · Last score '+score}</span></span>
+    <span className="shrink-0 font-semibold">{minutes} min</span></label>
+  return <section className="space-y-3">
+    <h2 className="sr-only">Company-style mocks</h2>
+    <div role="group" aria-label="Company style" className="flex flex-wrap gap-2">
+      {Object.entries(companies).map(([key,c])=><button key={key} disabled={busy} aria-pressed={key===track} aria-label={c.name} onClick={()=>{setTrack(key);setSection('')}}
+        className={'flex-auto rounded-xl border px-2 py-2.5 font-semibold '+(key===track?'border-teal-800 bg-teal-800 text-white':'border-stone-300 bg-white hover:bg-stone-50')}>{short(c.name)}</button>)}
+    </div>
+    <fieldset className="min-w-0 space-y-2"><legend className="sr-only">What do you want to take?</legend>
+      {option('','Full mock',company.sections.length+' sections · '+company.count+' questions',company.minutes)}
+      {company.sections.map(s=>option(s.key,s.label,s.count+' questions',s.minutes,lastScore(rows,s.key)))}
+    </fieldset>
+    <button className={primary+' w-full text-base'} disabled={busy} onClick={()=>send('/start/'+track+(section?'?section='+section:''),{method:'POST'})}>Start {only?only.label:'full mock'} · {(only||company).minutes} min</button>
+    <details className="text-gray-600">
+      <summary className="cursor-pointer text-center">{company.name} practice, not made by {short(company.name)} · <span className="underline">Rules and sources</span></summary>
+      <div className="mt-3 space-y-2 rounded-xl border border-stone-200 bg-white p-4">
+        <p>Each section has its own clock and cannot be reopened. The clock keeps running if you leave, and saved answers are kept.</p>
+        <p>One point per correct answer, with no negative marking.</p>
+        <p>Based on reported patterns, checked {new Date(company.checked+'T12:00:00').toLocaleDateString(undefined,{dateStyle:'medium'})}. {company.note} PrepMate is not affiliated with any employer, and the questions are our own. Always follow the instructions for your own drive.</p>
       </div>
-      <ol className="divide-y divide-stone-100">
-        {company.sections.map(s=><li key={s.key} className="flex justify-between gap-3 py-2"><span>{s.label}</span><span className="shrink-0 text-gray-600">{s.count} questions · {s.minutes} min</span></li>)}
-      </ol>
-      <label className="block font-medium">What do you want to take?
-        <select className={field} value={section} disabled={busy} onChange={e=>setSection(e.target.value)}>
-          <option value="">Full mock</option>
-          {company.sections.map(s=><option key={s.key} value={s.key}>{s.label} only</option>)}
-        </select></label>
-      <button className={primary} disabled={busy} onClick={()=>send('/start/'+track+(section?'?section='+section:''),{method:'POST'})}>Start {only?only.label:'full mock'} · {count} questions · {minutes} min</button>
-      <p>One point per correct answer, with no negative marking. The clock keeps running if you leave, and saved answers are kept.</p>
-      <p className="text-xs text-gray-600">Based on reported patterns, checked {new Date(company.checked+'T12:00:00').toLocaleDateString(undefined,{dateStyle:'medium'})}. {company.note} PrepMate is not affiliated with any employer, and the questions are our own. Always follow the instructions for your own drive.</p>
-      {mocks.timing&&<Link className="block font-semibold text-indigo-800 underline" to={'/company?track='+track}>See your {company.name} readiness</Link>}
-    </section>
+    </details>
+  </section>
+}
+
+export function CompanyResults({mocks,busy,send,track}){
+  const company=mocks.companies[track]
+  const rows=mocks.history.filter(r=>r.track===track)
+  const row=r=><button key={r.id} disabled={busy} className="block w-full space-y-1 border-t border-stone-100 py-3 text-left text-indigo-900" onClick={()=>send('/'+r.id)}>
+    <strong className="block">{kind(r)} · {r.score}/{r.total} · Review →</strong>
+    <span className="block text-xs text-gray-600">{formatSavedDateTime(r.completed)} · {r.answered} answered · {time(r.elapsed)}</span>
+  </button>
+  return <>
+    {mocks.timing&&<Link className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-4 hover:text-indigo-700" to={'/company?track='+track}><span><strong className="block">Your {company.name} readiness</strong><span className="text-gray-600">Scores by section and what to do next</span></span><span aria-hidden="true">›</span></Link>}
     {!!rows.length&&<section className={card}>
       <h2 className="text-lg font-semibold">{company.name} · Your results</h2>
-      {rows.map(r=><button key={r.id} disabled={busy} className="block w-full space-y-1 border-t border-stone-100 py-3 text-left text-indigo-900" onClick={()=>send('/'+r.id)}>
-        <strong className="block">{kind(r)} · {r.score}/{r.total} · Review →</strong>
-        <span className="block text-xs text-gray-600">{formatSavedDateTime(r.completed)} · {r.answered} answered · {time(r.elapsed)}</span>
-      </button>)}
+      <div>{rows.slice(0,3).map(row)}
+        {rows.length>3&&<details><summary className="cursor-pointer border-t border-stone-100 py-3 font-semibold text-indigo-800">{rows.length-3} older {rows.length===4?'result':'results'}</summary>{rows.slice(3).map(row)}</details>}</div>
       <p className="text-xs text-gray-600">The latest {mocks.limit} mocks of all kinds are kept.</p>
     </section>}
   </>
@@ -184,7 +201,7 @@ export function CompanyReport({row,mocks,bank,topics,start,close}){
   const retry=[...wrong,...missed.filter(x=>x.choice===null)].slice(0,10).map(x=>x.id)
   return <section className="space-y-4">
     <div className={card}>
-      <button className="text-indigo-800 underline" onClick={close}>Back to timed mocks</button>
+      <button className="text-indigo-800 underline" onClick={close}>Back to mocks</button>
       <h2 className="text-xl font-semibold">{mocks.companies[row.track]?.name||'Company-style'} · {kind(row)} report</h2>
       <p className="text-4xl font-bold text-teal-800">{row.score}/{total}</p>
       <p>{row.expired?'Time expired':'Submitted'} · {percent(row.score,row.answered)} accuracy · {row.answered} answered · {total-row.answered} skipped · {time(row.elapsed)} used</p>

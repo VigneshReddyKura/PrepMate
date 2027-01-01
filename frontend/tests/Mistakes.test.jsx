@@ -1,7 +1,8 @@
 import {afterEach,beforeEach,expect,test,vi} from 'vitest'
 import {act,cleanup,fireEvent,render,screen} from '@testing-library/react'
 import {MemoryRouter} from 'react-router-dom'
-import Mistakes,{TopMistake} from '../src/components/Mistakes'
+import Mistakes,{MistakeRow} from '../src/components/Mistakes'
+import {topMistake} from '../src/core'
 import Pace from '../src/components/Pace'
 import Quiz from '../src/components/Quiz'
 import QuestionReview from '../src/components/QuestionReview'
@@ -29,13 +30,14 @@ test('one slip is not called a pattern, and a paused quiz blocks a drill',()=>{
   render(<Mistakes mistakes={{items:[item],once:0,answers:5}} {...{bank,topics}} start={null}/>)
   expect(screen.queryByText(/Start the 5-minute fix/)).toBeNull()
 })
-test('the practice card waits until an improving mistake can be checked',()=>{
+test('the practice row waits until an improving mistake can be checked',()=>{
   const open=vi.fn()
-  const {container}=render(<TopMistake mistakes={{items:[{...item,status:'improving'}]}} open={open}/>)
-  expect(container.textContent).toBe('')
-  cleanup()
-  render(<TopMistake mistakes={{items:[{...item,status:'improving',checking:true}]}} open={open}/>)
-  fireEvent.click(screen.getByText('Check it now'))
+  expect(topMistake(undefined)).toBeUndefined()
+  expect(topMistake({items:[{...item,status:'improving'},{...item,status:'fixed'}]})).toBeUndefined()
+  const ready={...item,status:'improving',checking:true}
+  expect(topMistake({items:[ready]})).toBe(ready)
+  render(<MistakeRow item={ready} open={open}/>)
+  fireEvent.click(screen.getByText('Check'))
   expect(open).toHaveBeenCalledWith('base')
 })
 test('review shows the mistake type only for a wrong choice',()=>{
