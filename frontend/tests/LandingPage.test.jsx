@@ -3,7 +3,7 @@ import {cleanup,fireEvent,render,screen,within} from '@testing-library/react'
 import {MemoryRouter} from 'react-router-dom'
 import LandingPage from '../src/pages/LandingPage'
 
-afterEach(cleanup)
+afterEach(()=>{cleanup();localStorage.clear()})
 
 test('public practice provides feedback without an account and preserves interview examples',()=>{
   render(<MemoryRouter><LandingPage/></MemoryRouter>)
@@ -18,4 +18,14 @@ test('public practice provides feedback without an account and preserves intervi
   fireEvent.click(screen.getByRole('button',{name:'First answer'}))
   screen.getByText('Practice tip')
   expect(screen.getByRole('link',{name:'Get started'}).getAttribute('href')).toBe('/login?mode=signup')
+  expect(screen.getByRole('link',{name:'Sign in'}).getAttribute('href')).toBe('/login')
+  expect(screen.getByRole('link',{name:'Take a mock'}).getAttribute('href')).toBe('/core?tab=mocks')
+})
+
+test('a signed-in student is sent to the dashboard, not to sign up again',()=>{
+  localStorage.setItem('access_token','test')
+  render(<MemoryRouter><LandingPage/></MemoryRouter>)
+  expect(screen.queryByText('Sign in')).toBeNull()
+  expect(screen.getByRole('link',{name:'Open dashboard'}).getAttribute('href')).toBe('/dashboard')
+  expect(document.querySelector('a[href*="signup"]')).toBeNull()
 })

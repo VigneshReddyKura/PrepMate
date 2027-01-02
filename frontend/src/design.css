@@ -500,3 +500,40 @@ progress.on-dark::-webkit-progress-bar{background:#ffffff33}
 .pm .extras-list{border-top:1px solid #ebefec;padding:14px 0}
 .pm .extras-list summary{cursor:pointer;font-size:14px;font-weight:650;color:var(--green)}
 .auth .pm{background:none}
+
+/* Launch page. The soft cream layers hide the grey fade inside the artwork. */
+#landing h2{font-size:clamp(28px,2.9vw,40px);text-wrap:balance}
+#landing #how-it-works,#landing .sample{padding:72px 0}
+#landing .example{padding:72px 0}
+#landing .example>.wrap,#landing .sample{grid-template-columns:5fr 6fr;gap:clamp(32px,6vw,96px)}
+#landing :is(.example,.sample) h2{margin:16px 0}
+#landing :is(.example,.sample) .wrap>div>p,#landing .sample>div>p{font-size:17px;margin:0 0 24px;max-width:420px}
+#landing .interview-demo h2{font-size:22px;margin:20px 0}
+#landing .green{margin:0;min-height:44px;width:fit-content}
+#landing .hero p{text-wrap:pretty}
+#landing .formats{display:grid;grid-template-columns:1fr 1fr;gap:16px;list-style:none;margin:0;padding:0}
+#landing .formats strong{display:block;color:var(--green);margin:8px 0 4px;font-size:15px}
+#landing .formats p{font-size:15px;margin:0}
+#landing .answers{margin:20px 0}
+#landing .answers+p{margin:0;font-size:15px}
+#landing .answers+p:empty{display:none}
+#landing .example .wrap>div>.fine{font-size:13px;margin:16px 0 0;max-width:none}
+#landing .closing{background:var(--dark)}
+#landing .closing .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:56px 0}
+#landing .closing h2{color:white}
+#landing .closing .primary{background:white;color:var(--dark)}
+#landing .closing .primary:hover{background:var(--pale)}
+#landing footer{justify-content:space-between;flex-wrap:wrap;padding:20px 0;font-size:14px;color:var(--soft)}
+#landing footer nav{gap:4px 24px;flex-wrap:wrap}
+#landing footer a,#landing .signin{display:inline-flex;align-items:center;min-height:44px}
+@media(min-width:701px){#landing .hero{background:radial-gradient(ellipse 47% 60% at 12% 100%,#f9f8f1 60%,#f9f8f100),linear-gradient(90deg,#f9f8f1 24%,#f9f8f100 60%),var(--art) center/cover no-repeat #f9f8f1}}
+@media(max-width:930px){#landing .formats{grid-template-columns:1fr}}
+@media(max-width:700px){
+#landing :is(.example,#how-it-works,.sample){padding:44px 0}
+#landing .example>.wrap,#landing .sample{grid-template-columns:minmax(0,1fr);gap:28px}
+#landing .public .wrap>div{gap:16px}
+#landing .public .primary,#landing .actions>a{height:46px;font-size:14px}
+#landing .hero p{text-wrap:balance}
+#landing .hero:after{background:linear-gradient(#faf9f2,#faf9f200 18%),linear-gradient(90deg,#faf9f2,#faf9f200 30%),var(--art) right bottom/auto 122% no-repeat}
+#landing .closing .wrap{flex-direction:column;align-items:flex-start;padding:44px 0}
+}

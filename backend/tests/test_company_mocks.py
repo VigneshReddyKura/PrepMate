@@ -1,12 +1,13 @@
 import unittest
 from collections import Counter
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from random import Random
 from unittest.mock import patch
 
 import test_milestone as fixture
 from adaptive_learning import BANK, TOPICS, plan
-from company_mocks import COMPANIES, build
+from company_mocks import COMPANIES, build, catalog
 from test_milestone import AUTH
 
 NOW = datetime(2026, 12, 31, 9, tzinfo=timezone.utc)
@@ -133,3 +134,8 @@ class CompanyMocks(unittest.TestCase):
         summary = self.post(mock, 'finish', 1).json()['mocks']['history'][0]
         self.assertEqual((summary['total'], summary['track']), (10, 'tcs'))
         self.assertNotIn('sections', summary)
+
+    def test_launch_page_states_the_real_formats(self):
+        page = (Path(__file__).resolve().parents[2]/'frontend/src/pages/LandingPage.jsx').read_text(encoding='utf-8')
+        for company in catalog().values():
+            self.assertIn(f"['{company['name']}', {company['count']}, {company['minutes']},", page)

@@ -37,47 +37,75 @@ function InterviewPreview() {
   )
 }
 
+// The numbers match the formats in backend/company_mocks.py, and a backend test checks them.
+const mocks = [
+  ['TCS-style', 65, 75, 'Numerical, verbal and reasoning'],
+  ['Infosys-style', 50, 90, 'Reasoning, maths, verbal and pseudocode'],
+  ['Wipro-style', 48, 48, 'Quantitative, logical and verbal'],
+  ['Accenture-style', 90, 90, 'Cognitive and technical']
+]
+
 export default function LandingPage() {
-  const [answer,setAnswer]=useState(null)
-  return <main>
-<section id="landing" className="pm">
-<header className="public"><div className="wrap flex">
-<Brand/>
-<nav className="desktop flex"><a href="#how-it-works">How it works</a><a href="#practice">Practice</a><a href="#example">Interviews</a><a href="/dashboard">Dashboard</a></nav>
-<div className="flex"><a className="desktop" href="/login">Sign in</a><a className="primary" href="/login?mode=signup">Get started <Icon name="ArrowUpRight" size={17}/></a></div>
-</div></header>
-<div className="hero">
-<div className="wrap">
-<div className="eyebrow"><Icon name="Compass" size={18}/> CAMPUS PLACEMENT PREP</div>
-<h1>Get placement ready.<br/><em>One day at a time.<svg viewBox="0 0 355 22" preserveAspectRatio="none"><path d="M4 18Q182 -5 349 13" stroke="#f5b94e" strokeWidth="6" fill="none" strokeLinecap="round"/></svg></em></h1>
-<p>Build your skills, practise interviews and track your progress with a daily plan tailored to your goals.</p>
-<div className="actions flex"><a href="/login?mode=signup" className="primary">Start preparing free <Icon name="ArrowRight" size={18}/></a><a href="#practice" className="plain"><Icon name="CirclePlay" size={20}/> Try a question</a></div>
-<div className="note flex"><Icon name="Check" size={16}/> No resume needed <b>·</b> <Icon name="Check" size={16}/> 5-minute sessions</div>
-</div>
-</div>
-<div id="how-it-works" className="wrap">
-<div className="intro flex"><h2>How PrepMate works</h2><a href="#practice" className="green flex">Explore practice <Icon name="ArrowRight" size={18}/></a></div>
-<div className="steps">
-<article><div className="tile mint"><Icon name="Route" size={25}/></div><div><small>01</small><h3>Choose your path</h3><p>Pick a role and set a daily goal that fits your schedule.</p></div></article>
-<article><div className="tile sand"><Icon name="Layers" size={25}/></div><div><small>02</small><h3>Practise a little each day</h3><p>Work through short quizzes, coding exercises and mock interviews.</p></div></article>
-<article><div className="tile blue"><Icon name="ChartNoAxesCombined" size={25}/></div><div><small>03</small><h3>See your progress</h3><p>Spot weak topics, revisit mistakes and compare your scores.</p></div></article>
-</div></div>
-<section className="example" ><div className="wrap">
-<div><div className="eyebrow"><Icon name="Mic" size={18}/> MOCK INTERVIEWS</div><h2>Make your next<br/>answer stronger.</h2><p>Practise one question, get feedback and try again.</p><a href="/interview?mode=quick" className="primary">Try 3 questions <Icon name="ArrowRight" size={18}/></a></div>
-<InterviewPreview/>
-</div></section>
-<section id="practice" className="wrap sample">
-  <div><div className="eyebrow"><Icon name="Database"/> SAMPLE QUESTION</div>
-    <h2>Try a question</h2><p>SQL &amp; databases · No sign-in needed</p>
-    <Link className="green flex" to="/practice">Try guest practice <Icon name="ArrowRight"/></Link>
-    <Link className="green flex" to="/core">Practise with free quizzes <Icon name="ArrowRight"/></Link>
-  </div>
-  <div className="panel"><h3>The score column contains 8, NULL and 10. What does COUNT(score) return?</h3>
-    <div className="answers">{[3,18,9,2].map((n,i)=><button key={n} aria-pressed={answer===n} className={answer===n?'chosen':''} onClick={()=>setAnswer(n)}><span>{'ABCD'[i]}</span>{n}<i><Icon name="Check" size={14}/></i></button>)}</div>
-    <p role="status">{answer!==null && (answer===2?'Correct! COUNT(score) counts the two non-null values.':'Try again. COUNT(column) skips NULL values and counts the remaining entries.')}</p>
-  </div>
-</section></section>
-    <section className="max-w-6xl mx-auto px-5 pb-12"><a className="block bg-teal-50 rounded-2xl p-6 text-teal-950" href="/guides.html"><strong className="text-xl">Free placement practice guides →</strong><p className="mt-2 text-sm">Rehearse a project answer, prepare a self-introduction or build a seven-day plan. No account needed.</p></a></section>
-    <footer className="border-t border-gray-200 max-w-6xl mx-auto px-5 py-6 flex flex-wrap justify-between gap-3 text-xs text-gray-500"><span>PrepMate</span><div className="flex flex-wrap gap-5"><Link to="/practice">Quick practice</Link><Link to="/help">Help &amp; support</Link><Link to="/privacy">Data and privacy</Link><Link to="/login">Open your workspace →</Link></div></footer>
+  const [answer, setAnswer] = useState(null)
+  const [signedIn] = useState(() => !!localStorage.getItem('access_token'))
+  const start = signedIn ? '/dashboard' : '/login?mode=signup'
+  const Arrow = <Icon name="ArrowRight" size={18}/>
+  return <main id="landing" className="pm">
+    <header className="public"><div className="wrap flex">
+      <Brand/>
+      <nav className="desktop flex" aria-label="On this page"><a href="#how-it-works">How it works</a><a href="#mocks">Company mocks</a><a href="#example">Interviews</a><a href="#practice">Sample question</a></nav>
+      <div className="flex">{!signedIn && <Link className="signin" to="/login">Sign in</Link>}<Link className="primary" to={start}>{signedIn ? 'Open dashboard' : 'Get started'}</Link></div>
+    </div></header>
+
+    <section className="hero"><div className="wrap">
+      <div className="eyebrow"><Icon name="Compass" size={18}/> CAMPUS PLACEMENT PREP</div>
+      <h1>Get placement ready.<br/><em>One day at a time.<svg aria-hidden="true" viewBox="0 0 355 22" preserveAspectRatio="none"><path d="M4 18Q182 -5 349 13" stroke="#f5b94e" strokeWidth="6" fill="none" strokeLinecap="round"/></svg></em></h1>
+      <p>Practise aptitude, coding and interviews with a daily plan, and take timed mocks in the style of TCS, Infosys, Wipro and Accenture.</p>
+      <div className="actions flex"><Link to={start} className="primary">{signedIn ? 'Continue preparing' : 'Start preparing free'} {Arrow}</Link><a href="#practice" className="plain"><Icon name="CirclePlay" size={20}/> Try a question</a></div>
+      <div className="note flex"><Icon name="Check" size={16}/> No resume needed <b>·</b> <Icon name="Check" size={16}/> 5-minute sessions</div>
+    </div></section>
+
+    <section id="how-it-works" className="wrap">
+      <h2>How PrepMate works</h2>
+      <div className="steps">
+        <article><div className="tile mint"><Icon name="Route" size={25}/></div><div><h3>Choose your path</h3><p>Pick a role and set a daily goal that fits your schedule.</p></div></article>
+        <article><div className="tile sand"><Icon name="Layers" size={25}/></div><div><h3>Practise a little each day</h3><p>Work through short quizzes, coding exercises and mock interviews.</p></div></article>
+        <article><div className="tile blue"><Icon name="ChartNoAxesCombined" size={25}/></div><div><h3>See your progress</h3><p>Spot weak topics, revisit mistakes and compare your scores.</p></div></article>
+      </div>
+    </section>
+
+    <section id="mocks" className="example"><div className="wrap">
+      <div><div className="eyebrow"><Icon name="Timer" size={18}/> COMPANY-STYLE MOCKS</div>
+        <h2>Know the test before test day.</h2>
+        <p>Each section has its own clock. Afterwards, see your score by section and an explanation for every question.</p>
+        <Link to="/core?tab=mocks" className="primary">Take a mock {Arrow}</Link></div>
+      <div><ul className="formats">{mocks.map(([name, count, minutes, sections]) => <li key={name} className="panel">
+          <h3>{name}</h3><strong>{count} questions · {minutes} min</strong><p>{sections}</p></li>)}</ul>
+        <p className="fine">Based on reported patterns. Our own questions, not affiliated with these companies.</p></div>
+    </div></section>
+
+    <section className="wrap sample">
+      <div><div className="eyebrow"><Icon name="Mic" size={18}/> MOCK INTERVIEWS</div>
+        <h2>Make your next answer stronger.</h2>
+        <p>Practise a question, get feedback and try again.</p>
+        <Link to="/interview?mode=quick" className="primary">Start a 3-question interview {Arrow}</Link></div>
+      <InterviewPreview/>
+    </section>
+
+    <section id="practice" className="example"><div className="wrap">
+      <div><div className="eyebrow"><Icon name="Database"/> SQL &amp; DATABASES</div>
+        <h2>Try a question now.</h2><p>No account needed.</p>
+        <Link className="green flex" to="/practice">More free questions {Arrow}</Link></div>
+      <div className="panel"><h3>The score column contains 8, NULL and 10. What does COUNT(score) return?</h3>
+        <div className="answers">{[3,18,9,2].map((n,i)=><button key={n} aria-pressed={answer===n} className={answer===n?'chosen':''} onClick={()=>setAnswer(n)}><span>{'ABCD'[i]}</span>{n}<i><Icon name="Check" size={14}/></i></button>)}</div>
+        <p role="status">{answer!==null && (answer===2?'Correct! COUNT(score) counts the two non-null values.':'Try again. COUNT(column) skips NULL values and counts the remaining entries.')}</p>
+      </div>
+    </div></section>
+
+    <section className="closing"><div className="wrap">
+      <h2>{signedIn ? 'Ready for today’s practice?' : 'Start with five minutes today.'}</h2>
+      <Link to={start} className="primary">{signedIn ? 'Continue preparing' : 'Create a free account'} {Arrow}</Link>
+    </div></section>
+    <footer className="wrap flex"><span>PrepMate</span><nav className="flex" aria-label="More"><a href="/guides.html">Free guides</a><Link to="/practice">Guest practice</Link><Link to="/help">Help</Link><Link to="/privacy">Privacy</Link></nav></footer>
   </main>
 }
