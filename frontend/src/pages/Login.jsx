@@ -217,7 +217,7 @@ export default function Login() {
     }}><fieldset disabled={busy} className="space-y-4">
       <div><label className="block text-sm font-medium">Email<input type="email" required maxLength={254} autoComplete="email" className={`${field} mt-2`} placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} /></label>
         {hint && <p role="status" className="mt-2 text-sm text-amber-900">Did you mean <button type="button" className="break-all font-semibold underline" onClick={() => setEmail(hint)}>{hint}</button>?</p>}</div>
-      {(mode === 'login' || mode === 'signup') && <PasswordField key={mode} value={password} onChange={setPassword} isNew={mode === 'signup'} email={mode === 'signup' ? email : undefined} />}
+      {(mode === 'login' || mode === 'signup') && <PasswordField key={mode} value={password} onChange={setPassword} isNew={mode === 'signup'} />}
       {mode === 'login' && <SharedChoice {...{shared,setShared}}/>}
       <button disabled={mode!=='login' && (!!until||waiting)} className={primary}>{busy ? 'Please wait…' : actions[mode]}</button>
     </fieldset></form>}

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { StrictMode } from 'react'
 import Login from '../src/pages/Login'
-import { emailHint, inboxLink, passwordChecks, readAuthLink, startGoogle } from '../src/signIn'
+import { emailHint, inboxLink, readAuthLink, startGoogle } from '../src/signIn'
 
 let replies, posts, options
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } })
@@ -157,15 +157,11 @@ test('a Google code from another browser is refused, and unsafe addresses are ne
   await expect(startGoogle('javascript:alert(1)', null, false)).rejects.toThrow()
 })
 
-test('the password can be shown, and hints follow what is typed', () => {
+test('the password can be shown', () => {
   mount('/login?mode=signup')
   expect(screen.getByLabelText('Password').type).toBe('password')
   click('Show password')
   expect(screen.getByLabelText('Password').type).toBe('text')
-  expect(passwordChecks('aaaaaaaaaaaa').map(c => c.ok)).toEqual([true, false])
-  expect(passwordChecks('Nikhil@2004', 'nikhil@b.edu').map(c => c.ok)).toEqual([true, false])
-  for (const easy of ['Password@123', '98765432', 'qwerty12']) expect(passwordChecks(easy).map(c => c.ok)).toEqual([true, false])
-  expect(passwordChecks('river42x', 'a@b.edu').map(c => c.ok)).toEqual([true, true])
 })
 
 test('email hints only fix clear mistakes', () => {
@@ -184,9 +180,8 @@ test('signup asks only for an email and a password, and shared mode stays on sig
   screen.getByText(/signed out after 15 minutes/)
   click('Sign Up')
   expect(document.querySelectorAll('form input')).toHaveLength(2)
-  screen.getByText('At least 8 characters')
-  type('Password', 'aaaaaaaaaaaa'); screen.getByText(/Too easy to guess/)
-  type('Password', 'river-stone-42-maple'); screen.getByText('Good password')
+  screen.getByText('At least 6 characters')
+  expect(screen.getByLabelText('Password').minLength).toBe(6)
   click('Sign in')
   expect(screen.getByRole('checkbox').checked).toBe(false)
 })

@@ -29,18 +29,6 @@ export function inboxLink(email) {
   return found ? { label: found[1], url: found[2] } : null
 }
 
-// The server applies the same rule. Keep in step with easy_password in backend/auth_recovery.py.
-const easyWords = 'password passwd passcode qwerty qwertyuiop asdfgh asdfghjkl zxcvbnm abcd abcde abcdef abcdefgh letmein welcome iloveyou admin prepmate'.split(' ')
-const letters = text => text.toLowerCase().replace(/[^a-z]/g, '')
-export function passwordChecks(password, email = '') {
-  const word = letters(password), name = letters(email.split('@')[0])
-  return [
-    { text: 'At least 8 characters', ok: password.length >= 8 },
-    { text: 'Too easy to guess. Add a word or two.',
-      ok: !!word && new Set(password).size >= 5 && !easyWords.includes(word) && !(name.length > 3 && word === name) }
-  ]
-}
-
 // Only shown to the student who opened the link. The server verifies the session itself.
 function emailIn(token) {
   try {
