@@ -20,7 +20,7 @@ from typing import Literal, Optional
 from pilot import PilotControl, context, register_pilot
 from target_jobs import register_target_jobs, interview_job_context
 from auth_recovery import (register_recovery, sign_in_redirect, check_mail_capacity, check_mail_delivery,
-                           check_password_rules, sent_moments_ago)
+                           check_easy_password, check_password_rules, sent_moments_ago)
 from sign_in import GoogleStatus, ensure_profile, register_sign_in
 from account_settings import register_account
 from core_practice import register_core
@@ -278,11 +278,12 @@ def resume_total(scores):
 
 class SignupRequest(BaseModel):
     email: str = Field(min_length=3, max_length=254)
-    password: str = Field(min_length=12, max_length=128)
+    password: str = Field(min_length=8, max_length=128)
 
 
 @app.post("/signup")
 def signup(request: SignupRequest):
+    check_easy_password(request.password, request.email)
     pilot.security_slot('signup-email', request.email, 5, 3600)
     try:
         response = new_supabase_client().auth.sign_up({

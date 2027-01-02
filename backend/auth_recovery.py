@@ -9,11 +9,26 @@ from pydantic import BaseModel, Field, model_validator
 from pilot import context
 
 log=logging.getLogger(__name__)
+# Short passwords are fine unless they are the ones guessed first. Keep in step with frontend/src/signIn.js.
+EASY_WORDS = set('password passwd passcode qwerty qwertyuiop asdfgh asdfghjkl zxcvbnm abcd abcde abcdef abcdefgh letmein welcome iloveyou admin prepmate'.split())
+
+
+def easy_password(password, email=''):
+    word = re.sub('[^a-z]', '', password.lower())
+    name = re.sub('[^a-z]', '', email.lower().split('@')[0])
+    return not word or len(set(password)) < 5 or word in EASY_WORDS or (len(name) > 3 and word == name)
+
+
+def check_easy_password(password, email=''):
+    if easy_password(password, email):
+        raise HTTPException(400, 'This password is too easy to guess. Add a word or two.')
+
+
 class ForgotPassword(BaseModel):
     email:str=Field(min_length=3,max_length=254)
 
 class ResetPassword(BaseModel):
-    password:str=Field(min_length=12,max_length=128)
+    password:str=Field(min_length=8,max_length=128)
     token_hash:str|None=Field(default=None,min_length=20,max_length=1000)
     access_token:str|None=Field(default=None,min_length=20,max_length=10000)
     refresh_token:str|None=Field(default=None,min_length=10,max_length=10000)
@@ -67,7 +82,7 @@ def password_problem(error):
     # Fixed wording only: provider messages can carry private details.
     code = getattr(error, 'code', None)
     if code == 'weak_password':
-        return 'Choose a stronger password. Mix upper and lower case letters, numbers and symbols, and avoid common or leaked passwords.'
+        return 'Choose a stronger password. Make it longer, or add a number and a symbol.'
     if code == 'same_password':
         return 'Your new password must be different from your current one.'
     return None
@@ -109,6 +124,8 @@ def register_recovery(app,control,auth_client):
 
     @app.post('/reset-password')
     def reset_password(request:ResetPassword):
+        # Checked first, because using the link consumes it.
+        check_easy_password(request.password)
         ctx=context.get()
         control.security_slot('recovery-submit',ctx.ip if ctx else 'unknown',60,3600)
         client=auth_client()

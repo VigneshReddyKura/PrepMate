@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {afterEach,beforeEach,expect,test,vi} from 'vitest'
 import {MemoryRouter} from 'react-router-dom'
-import {cleanup,fireEvent,render,screen,within} from '@testing-library/react'
+import {act,cleanup,fireEvent,render,screen,within} from '@testing-library/react'
 import TimedMocks from '../src/components/TimedMocks'
 import Prompt from '../src/components/Prompt'
 import {requestJSON} from '../src/api'
@@ -128,6 +128,7 @@ test('sends time per question only to servers that accept it',async()=>{
     requestJSON.mockImplementation(async path=>path==='/core/code'?{}:{mocks:{...mocks,timing,active:{...active,current:1}}})
     render(<Harness/>)
     await screen.findByText('Prompt c')
+    await act(async()=>{}) // The question clock must be running before time moves.
     vi.advanceTimersByTime(30000)
     fireEvent.click(screen.getByText('Next question'))
     vi.advanceTimersByTime(12000)

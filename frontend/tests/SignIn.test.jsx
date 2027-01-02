@@ -163,8 +163,9 @@ test('the password can be shown, and hints follow what is typed', () => {
   click('Show password')
   expect(screen.getByLabelText('Password').type).toBe('text')
   expect(passwordChecks('aaaaaaaaaaaa').map(c => c.ok)).toEqual([true, false])
-  expect(passwordChecks('nikhil-river-42', 'nikhil@b.edu').map(c => c.ok)).toEqual([true, false])
-  expect(passwordChecks('river-stone-42-maple', 'a@b.edu').map(c => c.ok)).toEqual([true, true])
+  expect(passwordChecks('Nikhil@2004', 'nikhil@b.edu').map(c => c.ok)).toEqual([true, false])
+  for (const easy of ['Password@123', '98765432', 'qwerty12']) expect(passwordChecks(easy).map(c => c.ok)).toEqual([true, false])
+  expect(passwordChecks('river42x', 'a@b.edu').map(c => c.ok)).toEqual([true, true])
 })
 
 test('email hints only fix clear mistakes', () => {
@@ -183,7 +184,7 @@ test('signup asks only for an email and a password, and shared mode stays on sig
   screen.getByText(/signed out after 15 minutes/)
   click('Sign Up')
   expect(document.querySelectorAll('form input')).toHaveLength(2)
-  screen.getByText('At least 12 characters')
+  screen.getByText('At least 8 characters')
   type('Password', 'aaaaaaaaaaaa'); screen.getByText(/Too easy to guess/)
   type('Password', 'river-stone-42-maple'); screen.getByText('Good password')
   click('Sign in')

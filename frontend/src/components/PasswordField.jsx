@@ -11,7 +11,7 @@ export default function PasswordField({ label = 'Password', value, onChange, ema
   return <div>
     <label htmlFor={id} className="block text-sm font-medium">{label}</label>
     <div className="relative mt-2">
-      <input id={id} type={shown ? 'text' : 'password'} required minLength={isNew ? 12 : 1} maxLength={128}
+      <input id={id} type={shown ? 'text' : 'password'} required minLength={isNew ? 8 : 1} maxLength={128}
         autoComplete={isNew ? 'new-password' : 'current-password'} autoCapitalize="none" spellCheck={false}
         aria-describedby={rules ? id + '-rules' : undefined}
         className="w-full rounded-xl border border-gray-300 py-3 pl-4 pr-18 text-sm" placeholder="••••••••"

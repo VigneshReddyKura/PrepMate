@@ -11,6 +11,7 @@ Supabase's built-in sender only delivers to members of your Supabase team, and o
 1. Create an account with an email service such as Resend, Brevo or Amazon SES, and verify your sender. A domain you own gives the best delivery.
 2. In Supabase, open **Authentication > Emails > SMTP Settings** and turn on **Custom SMTP**. Enter the host, port, username, password and sender address from the email service.
 3. Open **Authentication > Rate Limits** and raise the limit for sending emails to cover your busiest hour.
+4. Open **Authentication > Sign In / Providers > Email** and check that the minimum password length is 8 or less, with no required character types. PrepMate asks for 8 characters and blocks easy passwords itself.
 
 If this is missing, the Render log says `Email refused: custom SMTP is not set up in Supabase`.
 

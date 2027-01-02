@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import test_milestone as fixture
+from auth_recovery import easy_password
 from sign_in import GoogleStatus
 from test_milestone import AuthApiError, main
 
@@ -38,6 +39,16 @@ class SignInTests(TestCase):
                      {'email': 'nobody', 'code': '123456'}):
             self.assertEqual(self.post('/confirm-email', body).status_code, 422)
         self.auth.auth.verify_otp.assert_not_called()
+
+    def test_eight_characters_are_enough_unless_easy_to_guess(self):
+        for password, allowed in [('river42x', True), ('nikhil-river', True), ('Password@123', False), ('98765432', False),
+                                  ('aaaaaaa1', False), ('Nikhil@2004', False)]:
+            self.assertEqual(not easy_password(password, 'nikhil@b.edu'), allowed, password)
+        r = self.post('/signup', {'email': 'a@example.com', 'password': 'qwerty123'})
+        self.assertEqual((r.status_code, 'too easy' in r.json()['error']), (400, True), r.text)
+        self.assertEqual(self.post('/reset-password', {'token_hash': 'h' * 40, 'password': 'qwerty123'}).status_code, 400)
+        self.auth.auth.verify_otp.assert_not_called()
+        self.assertEqual(self.post('/signup', {'email': 'a@example.com', 'password': 'river42'}).status_code, 422)
 
     def test_codes_cannot_be_guessed(self):
         self.auth.auth.verify_otp.side_effect = AuthApiError('private', 403, 'otp_expired')
