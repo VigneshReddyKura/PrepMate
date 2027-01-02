@@ -5,7 +5,7 @@ import {checkService} from '../api'
 
 const contact='kvigneshreddy963@gmail.com'
 const topics=[
-  ['I haven’t received my email', 'Check the spelling of your address, spam and college quarantine folders. On the sign-in page, choose Resend confirmation email once. If you signed up with the wrong address, sign up again with the right one. If your college blocks the message, ask its mail team or contact us below.'],
+  ['I haven’t received my email', 'Check the spelling of your address, spam and college quarantine folders. Sign in with your password, then choose Resend email. If you signed up with the wrong address, sign up again with the right one. If your college blocks the message, ask its mail team or contact us below.'],
   ['My confirmation link doesn’t work', 'Some college mail systems open links before you do, which uses them up. Try signing in first, because your email may already be confirmed. If the email shows a code, sign in with your password and enter the code.'],
   ['My password link expired', 'Request a fresh recovery link. Open only the latest message, and complete the reset in the same tab. If you already submitted a password, try signing in with it first.'],
   ['I’m seeing too many requests', 'Wait for the time shown before trying again. On campus Wi-Fi, classmates can share an access limit. Ask your coordinator to stagger sign-ins if this continues.'],

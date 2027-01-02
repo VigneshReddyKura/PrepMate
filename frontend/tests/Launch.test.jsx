@@ -18,6 +18,7 @@ test('guide entry returns to quick practice after login and confirmation resend'
   const calls=[]
   vi.stubGlobal('fetch',vi.fn(async (url,options)=>{
     calls.push([new URL(url).pathname,JSON.parse(options.body)])
+    if(calls.length===1)return new Response(JSON.stringify({success:false,error:'Confirm your email before signing in.'}),{status:400})
     return new Response(JSON.stringify({success:true,message:'Check your inbox',access_token:'test'}))
   }))
   render(<MemoryRouter initialEntries={['/interview?mode=quick']}>
@@ -27,11 +28,13 @@ test('guide entry returns to quick practice after login and confirmation resend'
     </Routes>
   </MemoryRouter>)
   fireEvent.change(await screen.findByLabelText('Email'),{target:{value:'test@example.org'}})
-  fireEvent.click(screen.getByText('Resend confirmation email'))
-  fireEvent.click(screen.getByText('Send a new link'))
+  fireEvent.change(screen.getByLabelText('Password'),{target:{value:'synthetic-password'}})
+  fireEvent.click(screen.getByText('Log In'))
   await screen.findByRole('heading',{name:'Check your email'})
+  fireEvent.click(screen.getByText('Resend email'))
+  await screen.findByText('Check your inbox')
   fireEvent.click(screen.getByText('Sign in'))
-  expect(calls[0]).toEqual(['/resend-confirmation',{email:'test@example.org'}])
+  expect(calls[1]).toEqual(['/resend-confirmation',{email:'test@example.org'}])
   fireEvent.change(screen.getByLabelText('Password'),{target:{value:'synthetic-password'}})
   fireEvent.click(screen.getByText('Log In'))
   await screen.findByText('?mode=quick')

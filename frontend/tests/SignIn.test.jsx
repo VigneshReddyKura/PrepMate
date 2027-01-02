@@ -176,3 +176,16 @@ test('email hints only fix clear mistakes', () => {
   expect(readAuthLink('#practice', '')).toBeNull()
   expect(readAuthLink('#access_token=x&refresh_token=long-enough-token', '')).toBeNull()
 })
+
+test('signup asks only for an email and a password, and shared mode stays on sign-in', () => {
+  mount('/login')
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Shared computer' }))
+  screen.getByText(/signed out after 15 minutes/)
+  click('Sign Up')
+  expect(document.querySelectorAll('form input')).toHaveLength(2)
+  screen.getByText('At least 12 characters')
+  type('Password', 'aaaaaaaaaaaa'); screen.getByText(/Too easy to guess/)
+  type('Password', 'river-stone-42-maple'); screen.getByText('Good password')
+  click('Sign in')
+  expect(screen.getByRole('checkbox').checked).toBe(false)
+})

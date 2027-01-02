@@ -38,18 +38,17 @@ function markSent(setSentAt){
 }
 
 const titles = {
-  login: ['Welcome back', 'Sign in to continue where you left off.'],
-  signup: ['Start your preparation', 'Build your story and practise with useful feedback.'],
+  login: ['Welcome back', ''],
+  signup: ['Create your account', ''],
   forgot: ['Forgot your password?', 'Enter your account email. We will send a recovery link if the account exists.'],
-  resend: ['Get a new confirmation email', 'Enter the email you signed up with.'],
   expired: ['This link has expired or was already used', 'You may already be confirmed, so try signing in first. Otherwise, enter your email for a new link.'],
   check: ['Check your email', ''],
   confirm: ['Confirm your email', 'One tap finishes your signup and signs you in.'],
   confirmed: ['Your email is confirmed', 'Your account is ready.'],
   google: ['Signing you in with Google…', 'This takes a moment.']
 }
-const actions = { login: 'Log In', signup: 'Create account', forgot: 'Send recovery link', resend: 'Send a new link', expired: 'Send a new link' }
-const paths = { login: '/login', signup: '/signup', forgot: '/forgot-password', resend: '/resend-confirmation', expired: '/resend-confirmation' }
+const actions = { login: 'Log In', signup: 'Create account', forgot: 'Send recovery link', expired: 'Send a new link' }
+const paths = { login: '/login', signup: '/signup', forgot: '/forgot-password', expired: '/resend-confirmation' }
 const primary = 'disabled:opacity-50 w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 text-sm'
 
 function GoogleMark() {
@@ -64,7 +63,7 @@ function GoogleMark() {
 function SharedChoice({ shared, setShared }) {
   return <label className="flex gap-3 text-sm items-start">
     <input type="checkbox" className="size-4 mt-1 shrink-0 accent-indigo-600" checked={shared} onChange={e=>setShared(e.target.checked)}/>
-    <span>Shared computer<small className="block text-gray-600 mt-1">Sign out after 15 minutes of inactivity and clear this account’s unsaved drafts at logout.</small></span>
+    <span>Shared computer{shared && <small className="block text-gray-600 mt-1">You’ll be signed out after 15 minutes without activity, and unsaved drafts are cleared when you log out.</small>}</span>
   </label>
 }
 
@@ -119,6 +118,7 @@ export default function Login() {
 
   function changeMode(value) {
     if (value !== 'check') saveCheck('')
+    if (value === 'signup') setShared(false) // Only sign-in shows this choice.
     setMode(value); setMessage(''); setError(''); setPassword('')
     requestAnimationFrame(() => title.current?.focus())
   }
@@ -218,8 +218,7 @@ export default function Login() {
       <div><label className="block text-sm font-medium">Email<input type="email" required maxLength={254} autoComplete="email" className={`${field} mt-2`} placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} /></label>
         {hint && <p role="status" className="mt-2 text-sm text-amber-900">Did you mean <button type="button" className="break-all font-semibold underline" onClick={() => setEmail(hint)}>{hint}</button>?</p>}</div>
       {(mode === 'login' || mode === 'signup') && <PasswordField key={mode} value={password} onChange={setPassword} isNew={mode === 'signup'} email={mode === 'signup' ? email : undefined} />}
-      {(mode === 'login' || mode === 'signup') && <SharedChoice {...{shared,setShared}}/>}
-      {mode === 'signup' && <p className="text-sm text-gray-600">Practice is private. Joining a pilot is optional. <Link className="underline text-indigo-700" to="/privacy">How we use your data</Link></p>}
+      {mode === 'login' && <SharedChoice {...{shared,setShared}}/>}
       <button disabled={mode!=='login' && (!!until||waiting)} className={primary}>{busy ? 'Please wait…' : actions[mode]}</button>
     </fieldset></form>}
 
@@ -228,7 +227,6 @@ export default function Login() {
 
     {(mode === 'confirm' || mode === 'confirmed') && <div className="space-y-5">
       {link.email && <p className="text-sm text-gray-600">Signed up as <strong className="break-all text-gray-900">{link.email}</strong></p>}
-      <SharedChoice {...{shared,setShared}}/>
       <button type="button" disabled={busy} className={primary} onClick={openLink}>{busy ? 'Please wait…' : mode === 'confirm' ? 'Confirm my email' : 'Continue to PrepMate'}</button>
     </div>}
     {mode === 'google' && <p role="status" className="text-sm text-gray-600">Please wait…</p>}
@@ -236,10 +234,10 @@ export default function Login() {
 
     {error && <p role="alert" className="text-sm bg-red-50 text-red-700 p-3 rounded-xl mt-4">{error}</p>}{message && <p role="status" className="text-sm bg-indigo-50 text-indigo-800 p-3 rounded-xl mt-4">{message}</p>}
     {mode === 'login' ? <div className="mt-5 space-y-4 text-sm">
-      <div className="flex flex-wrap gap-x-5 gap-y-3"><button disabled={busy} onClick={() => changeMode('forgot')} className="font-medium text-indigo-700 underline">Forgot password?</button>
-        <button disabled={busy} onClick={() => changeMode('resend')} className="font-medium text-indigo-700 underline">Resend confirmation email</button></div>
+      <button disabled={busy} onClick={() => changeMode('forgot')} className="font-medium text-indigo-700 underline">Forgot password?</button>
       <p className="text-gray-600">New here? <button disabled={busy} onClick={() => changeMode('signup')} className="text-indigo-700 font-semibold underline">Sign Up</button></p>
-    </div> : !['check','google'].includes(mode) && <button disabled={busy} onClick={() => changeMode('login')} className="mt-5 text-sm font-medium text-indigo-700 underline">Back to sign in</button>}
-    <div className="border-t border-gray-200 mt-6 pt-4 flex flex-wrap gap-4 text-sm text-indigo-700"><Link to="/help">Get help signing in</Link><Link to="/practice">Quick practice</Link><Link to="/privacy">Privacy</Link></div>
+    </div> : mode === 'signup' ? <p className="mt-5 text-sm text-gray-600">Already have an account? <button disabled={busy} onClick={() => changeMode('login')} className="text-indigo-700 font-semibold underline">Sign in</button></p>
+      : !['check','google'].includes(mode) && <button disabled={busy} onClick={() => changeMode('login')} className="mt-5 text-sm font-medium text-indigo-700 underline">Back to sign in</button>}
+    <div className="mt-6 flex gap-4 text-xs text-gray-600"><Link to="/help">Help</Link><Link to="/privacy">Privacy</Link></div>
   </section></main>
 }

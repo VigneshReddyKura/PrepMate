@@ -34,7 +34,7 @@ export function passwordChecks(password, email = '') {
   const name = email.trim().toLowerCase().split('@')[0]
   return [
     { text: 'At least 12 characters', ok: password.length >= 12 },
-    { text: 'Hard to guess: no common words, repeated letters or your email name',
+    { text: 'Too easy to guess. Avoid common words, repeated letters and your email name.',
       ok: password.length > 0 && new Set(password).size >= 6 && !common.test(password) && !(name.length > 3 && password.toLowerCase().includes(name)) }
   ]
 }
