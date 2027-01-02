@@ -39,6 +39,14 @@ PrepMate accepts codes of 6 to 10 numbers. Set the length to 6 in the Email prov
 
 The **Continue with Google** button appears by itself within about 10 minutes. It stays hidden while Google is off.
 
+### Use it on your own computer
+
+1. Set `FRONTEND_BASE_URL=http://localhost:5173` in `backend/.env` and restart the backend.
+2. Add `http://localhost:5173/login` and `http://localhost:5173/reset-password` to the Supabase redirect list. Without them, Supabase sends you to the live website instead. Leave the Site URL alone.
+3. Open PrepMate at `http://localhost:5173`, not `http://127.0.0.1:5173`. The browser treats them as two different websites, so Google sign-in cannot finish across them.
+
+Google needs no localhost address, because it returns to Supabase first. Accounts made on your computer are real accounts when it uses the same Supabase project. The buttons in the PrepMate emails open the live website, so type the code to confirm an account on your computer.
+
 ## 4. Test it
 
 1. Sign up with an address outside your Supabase team. Check that the email arrives, and that the code works.
