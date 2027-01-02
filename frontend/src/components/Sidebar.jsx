@@ -7,7 +7,7 @@ import Brand,{Icon} from './Brand'
 
 const groups={
   Learn:['BookOpen',[['/core?tab=plan','Learning plan'],['/core?tab=paths','Career paths & coding'],['/roadmap','Roadmap'],['/intelligence','Core coach']]],
-  Practice:['Layers',[['/core','Practice'],['/core?tab=bank','Question bank'],['/practice','Guest practice'],['/core?tab=mocks','Timed mocks & coding round'],['/company','Company readiness'],['/communication','Speaking practice']]],
+  Practice:['Layers',[['/core','Practice'],['/core?tab=bank','Question bank'],['/practice','Guest practice'],['/core?tab=mocks','Timed mocks & coding round'],['/company','Placement readiness'],['/communication','Speaking practice']]],
   Interview:['Mic',[['/interview?mode=quick','Quick practice'],['/interview','Mock interview'],['/interview?type=project','Project interview'],['/pitch','Elevator pitch']]],
   Career:['BriefcaseBusiness',[['/resume','Resume'],['/resume/build','Resume builder'],['/explore-roles','Explore roles'],['/jobs','Target jobs'],['/jd-match','JD matcher'],['/cover-letter','Cover letter']]],
   Progress:['ChartNoAxesCombined',[['/progress','Weak areas'],['/core?tab=mistakes','My mistakes'],['/core?tab=history','Quiz history']]],

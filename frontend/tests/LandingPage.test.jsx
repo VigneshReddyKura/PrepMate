@@ -19,7 +19,9 @@ test('public practice provides feedback without an account and preserves intervi
   screen.getByText('Practice tip')
   expect(screen.getByRole('link',{name:'Get started'}).getAttribute('href')).toBe('/login?mode=signup')
   expect(screen.getByRole('link',{name:'Sign in'}).getAttribute('href')).toBe('/login')
-  expect(screen.getByRole('link',{name:'Take a mock'}).getAttribute('href')).toBe('/core?tab=mocks')
+  expect(screen.getByRole('link',{name:'Take a timed mock'}).getAttribute('href')).toBe('/core?tab=mocks')
+  expect(document.querySelector('.hero').textContent).not.toMatch(/TCS|Infosys/)
+  screen.getByText(/Have a company in mind/)
 })
 
 test('a signed-in student is sent to the dashboard, not to sign up again',()=>{

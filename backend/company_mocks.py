@@ -1,6 +1,6 @@
-"""Sectioned company-style mocks. Pure functions: no database access here.
+"""Sectioned mocks: one general test, then optional company styles. Pure functions: no database access here.
 
-Formats follow patterns reported by preparation sites, not by the employers.
+The general test comes first and is the default. Company formats follow patterns reported by preparation sites, not by the employers.
 Update `checked` whenever a format is confirmed or changed.
 """
 from collections import Counter
@@ -27,6 +27,11 @@ def section(key, label, minutes, *parts, mix=EVEN):
 
 
 COMPANIES = {
+    'general-full': dict(name='General placement', checked='2027-01-02', note='A balanced mix of the sections many placement tests share. Your own drive may differ.', sections=[
+        section('aptitude', 'Aptitude', 18, quant(15)),
+        section('reasoning', 'Logical reasoning', 17, reasoning(15)),
+        section('verbal', 'Verbal ability', 12, verbal(15)),
+        section('technical', 'Computer science', 13, (3, ['pseudocode', 'tracing'], 0, None), (12, TECHNICAL, 0, None))]),
     'tcs-full': dict(name='TCS-style', checked='2026-12-31', note='Based on the Foundation part of recent NQT reports. Coding and advanced sections are not included.', sections=[
         section('numerical', 'Numerical ability', 25, quant(20)),
         section('verbal', 'Verbal ability', 25, verbal(25, 2)),

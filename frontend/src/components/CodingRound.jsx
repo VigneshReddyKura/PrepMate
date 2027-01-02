@@ -197,7 +197,7 @@ export default function CodingRound({view='coding',show,busy,setBusy,setOpen,set
       <h2 className="text-xl font-semibold">Coding round</h2>
       <p>{code.problems} Python problems, one easy and one medium, in {code.minutes} minutes. Run the examples as often as you like, then submit to hidden tests. You earn part of the marks when only some tests pass.</p>
       <button className={primary} disabled={busy} onClick={()=>call('/start',{method:'POST'})}>Start coding round · {code.minutes} min</button>
-      <p className="text-xs text-gray-600">Two problems in 45 minutes matches recent Accenture reports. Reports for TCS, Infosys and Wipro disagree on the number of problems and the time, so follow the instructions for your own drive. Real tests usually offer C, C++ and Java too. This round checks Python only.</p>
+      <p className="text-xs text-gray-600">Placement tests differ in the number of problems and the time, so follow the instructions for your own drive. Real tests usually offer C, C++ and Java too. This round checks Python only.</p>
       {!!code.history.length&&<div><h3 className="font-semibold">Your results</h3>{code.history.map(r=><button key={r.id} disabled={busy} className="block w-full border-t border-stone-100 py-3 text-left text-indigo-900" onClick={()=>call('/'+r.id)}>
         <strong className="block">{r.marks}/{r.total} · Review →</strong><span className="text-xs text-gray-600">{r.titles.join(' · ')} · {formatSavedDateTime(r.completed)}</span></button>)}</div>}
     </section>}

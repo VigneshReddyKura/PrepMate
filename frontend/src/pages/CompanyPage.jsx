@@ -47,35 +47,38 @@ function Detail({r,topics}){
     </section>
     <div className="grid items-start gap-5 md:grid-cols-2">
       <section className={card}><h2 className="text-lg font-semibold">Full mocks</h2>
-        {r.full.length?<ul className="divide-y divide-stone-100">{r.full.map(f=><li key={f.id} className="flex flex-wrap justify-between gap-2 py-2"><span>{formatSavedDateTime(f.completed)}</span><strong>{f.score}/{f.total}</strong></li>)}</ul>:<p>You have not finished a full mock in this style.</p>}
-        <Link className={link} to={mock(r.track)}>Open {r.name} mocks</Link></section>
+        {r.full.length?<ul className="divide-y divide-stone-100">{r.full.map(f=><li key={f.id} className="flex flex-wrap justify-between gap-2 py-2"><span>{formatSavedDateTime(f.completed)}</span><strong>{f.score}/{f.total}</strong></li>)}</ul>:<p>You have not finished this full mock yet.</p>}
+        <Link className={link} to={mock(r.track)}>Open this mock</Link></section>
       <section className={card}><h2 className="text-lg font-semibold">Coding round</h2>
         {r.coding?<p>Latest · <strong>{r.coding.marks}/{r.coding.total}</strong> · {r.coding.titles.join(' and ')} · {formatSavedDateTime(r.coding.completed)}</p>:<p>No coding round yet. Many drives include one.</p>}
         <p className="text-xs text-gray-600">PrepMate has one general Python round, the same for every company.</p>
         <Link className={link} to="/core?tab=mocks&round=coding">{r.coding?'Practise another round':'See the coding round'}</Link></section>
     </div>
-    <p className="text-xs text-gray-600">This page shows your own practice. Employers do not publish their cut-offs, so no score here can predict selection. Sections follow reported patterns, checked {new Date(r.checked+'T12:00:00').toLocaleDateString(undefined,{dateStyle:'medium'})}. {r.note} PrepMate is not affiliated with any employer.</p>
+    <p className="text-xs text-gray-600">This page shows your own practice. Employers do not publish their cut-offs, so no score here can predict selection. {r.track!=='general-full'&&<>Sections follow reported patterns, checked {new Date(r.checked+'T12:00:00').toLocaleDateString(undefined,{dateStyle:'medium'})}.</>} {r.note} PrepMate is not affiliated with any employer.</p>
   </>
 }
 
 export default function CompanyPage(){
   const [params,setParams]=useSearchParams()
-  const track=params.get('track')||'tcs-full'
+  // An older server has no general test, so the page falls back to the first company style.
+  const [base,setBase]=useState('general-full')
+  const asked=params.get('track')
+  const track=asked||base
   const [data,setData]=useState(null)
   const [error,setError]=useState(null)
   const [retry,setRetry]=useState(0)
   useEffect(()=>{
     let live=true
     requestJSON('/core/readiness/'+encodeURIComponent(track)).then(d=>{if(live){setData(d);setError(null)}})
-      .catch(e=>{if(live)setError({track,message:e.message})})
+      .catch(e=>{if(!live)return;if(!asked&&track!=='tcs-full'&&e.message.startsWith('Unknown company'))setBase('tcs-full');else setError({track,message:e.message})})
     return ()=>{live=false}
-  },[track,retry])
+  },[asked,track,retry])
   return <Layout><div className="mx-auto max-w-3xl space-y-5 text-sm leading-relaxed">
-    <header><h1 className="text-3xl font-semibold">Company readiness</h1>
+    <header><h1 className="text-3xl font-semibold">Placement readiness</h1>
       <p className="mt-2 text-gray-600">What your timed practice shows for each section, and what to do next.</p></header>
-    {data&&<div role="group" aria-label="Company style" className="flex flex-wrap gap-2">{Object.entries(data.companies).map(([key,name])=>
+    {data&&<div role="group" aria-label="Test" className="flex flex-wrap gap-2">{Object.entries(data.companies).map(([key,name])=>
       <button key={key} aria-pressed={key===track} aria-label={name} onClick={()=>setParams({track:key},{replace:true})} className={'flex-auto rounded-xl border px-2 py-2.5 font-semibold '+(key===track?'border-teal-800 bg-teal-800 text-white':'border-stone-300 bg-white hover:bg-stone-50')}>{name.replace(/-style$/,'')}</button>)}</div>}
-    {error?.track===track?<p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error.message} <button className="underline" onClick={()=>{setError(null);setRetry(n=>n+1)}}>Try again</button>{track!=='tcs-full'&&<> or <button className="underline" onClick={()=>setParams({})}>open TCS-style</button></>}</p>:
+    {error?.track===track?<p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error.message} <button className="underline" onClick={()=>{setError(null);setRetry(n=>n+1)}}>Try again</button>{asked&&<> or <button className="underline" onClick={()=>setParams({})}>open the general test</button></>}</p>:
       data?.readiness.track===track?<Detail key={track} r={data.readiness} topics={data.topics}/>:<p role="status">Loading your results…</p>}
   </div></Layout>
 }

@@ -512,12 +512,11 @@ progress.on-dark::-webkit-progress-bar{background:#ffffff33}
 #landing .green{margin:0;min-height:44px;width:fit-content}
 #landing .hero p{text-wrap:pretty}
 #landing .formats{display:grid;grid-template-columns:1fr 1fr;gap:16px;list-style:none;margin:0;padding:0}
-#landing .formats strong{display:block;color:var(--green);margin:8px 0 4px;font-size:15px}
-#landing .formats p{font-size:15px;margin:0}
+#landing .formats p{font-size:15px;margin:8px 0 0}
+#landing .example .wrap>div>.aside{font-size:15px;margin:20px 0 0}
 #landing .answers{margin:20px 0}
 #landing .answers+p{margin:0;font-size:15px}
 #landing .answers+p:empty{display:none}
-#landing .example .wrap>div>.fine{font-size:13px;margin:16px 0 0;max-width:none}
 #landing .closing{background:var(--dark)}
 #landing .closing .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:56px 0}
 #landing .closing h2{color:white}

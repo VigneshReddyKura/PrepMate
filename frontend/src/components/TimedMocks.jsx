@@ -5,7 +5,7 @@ import CodingRound from './CodingRound'
 import {savedSpent,timedOptions,useSpent} from '../useSpent'
 import Prompt,{Context} from './Prompt'
 import {ask} from '../prompt'
-import {CompanyPicker,CompanyReport,CompanyResults,CompanySession} from './CompanyMock'
+import {GENERAL,CompanyPicker,CompanyReport,CompanyResults,CompanySession} from './CompanyMock'
 import {useCallback, useEffect, useState} from 'react'
 import {requestJSON} from '../api'
 import {formatSavedDateTime} from '../dates'
@@ -161,6 +161,7 @@ export default function TimedMocks({round='',setRound,setCodeActive,part,preferr
         // A finished mock changes what is due and which mistakes repeat.
         if(options)refresh?.()
         if(Object.hasOwn(m.tracks,result.track))setTrack(result.track)
+        else if(Object.hasOwn(m.companies||{},result.track))setChosen(result.track)
       }
       if(result||path.startsWith('/start')||path.includes('/sections/'))document.getElementById('core-title')?.focus()
     }catch(e){setError(e.message)}
@@ -168,7 +169,7 @@ export default function TimedMocks({round='',setRound,setCodeActive,part,preferr
   }
   if(!mocks)return error?<p role="alert">{error} <button className={secondary} onClick={()=>{setError('');setRetry(n=>n+1)}}>Try again</button></p>:<p role="status">Loading timed mocks…</p>
   const companies=mocks.companies
-  const company=companies&&[chosen,preferred,...mocks.history.map(r=>r.track)].find(key=>key&&Object.hasOwn(companies,key))||Object.keys(companies||{})[0]
+  const company=companies&&[chosen,preferred,GENERAL,...mocks.history.map(r=>r.track)].find(key=>key&&Object.hasOwn(companies,key))||Object.keys(companies||{})[0]
   // Links such as ?track=general open the quick mixes directly.
   const view=!companies?'quick':['quick','coding'].includes(round)?round:Object.hasOwn(mocks.tracks,preferred)?'quick':''
   function go(next){setRound(next);document.getElementById('core-title')?.focus()}
@@ -183,7 +184,7 @@ export default function TimedMocks({round='',setRound,setCodeActive,part,preferr
       mocks.active?.sections?<CompanySession key={mocks.active.id+mocks.active.current} active={mocks.active} name={mocks.companies[mocks.active.track].name} {...{bank,busy,error,send,skew}} timing={mocks.timing}/>:
       mocks.active?<Session key={mocks.active.id} active={mocks.active} name={mocks.tracks[mocks.active.track].name} {...{bank,busy,error,send}} timing={mocks.timing} until={Date.parse(mocks.active.deadline)+skew}/>:
       <>
-        {!coding && view && companies && <button className="font-semibold text-indigo-800 underline" disabled={busy} onClick={()=>go('')}>‹ Back to company mocks</button>}
+        {!coding && view && companies && <button className="font-semibold text-indigo-800 underline" disabled={busy} onClick={()=>go('')}>‹ Back to mocks</button>}
         {!coding && !view && <CompanyPicker {...{mocks,busy,send}} track={company} setTrack={setChosen} part={company===preferred?part:''}/>}
         {mocks.timing && <CodingRound {...{busy,setBusy,setCodeActive}} setOpen={setCoding} view={view} show={()=>go('coding')}/>}
         {!coding && !view && <button disabled={busy} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-4 text-left hover:text-indigo-700" onClick={()=>go('quick')}>

@@ -282,7 +282,7 @@ function Workspace({data}){
       {tab==='All tools' && <section className={card}>
         <ul className="divide-y divide-stone-200">{Object.entries(tools).filter(([label])=>available.includes(label)).map(([label,text])=><li key={label}>
           <button className="flex w-full items-center justify-between gap-3 py-4 text-left hover:text-indigo-700" onClick={()=>setTab(label)}><span><strong className="block text-base">{label}</strong><span className="text-gray-600">{text}</span></span><span aria-hidden="true">›</span></button></li>)}
-          {data.timing && <li><Link className="flex items-center justify-between gap-3 py-4 hover:text-indigo-700" to="/company"><span><strong className="block text-base">Company readiness</strong><span className="text-gray-600">Your scores by section for each company style</span></span><span aria-hidden="true">›</span></Link></li>}
+          {data.timing && <li><Link className="flex items-center justify-between gap-3 py-4 hover:text-indigo-700" to="/company"><span><strong className="block text-base">Placement readiness</strong><span className="text-gray-600">Your timed scores by section, and what to do next</span></span><span aria-hidden="true">›</span></Link></li>}
         </ul>
         <p className="text-gray-600">{data.questions.length} questions across {Object.keys(topics).length} topics. No resume or AI allowance needed.</p>
       </section>}

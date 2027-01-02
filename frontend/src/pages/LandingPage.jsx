@@ -37,12 +37,13 @@ function InterviewPreview() {
   )
 }
 
-// The numbers match the formats in backend/company_mocks.py, and a backend test checks them.
-const mocks = [
-  ['TCS-style', 65, 75, 'Numerical, verbal and reasoning'],
-  ['Infosys-style', 50, 90, 'Reasoning, maths, verbal and pseudocode'],
-  ['Wipro-style', 48, 48, 'Quantitative, logical and verbal'],
-  ['Accenture-style', 90, 90, 'Cognitive and technical']
+const skills = [
+  ['Aptitude', 'Percentages, ratios, time and work, data tables'],
+  ['Logical reasoning', 'Series, seating, syllogisms, blood relations'],
+  ['Verbal ability', 'Grammar, vocabulary, reading passages'],
+  ['Computer science', 'SQL, data structures, OOP, networks'],
+  ['Coding', 'Python problems checked with hidden tests'],
+  ['Resume', 'Build one and match it to a job description']
 ]
 
 export default function LandingPage() {
@@ -53,14 +54,14 @@ export default function LandingPage() {
   return <main id="landing" className="pm">
     <header className="public"><div className="wrap flex">
       <Brand/>
-      <nav className="desktop flex" aria-label="On this page"><a href="#how-it-works">How it works</a><a href="#mocks">Company mocks</a><a href="#example">Interviews</a><a href="#practice">Sample question</a></nav>
+      <nav className="desktop flex" aria-label="On this page"><a href="#how-it-works">How it works</a><a href="#skills">What you’ll practise</a><a href="#example">Interviews</a><a href="#practice">Sample question</a></nav>
       <div className="flex">{!signedIn && <Link className="signin" to="/login">Sign in</Link>}<Link className="primary" to={start}>{signedIn ? 'Open dashboard' : 'Get started'}</Link></div>
     </div></header>
 
     <section className="hero"><div className="wrap">
       <div className="eyebrow"><Icon name="Compass" size={18}/> CAMPUS PLACEMENT PREP</div>
       <h1>Get placement ready.<br/><em>One day at a time.<svg aria-hidden="true" viewBox="0 0 355 22" preserveAspectRatio="none"><path d="M4 18Q182 -5 349 13" stroke="#f5b94e" strokeWidth="6" fill="none" strokeLinecap="round"/></svg></em></h1>
-      <p>Practise aptitude, coding and interviews with a daily plan, and take timed mocks in the style of TCS, Infosys, Wipro and Accenture.</p>
+      <p>Practise aptitude, reasoning, verbal, coding and interviews with a daily plan that fits your goals.</p>
       <div className="actions flex"><Link to={start} className="primary">{signedIn ? 'Continue preparing' : 'Start preparing free'} {Arrow}</Link><a href="#practice" className="plain"><Icon name="CirclePlay" size={20}/> Try a question</a></div>
       <div className="note flex"><Icon name="Check" size={16}/> No resume needed <b>·</b> <Icon name="Check" size={16}/> 5-minute sessions</div>
     </div></section>
@@ -74,14 +75,13 @@ export default function LandingPage() {
       </div>
     </section>
 
-    <section id="mocks" className="example"><div className="wrap">
-      <div><div className="eyebrow"><Icon name="Timer" size={18}/> COMPANY-STYLE MOCKS</div>
-        <h2>Know the test before test day.</h2>
-        <p>Each section has its own clock. Afterwards, see your score by section and an explanation for every question.</p>
-        <Link to="/core?tab=mocks" className="primary">Take a mock {Arrow}</Link></div>
-      <div><ul className="formats">{mocks.map(([name, count, minutes, sections]) => <li key={name} className="panel">
-          <h3>{name}</h3><strong>{count} questions · {minutes} min</strong><p>{sections}</p></li>)}</ul>
-        <p className="fine">Based on reported patterns. Our own questions, not affiliated with these companies.</p></div>
+    <section id="skills" className="example"><div className="wrap">
+      <div><div className="eyebrow"><Icon name="Target" size={18}/> ALL-ROUND PREPARATION</div>
+        <h2>Be ready for any placement drive.</h2>
+        <p>Over 1,000 questions with explanations, plus timed mocks to test yourself under pressure.</p>
+        <Link to="/core?tab=mocks" className="primary">Take a timed mock {Arrow}</Link>
+        <p className="aside">Have a company in mind? You can also take TCS, Infosys, Wipro and Accenture-style mocks.</p></div>
+      <ul className="formats">{skills.map(([name, topics]) => <li key={name} className="panel"><h3>{name}</h3><p>{topics}</p></li>)}</ul>
     </div></section>
 
     <section className="wrap sample">

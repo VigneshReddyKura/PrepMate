@@ -18,6 +18,7 @@ const percent=(n,total)=>total?Math.round(100*n/total)+'%':'—'
 const kind=row=>row.mode==='section'?row.sections[0].label:'Full mock'
 const sameTest=row=>other=>other.track===row.track&&other.mode===row.mode&&(row.mode==='full'||other.sections[0].key===row.sections[0].key)
 
+export const GENERAL='general-full'
 const short=name=>name.replace(/-style$/,'')
 function lastScore(rows,key){
   for(const row of rows){
@@ -33,27 +34,30 @@ export function CompanyPicker({mocks,busy,send,track,setTrack,part}){
   const company=companies[track]
   const only=company.sections.find(s=>s.key===section)
   const rows=mocks.history.filter(r=>r.track===track)
+  const choice=(key,name)=><button key={key} disabled={busy} aria-pressed={key===track} aria-label={companies[key].name} onClick={()=>{setTrack(key);setSection('')}}
+    className={'flex-auto rounded-xl border px-2 py-2.5 font-semibold '+(key===track?'border-teal-800 bg-teal-800 text-white':'border-stone-300 bg-white hover:bg-stone-50')}>{name}</button>
+  const styles=Object.keys(companies).filter(key=>key!==GENERAL)
+  const general=track===GENERAL
   const option=(key,name,detail,minutes,score)=><label key={key} className={'flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 '+(key===section?'border-teal-800 bg-teal-50 ring-1 ring-teal-800':'border-stone-300 bg-white hover:bg-stone-50')}>
     <input type="radio" name="mock-part" className="size-4 shrink-0 accent-teal-800" disabled={busy} checked={key===section} onChange={()=>setSection(key)}/>
     <span className="min-w-0 flex-1"><strong className="block">{name}</strong><span className="text-xs text-gray-600">{detail}{score&&' · Last score '+score}</span></span>
     <span className="shrink-0 font-semibold">{minutes} min</span></label>
   return <section className="space-y-3">
-    <h2 className="sr-only">Company-style mocks</h2>
-    <div role="group" aria-label="Company style" className="flex flex-wrap gap-2">
-      {Object.entries(companies).map(([key,c])=><button key={key} disabled={busy} aria-pressed={key===track} aria-label={c.name} onClick={()=>{setTrack(key);setSection('')}}
-        className={'flex-auto rounded-xl border px-2 py-2.5 font-semibold '+(key===track?'border-teal-800 bg-teal-800 text-white':'border-stone-300 bg-white hover:bg-stone-50')}>{short(c.name)}</button>)}
-    </div>
+    <h2 className="sr-only">Full mocks</h2>
+    {companies[GENERAL]&&<div className="flex">{choice(GENERAL,'General placement mock')}</div>}
+    {companies[GENERAL]&&<p id="company-styles" className="text-gray-600">Or prepare for a specific company</p>}
+    <div role="group" aria-label="Company style" className="flex flex-wrap gap-2">{styles.map(key=>choice(key,short(companies[key].name)))}</div>
     <fieldset className="min-w-0 space-y-2"><legend className="sr-only">What do you want to take?</legend>
       {option('','Full mock',company.sections.length+' sections · '+company.count+' questions',company.minutes)}
       {company.sections.map(s=>option(s.key,s.label,s.count+' questions',s.minutes,lastScore(rows,s.key)))}
     </fieldset>
     <button className={primary+' w-full text-base'} disabled={busy} onClick={()=>send('/start/'+track+(section?'?section='+section:''),{method:'POST'})}>Start {only?only.label:'full mock'} · {(only||company).minutes} min</button>
     <details className="text-gray-600">
-      <summary className="cursor-pointer text-center">{company.name} practice, not made by {short(company.name)} · <span className="underline">Rules and sources</span></summary>
+      <summary className="cursor-pointer text-center">{general?'Covers what many placement tests share':company.name+' practice, not made by '+short(company.name)} · <span className="underline">{general?'Rules':'Rules and sources'}</span></summary>
       <div className="mt-3 space-y-2 rounded-xl border border-stone-200 bg-white p-4">
         <p>Each section has its own clock and cannot be reopened. The clock keeps running if you leave, and saved answers are kept.</p>
         <p>One point per correct answer, with no negative marking.</p>
-        <p>Based on reported patterns, checked {new Date(company.checked+'T12:00:00').toLocaleDateString(undefined,{dateStyle:'medium'})}. {company.note} PrepMate is not affiliated with any employer, and the questions are our own. Always follow the instructions for your own drive.</p>
+        {general?<p>{company.note} The questions are our own.</p>:<p>Based on reported patterns, checked {new Date(company.checked+'T12:00:00').toLocaleDateString(undefined,{dateStyle:'medium'})}. {company.note} PrepMate is not affiliated with any employer, and the questions are our own. Always follow the instructions for your own drive.</p>}
       </div>
     </details>
   </section>
@@ -202,12 +206,12 @@ export function CompanyReport({row,mocks,bank,topics,start,close}){
   return <section className="space-y-4">
     <div className={card}>
       <button className="text-indigo-800 underline" onClick={close}>Back to mocks</button>
-      <h2 className="text-xl font-semibold">{mocks.companies[row.track]?.name||'Company-style'} · {kind(row)} report</h2>
+      <h2 className="text-xl font-semibold">{mocks.companies[row.track]?.name||'Full mock'} · {kind(row)} report</h2>
       <p className="text-4xl font-bold text-teal-800">{row.score}/{total}</p>
       <p>{row.expired?'Time expired':'Submitted'} · {percent(row.score,row.answered)} accuracy · {row.answered} answered · {total-row.answered} skipped · {time(row.elapsed)} used</p>
       {older&&<p className="font-semibold">Previous attempt · {older.score}/{older.total}. This attempt · {row.score}/{total}.</p>}
       <p className="text-xs text-gray-600">This is a practice score. Employers do not publish their cut-offs, so it cannot predict selection.</p>
-      {mocks.timing&&<Link className="block font-semibold text-indigo-800 underline" to={'/company?track='+row.track}>See what to do next for this company style</Link>}
+      {mocks.timing&&<Link className="block font-semibold text-indigo-800 underline" to={'/company?track='+row.track}>See what to do next</Link>}
       <div className="overflow-x-auto [overflow-wrap:normal]"><table className="w-full text-left">
         <caption className="sr-only">Results by section</caption>
         <thead className="text-xs text-gray-600"><tr>{['Section','Score','Accuracy','Time'].map(h=><th key={h} scope="col" className="py-2 pr-3 font-medium">{h}</th>)}</tr></thead>
